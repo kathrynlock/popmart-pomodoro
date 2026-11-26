@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { BLIND_BOXES } from '../../data/figures';
 
@@ -20,191 +21,52 @@ export function SessionModal() {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
   return (
-    <div
-      onClick={toggleSessionPopup}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 70,
-        background: 'rgba(74, 59, 82, 0.32)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px',
-        animation: 'ffFade 0.2s ease',
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: '#fff',
-          borderRadius: '30px',
-          padding: '32px 34px',
-          width: '440px',
-          maxWidth: '100%',
-          maxHeight: '92vh',
-          overflowY: 'auto',
-          boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-          animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-          textAlign: 'center',
-        }}
-      >
-        <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '27px' }}>
-          start a session
-        </div>
-        <div style={{ fontSize: '14px', color: '#A695AE', fontWeight: 700, marginTop: '2px' }}>
-          pick your focus style
-        </div>
+    <div onClick={toggleSessionPopup} {...stylex.props(styles.backdrop)}>
+      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
+        <div {...stylex.props(styles.title)}>start a session</div>
+        <div {...stylex.props(styles.subtitle)}>pick your focus style</div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: '6px',
-            background: '#F4EEF8',
-            borderRadius: '18px',
-            padding: '5px',
-            marginTop: '18px',
-          }}
-        >
+        <div {...stylex.props(styles.modeSwitch)}>
           <button
             onClick={() => setSessionMode('timer')}
-            style={{
-              flex: 1,
-              border: 'none',
-              cursor: 'pointer',
-              borderRadius: '14px',
-              padding: '11px',
-              fontWeight: 900,
-              fontSize: '14px',
-              background: isTimerMode ? '#ffffff' : 'transparent',
-              color: isTimerMode ? '#4A3B52' : '#A695AE',
-              boxShadow: isTimerMode ? '0 4px 10px rgba(74,59,82,.12)' : 'none',
-              transition: 'all 0.14s ease',
-            }}
+            {...stylex.props(styles.mode, isTimerMode && styles.modeSelected)}
           >
             ⏱ just a timer
           </button>
           <button
             onClick={() => setSessionMode('pomodoro')}
-            style={{
-              flex: 1,
-              border: 'none',
-              cursor: 'pointer',
-              borderRadius: '14px',
-              padding: '11px',
-              fontWeight: 900,
-              fontSize: '14px',
-              background: !isTimerMode ? '#ffffff' : 'transparent',
-              color: !isTimerMode ? '#4A3B52' : '#A695AE',
-              boxShadow: !isTimerMode ? '0 4px 10px rgba(74,59,82,.12)' : 'none',
-              transition: 'all 0.14s ease',
-            }}
+            {...stylex.props(styles.mode, !isTimerMode && styles.modeSelected)}
           >
             🍅 pomodoro
           </button>
         </div>
 
         {isTimerMode ? (
-          <div style={{ marginTop: '22px' }}>
-            <div
-              style={{
-                fontSize: '11px',
-                fontWeight: 900,
-                letterSpacing: '1.4px',
-                textTransform: 'uppercase',
-                color: '#C6AECD',
-              }}
-            >
-              focus for
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '20px',
-                marginTop: '10px',
-              }}
-            >
+          <div {...stylex.props(styles.timerSection)}>
+            <div {...stylex.props(styles.sectionLabel)}>focus for</div>
+            <div {...stylex.props(styles.stepper)}>
               <button
                 onClick={() => setTimerMins(clamp(state.timerMins - 5, 5, 120))}
-                style={{
-                  border: 'none',
-                  cursor: 'pointer',
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  background: '#F4EEF8',
-                  color: '#9B84A6',
-                  fontSize: '24px',
-                  fontWeight: 900,
-                  lineHeight: 1,
-                  transition: 'transform 0.12s ease',
-                }}
-                onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-                onMouseUp={(e) => (e.currentTarget.style.transform = '')}
+                {...stylex.props(styles.step, styles.minus)}
               >
                 –
               </button>
-              <div
-                style={{
-                  fontFamily: 'Nunito, sans-serif',
-                  fontWeight: 900,
-                  fontSize: '52px',
-                  lineHeight: 1,
-                  color: '#4A3B52',
-                  fontVariantNumeric: 'tabular-nums',
-                  minWidth: '160px',
-                }}
-              >
+              <div {...stylex.props(styles.minutes)}>
                 {String(state.timerMins).padStart(2, '0')}:00
               </div>
               <button
                 onClick={() => setTimerMins(clamp(state.timerMins + 5, 5, 120))}
-                style={{
-                  border: 'none',
-                  cursor: 'pointer',
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  background: '#FFE0BE',
-                  color: '#B8763A',
-                  fontSize: '24px',
-                  fontWeight: 900,
-                  lineHeight: 1,
-                  transition: 'transform 0.12s ease',
-                }}
-                onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-                onMouseUp={(e) => (e.currentTarget.style.transform = '')}
+                {...stylex.props(styles.step, styles.plus)}
               >
                 +
               </button>
             </div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                flexWrap: 'wrap',
-                gap: '8px',
-                marginTop: '14px',
-              }}
-            >
+            <div {...stylex.props(styles.presets)}>
               {[15, 25, 45, 60].map((m) => (
                 <button
                   key={m}
                   onClick={() => setTimerMins(m)}
-                  style={{
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: state.timerMins === m ? '#FFDDB8' : '#F6EFF7',
-                    color: '#6E5A78',
-                    borderRadius: '14px',
-                    padding: '8px 14px',
-                    fontWeight: 900,
-                    fontSize: '13px',
-                    transition: 'all 0.14s ease',
-                  }}
+                  {...stylex.props(styles.preset, state.timerMins === m && styles.presetSelected)}
                 >
                   {m} min
                 </button>
@@ -212,164 +74,54 @@ export function SessionModal() {
             </div>
           </div>
         ) : (
-          <div style={{ marginTop: '18px', display: 'flex', flexDirection: 'column', gap: '11px' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: '#FFF8F0',
-                border: '2px solid #FFDDB8',
-                borderRadius: '18px',
-                padding: '11px 14px 11px 18px',
-              }}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontWeight: 900, fontSize: '15px', color: '#4A3B52' }}>focus</span>
+          <div {...stylex.props(styles.pomodoroSection)}>
+            <div {...stylex.props(styles.pomoRow, styles.focusRow)}>
+              <span {...stylex.props(styles.pomoLabelWrap)}>
+                <span {...stylex.props(styles.pomoLabel)}>focus</span>
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div {...stylex.props(styles.pomoStepper)}>
                 <button
                   onClick={() => setPomoWork(clamp(state.pomoWork - 5, 5, 90))}
-                  style={{
-                    border: 'none',
-                    cursor: 'pointer',
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '50%',
-                    background: '#fff',
-                    color: '#B8763A',
-                    fontSize: '20px',
-                    fontWeight: 900,
-                    lineHeight: 1,
-                    boxShadow: '0 2px 6px rgba(74,59,82,.1)',
-                    transition: 'transform 0.12s ease',
-                  }}
-                  onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-                  onMouseUp={(e) => (e.currentTarget.style.transform = '')}
+                  {...stylex.props(styles.smallStep, styles.focusStep)}
                 >
                   –
                 </button>
-                <span
-                  style={{
-                    fontWeight: 900,
-                    fontSize: '16px',
-                    color: '#4A3B52',
-                    minWidth: '60px',
-                    textAlign: 'center',
-                  }}
-                >
-                  {state.pomoWork} min
-                </span>
+                <span {...stylex.props(styles.pomoValue)}>{state.pomoWork} min</span>
                 <button
                   onClick={() => setPomoWork(clamp(state.pomoWork + 5, 5, 90))}
-                  style={{
-                    border: 'none',
-                    cursor: 'pointer',
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '50%',
-                    background: '#fff',
-                    color: '#B8763A',
-                    fontSize: '20px',
-                    fontWeight: 900,
-                    lineHeight: 1,
-                    boxShadow: '0 2px 6px rgba(74,59,82,.1)',
-                    transition: 'transform 0.12s ease',
-                  }}
-                  onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-                  onMouseUp={(e) => (e.currentTarget.style.transform = '')}
+                  {...stylex.props(styles.smallStep, styles.focusStep)}
                 >
                   +
                 </button>
               </div>
             </div>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: '#F1F8FE',
-                border: '2px solid #D0E6F7',
-                borderRadius: '18px',
-                padding: '11px 14px 11px 18px',
-              }}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontWeight: 900, fontSize: '15px', color: '#4A3B52' }}>break</span>
+            <div {...stylex.props(styles.pomoRow, styles.breakRow)}>
+              <span {...stylex.props(styles.pomoLabelWrap)}>
+                <span {...stylex.props(styles.pomoLabel)}>break</span>
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div {...stylex.props(styles.pomoStepper)}>
                 <button
                   onClick={() => setPomoBreak(clamp(state.pomoBreak - 1, 1, 30))}
-                  style={{
-                    border: 'none',
-                    cursor: 'pointer',
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '50%',
-                    background: '#fff',
-                    color: '#4E86B8',
-                    fontSize: '20px',
-                    fontWeight: 900,
-                    lineHeight: 1,
-                    boxShadow: '0 2px 6px rgba(74,59,82,.1)',
-                    transition: 'transform 0.12s ease',
-                  }}
-                  onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-                  onMouseUp={(e) => (e.currentTarget.style.transform = '')}
+                  {...stylex.props(styles.smallStep, styles.breakStep)}
                 >
                   –
                 </button>
-                <span
-                  style={{
-                    fontWeight: 900,
-                    fontSize: '16px',
-                    color: '#4A3B52',
-                    minWidth: '60px',
-                    textAlign: 'center',
-                  }}
-                >
-                  {state.pomoBreak} min
-                </span>
+                <span {...stylex.props(styles.pomoValue)}>{state.pomoBreak} min</span>
                 <button
                   onClick={() => setPomoBreak(clamp(state.pomoBreak + 1, 1, 30))}
-                  style={{
-                    border: 'none',
-                    cursor: 'pointer',
-                    width: '34px',
-                    height: '34px',
-                    borderRadius: '50%',
-                    background: '#fff',
-                    color: '#4E86B8',
-                    fontSize: '20px',
-                    fontWeight: 900,
-                    lineHeight: 1,
-                    boxShadow: '0 2px 6px rgba(74,59,82,.1)',
-                    transition: 'transform 0.12s ease',
-                  }}
-                  onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.92)')}
-                  onMouseUp={(e) => (e.currentTarget.style.transform = '')}
+                  {...stylex.props(styles.smallStep, styles.breakStep)}
                 >
                   +
                 </button>
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
+            <div {...stylex.props(styles.ratios)}>
               <button
                 onClick={() => {
                   setPomoWork(25);
                   setPomoBreak(5);
                 }}
-                style={{
-                  border: 'none',
-                  cursor: 'pointer',
-                  background: '#F4EEF8',
-                  color: '#6E5A78',
-                  borderRadius: '14px',
-                  padding: '7px 14px',
-                  fontWeight: 900,
-                  fontSize: '13px',
-                  transition: 'all 0.14s ease',
-                }}
+                {...stylex.props(styles.ratio)}
               >
                 25 · 5
               </button>
@@ -378,17 +130,7 @@ export function SessionModal() {
                   setPomoWork(50);
                   setPomoBreak(10);
                 }}
-                style={{
-                  border: 'none',
-                  cursor: 'pointer',
-                  background: '#F4EEF8',
-                  color: '#6E5A78',
-                  borderRadius: '14px',
-                  padding: '7px 14px',
-                  fontWeight: 900,
-                  fontSize: '13px',
-                  transition: 'all 0.14s ease',
-                }}
+                {...stylex.props(styles.ratio)}
               >
                 50 · 10
               </button>
@@ -396,140 +138,40 @@ export function SessionModal() {
           </div>
         )}
 
-        <div style={{ marginTop: '22px', borderTop: '2px dashed #F0E8F4', paddingTop: '18px' }}>
-          <div
-            style={{
-              fontSize: '11px',
-              fontWeight: 900,
-              letterSpacing: '1.4px',
-              textTransform: 'uppercase',
-              color: '#C6AECD',
-            }}
-          >
-            choose your reward box
-          </div>
-          <div style={{ fontSize: '12px', color: '#B7A6BE', fontWeight: 700, marginTop: '3px' }}>
+        <div {...stylex.props(styles.reward)}>
+          <div {...stylex.props(styles.sectionLabel)}>choose your reward box</div>
+          <div {...stylex.props(styles.rewardNote)}>
             you'll open it when you finish — no takebacks!
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '14px' }}>
+          <div {...stylex.props(styles.boxes)}>
             {BLIND_BOXES.map((box, i) => (
               <button
                 key={i}
                 onClick={() => setSessionBox(i)}
-                style={{
-                  border: `3px solid ${state.sessionBox === i ? '#F5A0C4' : 'transparent'}`,
-                  cursor: 'pointer',
-                  background: 'transparent',
-                  borderRadius: '16px',
-                  padding: '4px',
-                  transition: 'transform 0.14s ease',
-                  transform: state.sessionBox === i ? 'translateY(-4px)' : 'none',
-                }}
+                {...stylex.props(styles.box, state.sessionBox === i && styles.boxSelected)}
               >
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '44px',
-                    height: '40px',
-                    borderRadius: '11px',
-                    background: box.color,
-                    boxShadow: '0 4px 10px rgba(74,59,82,.14)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      top: 0,
-                      bottom: 0,
-                      width: '8px',
-                      marginLeft: '-4px',
-                      background: 'rgba(255,255,255,.65)',
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: 0,
-                      right: 0,
-                      height: '8px',
-                      marginTop: '-4px',
-                      background: 'rgba(255,255,255,.65)',
-                    }}
-                  />
+                <div {...stylex.props(styles.swatch, boxFill.color(box.color))}>
+                  <div {...stylex.props(styles.ribbon, styles.ribbonVertical)} />
+                  <div {...stylex.props(styles.ribbon, styles.ribbonHorizontal)} />
                 </div>
               </button>
             ))}
           </div>
         </div>
 
-        <button
-          onClick={startSession}
-          style={{
-            marginTop: '22px',
-            width: '100%',
-            border: 'none',
-            cursor: 'pointer',
-            background: '#F5A0C4',
-            color: '#fff',
-            borderRadius: '18px',
-            padding: '16px',
-            fontWeight: 900,
-            fontSize: '17px',
-            boxShadow: '0 7px 0 #E27FAB',
-            transition: 'all 0.12s ease',
-          }}
-          onMouseDown={(e) => {
-            e.currentTarget.style.transform = 'translateY(4px)';
-            e.currentTarget.style.boxShadow = '0 3px 0 #E27FAB';
-          }}
-          onMouseUp={(e) => {
-            e.currentTarget.style.transform = '';
-            e.currentTarget.style.boxShadow = '0 7px 0 #E27FAB';
-          }}
-        >
+        <button onClick={startSession} {...stylex.props(styles.start)}>
           start ·{' '}
           {isTimerMode ? `${state.timerMins} min` : `${state.pomoWork} + ${state.pomoBreak} min`}
         </button>
 
-        <div style={{ marginTop: '8px', textAlign: 'center' }}>
-          <button
-            onClick={peekSession}
-            style={{
-              border: 'none',
-              cursor: 'pointer',
-              background: 'transparent',
-              color: '#C3B1CB',
-              fontWeight: 800,
-              fontSize: '13px',
-              transition: 'color 0.2s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#9B84A6')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#C3B1CB')}
-          >
+        <div {...stylex.props(styles.linkRow)}>
+          <button onClick={peekSession} {...stylex.props(styles.link, styles.peek)}>
             or try a 10-second peek
           </button>
         </div>
 
-        <div style={{ marginTop: '8px', textAlign: 'center' }}>
-          <button
-            onClick={toggleSessionPopup}
-            style={{
-              border: 'none',
-              cursor: 'pointer',
-              background: 'transparent',
-              color: '#B7A6BE',
-              fontWeight: 800,
-              fontSize: '14px',
-              transition: 'color 0.2s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#9B84A6')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#B7A6BE')}
-          >
+        <div {...stylex.props(styles.linkRow)}>
+          <button onClick={toggleSessionPopup} {...stylex.props(styles.link, styles.later)}>
             maybe later
           </button>
         </div>
@@ -537,3 +179,327 @@ export function SessionModal() {
     </div>
   );
 }
+
+const styles = stylex.create({
+  backdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 70,
+    background: 'rgba(74, 59, 82, 0.32)',
+    backdropFilter: 'blur(3px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px',
+    animation: 'ffFade 0.2s ease',
+  },
+  card: {
+    background: '#fff',
+    borderRadius: '30px',
+    padding: '32px 34px',
+    width: '440px',
+    maxWidth: '100%',
+    maxHeight: '92vh',
+    overflowY: 'auto',
+    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
+    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
+    textAlign: 'center',
+  },
+  title: {
+    fontFamily: 'Fredoka, sans-serif',
+    fontWeight: 600,
+    fontSize: '27px',
+  },
+  subtitle: {
+    fontSize: '14px',
+    color: '#A695AE',
+    fontWeight: 700,
+    marginTop: '2px',
+  },
+  modeSwitch: {
+    display: 'flex',
+    gap: '6px',
+    background: '#F4EEF8',
+    borderRadius: '18px',
+    padding: '5px',
+    marginTop: '18px',
+  },
+  mode: {
+    flex: 1,
+    border: 'none',
+    cursor: 'pointer',
+    borderRadius: '14px',
+    padding: '11px',
+    fontWeight: 900,
+    fontSize: '14px',
+    background: 'transparent',
+    color: '#A695AE',
+    boxShadow: 'none',
+    transition: 'all 0.14s ease',
+  },
+  modeSelected: {
+    background: '#ffffff',
+    color: '#4A3B52',
+    boxShadow: '0 4px 10px rgba(74,59,82,.12)',
+  },
+  timerSection: {
+    marginTop: '22px',
+  },
+  sectionLabel: {
+    fontSize: '11px',
+    fontWeight: 900,
+    letterSpacing: '1.4px',
+    textTransform: 'uppercase',
+    color: '#C6AECD',
+  },
+  stepper: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '20px',
+    marginTop: '10px',
+  },
+  step: {
+    border: 'none',
+    cursor: 'pointer',
+    width: '44px',
+    height: '44px',
+    borderRadius: '50%',
+    fontSize: '24px',
+    fontWeight: 900,
+    lineHeight: 1,
+    transition: 'transform 0.12s ease',
+    transform: {
+      default: null,
+      ':active': 'scale(0.92)',
+    },
+  },
+  minus: {
+    background: '#F4EEF8',
+    color: '#9B84A6',
+  },
+  plus: {
+    background: '#FFE0BE',
+    color: '#B8763A',
+  },
+  minutes: {
+    fontFamily: 'Nunito, sans-serif',
+    fontWeight: 900,
+    fontSize: '52px',
+    lineHeight: 1,
+    color: '#4A3B52',
+    fontVariantNumeric: 'tabular-nums',
+    minWidth: '160px',
+  },
+  presets: {
+    display: 'flex',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: '8px',
+    marginTop: '14px',
+  },
+  preset: {
+    border: 'none',
+    cursor: 'pointer',
+    background: '#F6EFF7',
+    color: '#6E5A78',
+    borderRadius: '14px',
+    padding: '8px 14px',
+    fontWeight: 900,
+    fontSize: '13px',
+    transition: 'all 0.14s ease',
+  },
+  presetSelected: {
+    background: '#FFDDB8',
+  },
+  pomodoroSection: {
+    marginTop: '18px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '11px',
+  },
+  pomoRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: '18px',
+    padding: '11px 14px 11px 18px',
+  },
+  focusRow: {
+    background: '#FFF8F0',
+    border: '2px solid #FFDDB8',
+  },
+  breakRow: {
+    background: '#F1F8FE',
+    border: '2px solid #D0E6F7',
+  },
+  pomoLabelWrap: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  pomoLabel: {
+    fontWeight: 900,
+    fontSize: '15px',
+    color: '#4A3B52',
+  },
+  pomoStepper: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  smallStep: {
+    border: 'none',
+    cursor: 'pointer',
+    width: '34px',
+    height: '34px',
+    borderRadius: '50%',
+    background: '#fff',
+    fontSize: '20px',
+    fontWeight: 900,
+    lineHeight: 1,
+    boxShadow: '0 2px 6px rgba(74,59,82,.1)',
+    transition: 'transform 0.12s ease',
+    transform: {
+      default: null,
+      ':active': 'scale(0.92)',
+    },
+  },
+  focusStep: {
+    color: '#B8763A',
+  },
+  breakStep: {
+    color: '#4E86B8',
+  },
+  pomoValue: {
+    fontWeight: 900,
+    fontSize: '16px',
+    color: '#4A3B52',
+    minWidth: '60px',
+    textAlign: 'center',
+  },
+  ratios: {
+    display: 'flex',
+    justifyContent: 'center',
+    gap: '8px',
+  },
+  ratio: {
+    border: 'none',
+    cursor: 'pointer',
+    background: '#F4EEF8',
+    color: '#6E5A78',
+    borderRadius: '14px',
+    padding: '7px 14px',
+    fontWeight: 900,
+    fontSize: '13px',
+    transition: 'all 0.14s ease',
+  },
+  reward: {
+    marginTop: '22px',
+    borderTop: '2px dashed #F0E8F4',
+    paddingTop: '18px',
+  },
+  rewardNote: {
+    fontSize: '12px',
+    color: '#B7A6BE',
+    fontWeight: 700,
+    marginTop: '3px',
+  },
+  boxes: {
+    display: 'flex',
+    justifyContent: 'center',
+    gap: '8px',
+    marginTop: '14px',
+  },
+  box: {
+    border: '3px solid transparent',
+    cursor: 'pointer',
+    background: 'transparent',
+    borderRadius: '16px',
+    padding: '4px',
+    transition: 'transform 0.14s ease',
+    transform: 'none',
+  },
+  boxSelected: {
+    border: '3px solid #F5A0C4',
+    transform: 'translateY(-4px)',
+  },
+  swatch: {
+    position: 'relative',
+    width: '44px',
+    height: '40px',
+    borderRadius: '11px',
+    boxShadow: '0 4px 10px rgba(74,59,82,.14)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ribbon: {
+    position: 'absolute',
+    background: 'rgba(255,255,255,.65)',
+  },
+  ribbonVertical: {
+    left: '50%',
+    top: 0,
+    bottom: 0,
+    width: '8px',
+    marginLeft: '-4px',
+  },
+  ribbonHorizontal: {
+    top: '50%',
+    left: 0,
+    right: 0,
+    height: '8px',
+    marginTop: '-4px',
+  },
+  start: {
+    marginTop: '22px',
+    width: '100%',
+    border: 'none',
+    cursor: 'pointer',
+    background: '#F5A0C4',
+    color: '#fff',
+    borderRadius: '18px',
+    padding: '16px',
+    fontWeight: 900,
+    fontSize: '17px',
+    boxShadow: {
+      default: '0 7px 0 #E27FAB',
+      ':active': '0 3px 0 #E27FAB',
+    },
+    transform: {
+      default: null,
+      ':active': 'translateY(4px)',
+    },
+    transition: 'all 0.12s ease',
+  },
+  linkRow: {
+    marginTop: '8px',
+    textAlign: 'center',
+  },
+  link: {
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    fontWeight: 800,
+    transition: 'color 0.2s ease',
+  },
+  peek: {
+    color: {
+      default: '#C3B1CB',
+      ':hover': '#9B84A6',
+    },
+    fontSize: '13px',
+  },
+  later: {
+    color: {
+      default: '#B7A6BE',
+      ':hover': '#9B84A6',
+    },
+    fontSize: '14px',
+  },
+});
+
+const boxFill = stylex.create({
+  color: (color: string) => ({ background: color }),
+});

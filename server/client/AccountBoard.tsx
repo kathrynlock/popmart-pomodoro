@@ -1,11 +1,5 @@
-import {
-  Component,
-  Suspense,
-  useEffect,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useFateClient, useRequest, useView, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
@@ -14,6 +8,7 @@ import { storage } from '../../src/services/storage.ts';
 import { GuestBoard } from '../../src/services/GuestBoard.tsx';
 import { BoardWriter, type TaskChange } from '../../src/services/tasks.ts';
 import type { TaskBoard } from '../fate/server.ts';
+import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 type MutationResponse = Promise<{ error?: Error }>;
@@ -184,7 +179,7 @@ function SyncedBoard({ children, email, onSessionLost, userId }: SignedInProps) 
     <>
       <AccountBar email={email} notice={notice} onDismiss={() => setNotice(null)}>
         {canImport && (
-          <button disabled={importing} onClick={importGuest} style={pillButton}>
+          <button disabled={importing} onClick={importGuest} {...stylex.props(styles.pillButton)}>
             bring over {guestTasks.length} {guestTasks.length === 1 ? 'task' : 'tasks'} from this
             browser
           </button>
@@ -217,7 +212,7 @@ class BoardLoadBoundary extends Component<
               this.props.onRetry();
               this.setState({ failed: false });
             }}
-            style={pillButton}
+            {...stylex.props(styles.pillButton)}
           >
             try again
           </button>
@@ -240,20 +235,20 @@ function AccountBar({
   onDismiss?: () => void;
 }) {
   return (
-    <div style={bar}>
+    <div {...stylex.props(styles.bar)}>
       {notice && (
-        <span role="status" style={noticeStyle}>
+        <span role="status" {...stylex.props(styles.notice)}>
           {notice}
           {onDismiss && (
-            <button onClick={onDismiss} title="dismiss" style={dismissButton}>
+            <button onClick={onDismiss} title="dismiss" {...stylex.props(styles.dismissButton)}>
               ×
             </button>
           )}
         </span>
       )}
       {children}
-      <span style={label}>☁ synced as {email}</span>
-      <button onClick={() => void auth.signOut()} style={pillButton}>
+      <span {...stylex.props(styles.label)}>☁ synced as {email}</span>
+      <button onClick={() => void auth.signOut()} {...stylex.props(styles.pillButton)}>
         sign out
       </button>
     </div>
@@ -280,8 +275,8 @@ function SignInBar() {
 
   if (!open) {
     return (
-      <div style={bar}>
-        <button onClick={() => setOpen(true)} style={pillButton}>
+      <div {...stylex.props(styles.bar)}>
+        <button onClick={() => setOpen(true)} {...stylex.props(styles.pillButton)}>
           ☁ sign in to sync
         </button>
       </div>
@@ -290,20 +285,20 @@ function SignInBar() {
 
   return (
     <form
-      style={bar}
+      {...stylex.props(styles.bar)}
       onSubmit={(event) => {
         event.preventDefault();
         void submit('sign-in');
       }}
     >
-      <span style={label}>preview accounts · no emails are sent</span>
+      <span {...stylex.props(styles.label)}>preview accounts · no emails are sent</span>
       <input
         aria-label="email"
         autoComplete="email"
         onChange={(event) => setEmail(event.target.value)}
         placeholder="email"
         required
-        style={field}
+        {...stylex.props(styles.field)}
         type="email"
         value={email}
       />
@@ -314,11 +309,15 @@ function SignInBar() {
         onChange={(event) => setPassword(event.target.value)}
         placeholder="password"
         required
-        style={field}
+        {...stylex.props(styles.field)}
         type="password"
         value={password}
       />
-      <button disabled={busy} style={primaryButton} type="submit">
+      <button
+        disabled={busy}
+        {...stylex.props(styles.pillButton, styles.primaryButton)}
+        type="submit"
+      >
         sign in
       </button>
       <button
@@ -327,13 +326,13 @@ function SignInBar() {
           if (!event.currentTarget.form?.reportValidity()) return;
           void submit('sign-up');
         }}
-        style={pillButton}
+        {...stylex.props(styles.pillButton)}
         type="button"
       >
         create account
       </button>
       {error && (
-        <span role="alert" style={noticeStyle}>
+        <span role="alert" {...stylex.props(styles.notice)}>
           {error}
         </span>
       )}
@@ -342,70 +341,79 @@ function SignInBar() {
 }
 
 function BoardSpace() {
-  return <main style={{ flex: '1 1 auto' }} />;
+  return <main {...stylex.props(styles.boardSpace)} />;
 }
 
-const bar: CSSProperties = {
-  position: 'relative',
-  zIndex: 3,
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-  gap: '8px',
-  width: '100%',
-  maxWidth: '1320px',
-  margin: '0 auto',
-  padding: '6px 40px 0',
-  flexShrink: 0,
-};
-
-const label: CSSProperties = { color: '#B29BB8', fontSize: '13px', fontWeight: 800 };
-
-const pillButton: CSSProperties = {
-  border: 'none',
-  cursor: 'pointer',
-  background: '#fff',
-  color: '#9B84A6',
-  borderRadius: '14px',
-  padding: '8px 14px',
-  fontSize: '13px',
-  fontWeight: 900,
-  boxShadow: '0 3px 8px rgba(74, 59, 82, 0.08)',
-};
-
-const primaryButton: CSSProperties = { ...pillButton, background: '#F5A0C4', color: '#fff' };
-
-const field: CSSProperties = {
-  border: '2px solid #EEE4F2',
-  borderRadius: '14px',
-  padding: '7px 12px',
-  fontSize: '13px',
-  fontWeight: 700,
-  color: '#4A3B52',
-  background: '#FCFAFE',
-  outline: 'none',
-  width: '190px',
-};
-
-const noticeStyle: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '6px',
-  background: '#FFF8F0',
-  color: '#B0703A',
-  borderRadius: '14px',
-  padding: '7px 12px',
-  fontSize: '13px',
-  fontWeight: 800,
-};
-
-const dismissButton: CSSProperties = {
-  border: 'none',
-  cursor: 'pointer',
-  background: 'transparent',
-  color: 'inherit',
-  fontSize: '15px',
-  fontWeight: 900,
-  lineHeight: 1,
-};
+const styles = stylex.create({
+  bar: {
+    position: 'relative',
+    zIndex: 3,
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: '8px',
+    width: '100%',
+    maxWidth: '1320px',
+    margin: '0 auto',
+    padding: {
+      default: '6px 40px 0',
+      [breakpoints.mobile]: '4px 16px 0',
+    },
+    flexShrink: 0,
+  },
+  label: {
+    color: '#B29BB8',
+    fontSize: '13px',
+    fontWeight: 800,
+  },
+  pillButton: {
+    border: 'none',
+    cursor: 'pointer',
+    background: '#fff',
+    color: '#9B84A6',
+    borderRadius: '14px',
+    padding: '8px 14px',
+    fontSize: '13px',
+    fontWeight: 900,
+    boxShadow: '0 3px 8px rgba(74, 59, 82, 0.08)',
+  },
+  primaryButton: {
+    background: '#F5A0C4',
+    color: '#fff',
+  },
+  field: {
+    border: '2px solid #EEE4F2',
+    borderRadius: '14px',
+    padding: '7px 12px',
+    fontSize: '13px',
+    fontWeight: 700,
+    color: '#4A3B52',
+    background: '#FCFAFE',
+    outline: 'none',
+    width: '190px',
+  },
+  notice: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    background: '#FFF8F0',
+    color: '#B0703A',
+    borderRadius: '14px',
+    padding: '7px 12px',
+    fontSize: '13px',
+    fontWeight: 800,
+  },
+  dismissButton: {
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    color: 'inherit',
+    fontSize: '15px',
+    fontWeight: 900,
+    lineHeight: 1,
+  },
+  boardSpace: {
+    flex: '1 1 auto',
+  },
+});

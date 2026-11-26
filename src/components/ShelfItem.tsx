@@ -1,6 +1,7 @@
+import * as stylex from '@stylexjs/stylex';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useState, useRef } from 'react';
+import { useRef } from 'react';
 import { useAppActions } from '../context/AppContext';
 
 interface ShelfItemProps {
@@ -10,7 +11,6 @@ interface ShelfItemProps {
 
 export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
   const { toggleFigureDetail } = useAppActions();
-  const [isHovered, setIsHovered] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number } | null>(null);
   const wasClickRef = useRef(false);
 
@@ -22,14 +22,6 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
     transition,
     isDragging: isSortableDragging,
   } = useSortable({ id: `shelf-${figure.id}` });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition: transition
-      ? `${transition}, opacity 200ms ease`
-      : 'transform 350ms cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 200ms ease',
-    opacity: isDragging ? 0 : 1,
-  };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     dragRef.current = { startX: e.clientX, startY: e.clientY };
@@ -53,82 +45,100 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
   return (
     <button
       ref={setNodeRef}
-      style={{
-        position: 'relative',
-        border: 'none',
-        background: 'transparent',
-        cursor: isSortableDragging ? 'grabbing' : 'grab',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '2px',
-        padding: '0 6px',
-        touchAction: 'none',
-        ...style,
-      }}
+      {...stylex.props(
+        styles.item,
+        stylex.defaultMarker(),
+        isSortableDragging && styles.grabbing,
+        styles.sortable(
+          CSS.Transform.toString(transform),
+          transition
+            ? `${transition}, opacity 200ms ease`
+            : 'transform 350ms cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 200ms ease',
+        ),
+        isDragging && styles.hidden,
+      )}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
-      onMouseEnter={() => !isSortableDragging && setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       {...attributes}
       {...listeners}
     >
-      <div
-        style={{
-          width: '80px',
-          height: '80px',
-          filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
-          transform: isHovered ? 'translateY(-6px)' : 'translateY(0)',
-          transition: 'transform 0.2s ease',
-        }}
-      >
-        <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
-          <img
-            src={figure.img}
-            alt={figure.name}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              transform: 'scale(1.35)',
-            }}
-          />
+      <div {...stylex.props(styles.figure)}>
+        <div {...stylex.props(styles.clip)}>
+          <img src={figure.img} alt={figure.name} {...stylex.props(styles.image)} />
         </div>
       </div>
-      <div
-        style={{
-          fontSize: '11px',
-          fontWeight: 800,
-          color: '#9A7550',
-          maxWidth: '88px',
-          textAlign: 'center',
-          lineHeight: '1.1',
-          height: '13px',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        }}
-      >
-        {figure.name}
-      </div>
-      {figure.count > 1 && (
-        <span
-          style={{
-            position: 'absolute',
-            top: '-2px',
-            right: 0,
-            background: '#fff',
-            borderRadius: '9px',
-            padding: '0 5px',
-            fontWeight: 900,
-            fontSize: '10px',
-            color: '#8C74A0',
-            boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
-          }}
-        >
-          ×{figure.count}
-        </span>
-      )}
+      <div {...stylex.props(styles.name)}>{figure.name}</div>
+      {figure.count > 1 && <span {...stylex.props(styles.count)}>×{figure.count}</span>}
     </button>
   );
 }
+
+const styles = stylex.create({
+  item: {
+    position: 'relative',
+    border: 'none',
+    background: 'transparent',
+    cursor: 'grab',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '2px',
+    padding: '0 6px',
+    touchAction: 'none',
+  },
+  grabbing: {
+    cursor: 'grabbing',
+  },
+  sortable: (transform: string | undefined, transition: string) => ({
+    transform,
+    transition,
+  }),
+  hidden: {
+    opacity: 0,
+  },
+  figure: {
+    width: '80px',
+    height: '80px',
+    filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
+    transform: {
+      default: 'translateY(0)',
+      [stylex.when.ancestor(':hover')]: 'translateY(-6px)',
+    },
+    transition: 'transform 0.2s ease',
+  },
+  clip: {
+    width: '100%',
+    height: '100%',
+    overflow: 'hidden',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+    transform: 'scale(1.35)',
+  },
+  name: {
+    fontSize: '11px',
+    fontWeight: 800,
+    color: '#9A7550',
+    maxWidth: '88px',
+    textAlign: 'center',
+    lineHeight: '1.1',
+    height: '13px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  count: {
+    position: 'absolute',
+    top: '-2px',
+    right: 0,
+    background: '#fff',
+    borderRadius: '9px',
+    padding: '0 5px',
+    fontWeight: 900,
+    fontSize: '10px',
+    color: '#8C74A0',
+    boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
+  },
+});

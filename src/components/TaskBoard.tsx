@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { useState, useContext } from 'react';
 import {
   DndContext,
@@ -12,6 +13,7 @@ import { useTasks, useTaskActions } from '../services/tasks';
 import { ParticleContext } from '../context/ParticleContext';
 import { TaskColumn } from './TaskColumn';
 import { TaskCard } from './TaskCard';
+import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function TaskBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
@@ -153,23 +155,7 @@ export function TaskBoard() {
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
     >
-      <main
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: '22px',
-          padding: '22px 40px 60px',
-          maxWidth: '1320px',
-          margin: '0 auto',
-          alignItems: 'stretch',
-          flex: '1 1 auto',
-          minHeight: 0,
-          overflowY: 'auto',
-          width: '100%',
-        }}
-      >
+      <main {...stylex.props(styles.board)}>
         {statuses.map((status, idx) => (
           <TaskColumn
             key={status}
@@ -184,7 +170,7 @@ export function TaskBoard() {
       </main>
       <DragOverlay>
         {draggedTaskData ? (
-          <div style={{ opacity: 0.95, transform: 'scale(1.05)' }}>
+          <div {...stylex.props(styles.overlay)}>
             <TaskCard
               task={draggedTaskData}
               columnIndex={statuses.indexOf(draggedTaskData.status)}
@@ -197,3 +183,45 @@ export function TaskBoard() {
     </DndContext>
   );
 }
+
+const styles = stylex.create({
+  board: {
+    position: 'relative',
+    zIndex: 2,
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(3, minmax(0, 1fr))',
+      [breakpoints.mobile]: 'minmax(0, 1fr)',
+    },
+    gridAutoRows: {
+      default: null,
+      [breakpoints.mobile]: 'max-content',
+    },
+    gap: {
+      default: '22px',
+      [breakpoints.mobile]: '14px',
+    },
+    padding: {
+      default: '22px 40px 60px',
+      [breakpoints.mobile]: '14px 16px 24px',
+    },
+    maxWidth: '1320px',
+    margin: '0 auto',
+    alignContent: {
+      default: null,
+      [breakpoints.mobile]: 'start',
+    },
+    alignItems: {
+      default: 'stretch',
+      [breakpoints.mobile]: 'start',
+    },
+    flex: '1 1 auto',
+    minHeight: 0,
+    overflowY: 'auto',
+    width: '100%',
+  },
+  overlay: {
+    opacity: 0.95,
+    transform: 'scale(1.05)',
+  },
+});

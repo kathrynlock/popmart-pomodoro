@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useFigures } from '../../hooks/useFigures';
 
@@ -32,148 +33,34 @@ export function FigureDetailModal() {
     });
 
   return (
-    <div
-      onClick={() => toggleFigureDetail()}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 75,
-        background: 'rgba(74, 59, 82, 0.4)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px',
-        animation: 'ffFade 0.2s ease',
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: '#fff',
-          borderRadius: '30px',
-          width: '420px',
-          maxWidth: '100%',
-          maxHeight: '88vh',
-          overflow: 'hidden',
-          boxShadow: '0 30px 70px rgba(74, 59, 82, 0.3)',
-          animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-          position: 'relative',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <button
-          onClick={() => toggleFigureDetail()}
-          style={{
-            position: 'absolute',
-            top: '16px',
-            right: '18px',
-            zIndex: 2,
-            border: 'none',
-            cursor: 'pointer',
-            background: 'rgba(255, 255, 255, 0.85)',
-            color: '#9B84A6',
-            width: '34px',
-            height: '34px',
-            borderRadius: '12px',
-            fontSize: '17px',
-            fontWeight: 900,
-          }}
-        >
+    <div onClick={() => toggleFigureDetail()} {...stylex.props(styles.backdrop)}>
+      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
+        <button onClick={() => toggleFigureDetail()} {...stylex.props(styles.close)}>
           ×
         </button>
 
-        <div
-          style={{
-            width: '100%',
-            aspectRatio: '1/1',
-            background: 'linear-gradient(180deg, #FDF6EC, #FBEFDD)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-          }}
-        >
-          <img
-            src={fig.img}
-            alt={fig.name}
-            style={{
-              width: '78%',
-              height: '78%',
-              objectFit: 'contain',
-              transform: 'scale(1.35)',
-              filter: 'drop-shadow(0 14px 18px rgba(74, 59, 82, 0.16))',
-            }}
-          />
+        <div {...stylex.props(styles.hero)}>
+          <img src={fig.img} alt={fig.name} {...stylex.props(styles.heroImage)} />
         </div>
 
-        <div
-          style={{
-            padding: '22px 32px 28px',
-            overflowY: 'auto',
-            flex: 1,
-            maxHeight: 'calc(88vh - 400px)',
-          }}
-        >
-          <div
-            style={{
-              fontFamily: 'Fredoka, sans-serif',
-              fontWeight: 600,
-              fontSize: '24px',
-              marginTop: '2px',
-            }}
-          >
-            {fig.name}
-          </div>
+        <div {...stylex.props(styles.body)}>
+          <div {...stylex.props(styles.name)}>{fig.name}</div>
 
-          {isSecret && (
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                marginTop: '8px',
-                padding: '5px 14px',
-                borderRadius: '16px',
-                background: '#F4EEF8',
-                color: '#8C74A0',
-                fontWeight: 900,
-                fontSize: '11px',
-                letterSpacing: '1px',
-                textTransform: 'uppercase',
-              }}
-            >
-              {fig.rarity}
-            </div>
-          )}
+          {isSecret && <div {...stylex.props(styles.rarity)}>{fig.rarity}</div>}
 
-          <div style={{ fontSize: '13px', color: '#A695AE', fontWeight: 700, marginTop: '12px' }}>
-            from <span style={{ color: '#8C74A0', fontWeight: 900 }}>{set.name}</span> ·{' '}
-            {set.series}
+          <div {...stylex.props(styles.from)}>
+            from <span {...stylex.props(styles.setName)}>{set.name}</span> · {set.series}
           </div>
 
           {count > 0 && (
             <>
-              <div
-                style={{ fontSize: '13px', color: '#9BAF7A', fontWeight: 800, marginTop: '4px' }}
-              >
-                you have {count}
-              </div>
+              <div {...stylex.props(styles.owned)}>you have {count}</div>
               <button
                 onClick={() => toggleShelf(fig.id)}
-                style={{
-                  marginTop: '18px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  background: inShelf ? '#F4EEF8' : '#F5A0C4',
-                  color: inShelf ? '#9B84A6' : '#fff',
-                  borderRadius: '16px',
-                  padding: '12px 22px',
-                  fontWeight: 900,
-                  fontSize: '14px',
-                  transition: 'all 0.2s ease',
-                }}
+                {...stylex.props(
+                  styles.shelfButton,
+                  inShelf ? styles.removeButton : styles.addButton,
+                )}
               >
                 {inShelf ? 'remove from shelf' : 'add to shelf'}
               </button>
@@ -181,28 +68,9 @@ export function FigureDetailModal() {
           )}
 
           {setmates.length > 0 && (
-            <div style={{ marginTop: '22px', borderTop: '2px dashed #F0E8F4', paddingTop: '16px' }}>
-              <div
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 900,
-                  letterSpacing: '1.4px',
-                  textTransform: 'uppercase',
-                  color: '#C6AECD',
-                  textAlign: 'center',
-                }}
-              >
-                also in {set.name}
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '10px',
-                  marginTop: '12px',
-                  justifyContent: 'center',
-                }}
-              >
+            <div {...stylex.props(styles.setmates)}>
+              <div {...stylex.props(styles.setmatesLabel)}>also in {set.name}</div>
+              <div {...stylex.props(styles.setmateList)}>
                 {setmates.map((m) => (
                   <button
                     key={m.id}
@@ -211,57 +79,16 @@ export function FigureDetailModal() {
                         toggleFigureDetail(m.id);
                       }
                     }}
-                    style={{
-                      border: 'none',
-                      cursor: m.owned ? 'pointer' : 'default',
-                      background: m.owned ? '#FCFAFE' : '#F4F0F8',
-                      borderRadius: '16px',
-                      padding: '10px 8px',
-                      width: '74px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: '4px',
-                      opacity: m.owned ? 1 : 0.55,
-                      transition: 'all 0.2s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (m.owned) e.currentTarget.style.transform = 'translateY(-2px)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = '';
-                    }}
+                    {...stylex.props(styles.setmate, m.owned && styles.setmateOwned)}
                   >
                     {m.owned ? (
-                      <div style={{ width: '34px', height: '34px', overflow: 'hidden' }}>
-                        <img
-                          src={m.img}
-                          alt={m.name}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'contain',
-                            transform: 'scale(1.35)',
-                            filter: m.owned ? 'none' : 'grayscale(1)',
-                          }}
-                        />
+                      <div {...stylex.props(styles.setmateClip)}>
+                        <img src={m.img} alt={m.name} {...stylex.props(styles.setmateImage)} />
                       </div>
                     ) : (
-                      <span style={{ fontSize: '26px', filter: 'grayscale(1)', opacity: 0.35 }}>
-                        ❔
-                      </span>
+                      <span {...stylex.props(styles.setmateUnknown)}>❔</span>
                     )}
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: 800,
-                        color: '#8C74A0',
-                        textAlign: 'center',
-                        lineHeight: 1.15,
-                      }}
-                    >
-                      {m.owned ? m.name : '???'}
-                    </span>
+                    <span {...stylex.props(styles.setmateName)}>{m.owned ? m.name : '???'}</span>
                   </button>
                 ))}
               </div>
@@ -272,3 +99,188 @@ export function FigureDetailModal() {
     </div>
   );
 }
+
+const styles = stylex.create({
+  backdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 75,
+    background: 'rgba(74, 59, 82, 0.4)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px',
+    animation: 'ffFade 0.2s ease',
+  },
+  card: {
+    background: '#fff',
+    borderRadius: '30px',
+    width: '420px',
+    maxWidth: '100%',
+    maxHeight: '88vh',
+    overflow: 'hidden',
+    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.3)',
+    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  close: {
+    position: 'absolute',
+    top: '16px',
+    right: '18px',
+    zIndex: 2,
+    border: 'none',
+    cursor: 'pointer',
+    background: 'rgba(255, 255, 255, 0.85)',
+    color: '#9B84A6',
+    width: '34px',
+    height: '34px',
+    borderRadius: '12px',
+    fontSize: '17px',
+    fontWeight: 900,
+  },
+  hero: {
+    width: '100%',
+    aspectRatio: '1/1',
+    background: 'linear-gradient(180deg, #FDF6EC, #FBEFDD)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  heroImage: {
+    width: '78%',
+    height: '78%',
+    objectFit: 'contain',
+    transform: 'scale(1.35)',
+    filter: 'drop-shadow(0 14px 18px rgba(74, 59, 82, 0.16))',
+  },
+  body: {
+    padding: '22px 32px 28px',
+    overflowY: 'auto',
+    flex: 1,
+    maxHeight: 'calc(88vh - 400px)',
+  },
+  name: {
+    fontFamily: 'Fredoka, sans-serif',
+    fontWeight: 600,
+    fontSize: '24px',
+    marginTop: '2px',
+  },
+  rarity: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    marginTop: '8px',
+    padding: '5px 14px',
+    borderRadius: '16px',
+    background: '#F4EEF8',
+    color: '#8C74A0',
+    fontWeight: 900,
+    fontSize: '11px',
+    letterSpacing: '1px',
+    textTransform: 'uppercase',
+  },
+  from: {
+    fontSize: '13px',
+    color: '#A695AE',
+    fontWeight: 700,
+    marginTop: '12px',
+  },
+  setName: {
+    color: '#8C74A0',
+    fontWeight: 900,
+  },
+  owned: {
+    fontSize: '13px',
+    color: '#9BAF7A',
+    fontWeight: 800,
+    marginTop: '4px',
+  },
+  shelfButton: {
+    marginTop: '18px',
+    border: 'none',
+    cursor: 'pointer',
+    borderRadius: '16px',
+    padding: '12px 22px',
+    fontWeight: 900,
+    fontSize: '14px',
+    transition: 'all 0.2s ease',
+  },
+  addButton: {
+    background: '#F5A0C4',
+    color: '#fff',
+  },
+  removeButton: {
+    background: '#F4EEF8',
+    color: '#9B84A6',
+  },
+  setmates: {
+    marginTop: '22px',
+    borderTop: '2px dashed #F0E8F4',
+    paddingTop: '16px',
+  },
+  setmatesLabel: {
+    fontSize: '11px',
+    fontWeight: 900,
+    letterSpacing: '1.4px',
+    textTransform: 'uppercase',
+    color: '#C6AECD',
+    textAlign: 'center',
+  },
+  setmateList: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '10px',
+    marginTop: '12px',
+    justifyContent: 'center',
+  },
+  setmate: {
+    border: 'none',
+    cursor: 'default',
+    background: '#F4F0F8',
+    borderRadius: '16px',
+    padding: '10px 8px',
+    width: '74px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '4px',
+    opacity: 0.55,
+    transition: 'all 0.2s ease',
+  },
+  setmateOwned: {
+    cursor: 'pointer',
+    background: '#FCFAFE',
+    opacity: 1,
+    transform: {
+      default: null,
+      ':hover': 'translateY(-2px)',
+    },
+  },
+  setmateClip: {
+    width: '34px',
+    height: '34px',
+    overflow: 'hidden',
+  },
+  setmateImage: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+    transform: 'scale(1.35)',
+  },
+  setmateUnknown: {
+    fontSize: '26px',
+    filter: 'grayscale(1)',
+    opacity: 0.35,
+  },
+  setmateName: {
+    fontSize: '10px',
+    fontWeight: 800,
+    color: '#8C74A0',
+    textAlign: 'center',
+    lineHeight: 1.15,
+  },
+});

@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import {
   DndContext,
@@ -11,6 +12,7 @@ import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortabl
 import { useAppState, useAppActions } from '../context/AppContext';
 import { useFigures } from '../hooks/useFigures';
 import { ShelfItem } from './ShelfItem';
+import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function Shelf() {
   const { state } = useAppState();
@@ -86,72 +88,21 @@ export function Shelf() {
   };
 
   return (
-    <section
-      style={{ position: 'relative', zIndex: 5, marginTop: 'auto', width: '100%', flexShrink: 0 }}
-    >
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          padding: '14px 46px 0',
-          background: 'linear-gradient(180deg, #FDF0DE, #F9E7CE)',
-          boxShadow: '0 -10px 30px rgba(74, 59, 82, 0.06)',
-          borderTop: '3px solid #FFFEFB',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div
-            style={{
-              fontSize: '11px',
-              fontWeight: 900,
-              letterSpacing: '1.6px',
-              textTransform: 'uppercase',
-              color: '#CBA478',
-            }}
-          >
-            my shelf
-          </div>
-          <button
-            onClick={toggleCollection}
-            style={{
-              cursor: 'pointer',
-              border: 'none',
-              background: 'transparent',
-              color: '#B47F4C',
-              fontWeight: 900,
-              fontSize: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'color 0.2s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#E09A5C')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#B47F4C')}
-          >
+    <section {...stylex.props(styles.section)}>
+      <div {...stylex.props(styles.shelf)}>
+        <div {...stylex.props(styles.top)}>
+          <div {...stylex.props(styles.label)}>my shelf</div>
+          <button onClick={toggleCollection} {...stylex.props(styles.collectionLink)}>
             view my collection <span>→</span>
           </button>
         </div>
 
         {isEmpty ? (
-          <div style={{ textAlign: 'center', padding: '16px 6px 24px' }}>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: '#B7936A' }}>
+          <div {...stylex.props(styles.empty)}>
+            <div {...stylex.props(styles.emptyText)}>
               your shelf is empty — pick a few favorites from your collection to display
             </div>
-            <button
-              onClick={toggleCollection}
-              style={{
-                marginTop: '12px',
-                cursor: 'pointer',
-                border: 'none',
-                background: '#fff',
-                color: '#B47F4C',
-                borderRadius: '14px',
-                padding: '9px 18px',
-                fontWeight: 900,
-                fontSize: '13px',
-                boxShadow: '0 4px 10px rgba(74, 59, 82, 0.1)',
-              }}
-            >
+            <button onClick={toggleCollection} {...stylex.props(styles.chooseButton)}>
               choose figures
             </button>
           </div>
@@ -167,17 +118,7 @@ export function Shelf() {
               items={shelfFigures.map((f) => `shelf-${f.id}`)}
               strategy={horizontalListSortingStrategy}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  flexWrap: 'wrap',
-                  gap: '6px',
-                  padding: '6px 6px 6px',
-                  position: 'relative',
-                }}
-              >
+              <div {...stylex.props(styles.figures)}>
                 {shelfFigures.map((fig) => (
                   <ShelfItem key={fig.id} figure={fig} isDragging={draggedFigId === fig.id} />
                 ))}
@@ -185,69 +126,19 @@ export function Shelf() {
             </SortableContext>
             <DragOverlay>
               {draggedFigData ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '2px',
-                    padding: '0 6px',
-                    opacity: 0.95,
-                  }}
-                >
-                  <div
-                    style={{
-                      width: '80px',
-                      height: '80px',
-                      filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
-                    }}
-                  >
-                    <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
+                <div {...stylex.props(styles.dragged)}>
+                  <div {...stylex.props(styles.figure)}>
+                    <div {...stylex.props(styles.figureClip)}>
                       <img
                         src={draggedFigData.img}
                         alt={draggedFigData.name}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'contain',
-                          transform: 'scale(1.35)',
-                        }}
+                        {...stylex.props(styles.figureImage)}
                       />
                     </div>
                   </div>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      color: '#9A7550',
-                      maxWidth: '88px',
-                      textAlign: 'center',
-                      lineHeight: '1.1',
-                      height: '13px',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {draggedFigData.name}
-                  </div>
+                  <div {...stylex.props(styles.figureName)}>{draggedFigData.name}</div>
                   {draggedFigData.count > 1 && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '-2px',
-                        right: 0,
-                        background: '#fff',
-                        borderRadius: '9px',
-                        padding: '0 5px',
-                        fontWeight: 900,
-                        fontSize: '10px',
-                        color: '#8C74A0',
-                        boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
-                      }}
-                    >
-                      ×{draggedFigData.count}
-                    </span>
+                    <span {...stylex.props(styles.figureCount)}>×{draggedFigData.count}</span>
                   )}
                 </div>
               ) : null}
@@ -255,14 +146,139 @@ export function Shelf() {
           </DndContext>
         )}
       </div>
-      <div
-        style={{
-          width: '100%',
-          height: '22px',
-          background: 'linear-gradient(180deg, #ECD4B2, #DFC095)',
-          boxShadow: 'inset 0 4px 6px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(74, 59, 82, 0.10)',
-        }}
-      />
+      <div {...stylex.props(styles.plank)} />
     </section>
   );
 }
+
+const styles = stylex.create({
+  section: {
+    position: 'relative',
+    zIndex: 5,
+    marginTop: 'auto',
+    width: '100%',
+    flexShrink: 0,
+  },
+  shelf: {
+    position: 'relative',
+    width: '100%',
+    padding: {
+      default: '14px 46px 0',
+      [breakpoints.mobile]: '10px 16px 0',
+    },
+    background: 'linear-gradient(180deg, #FDF0DE, #F9E7CE)',
+    boxShadow: '0 -10px 30px rgba(74, 59, 82, 0.06)',
+    borderTop: '3px solid #FFFEFB',
+  },
+  top: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  label: {
+    fontSize: '11px',
+    fontWeight: 900,
+    letterSpacing: '1.6px',
+    textTransform: 'uppercase',
+    color: '#CBA478',
+  },
+  collectionLink: {
+    cursor: 'pointer',
+    border: 'none',
+    background: 'transparent',
+    color: {
+      default: '#B47F4C',
+      ':hover': '#E09A5C',
+    },
+    fontWeight: 900,
+    fontSize: '14px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    transition: 'color 0.2s ease',
+  },
+  empty: {
+    textAlign: 'center',
+    padding: '16px 6px 24px',
+  },
+  emptyText: {
+    fontSize: '13px',
+    fontWeight: 700,
+    color: '#B7936A',
+  },
+  chooseButton: {
+    marginTop: '12px',
+    cursor: 'pointer',
+    border: 'none',
+    background: '#fff',
+    color: '#B47F4C',
+    borderRadius: '14px',
+    padding: '9px 18px',
+    fontWeight: 900,
+    fontSize: '13px',
+    boxShadow: '0 4px 10px rgba(74, 59, 82, 0.1)',
+  },
+  figures: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: '6px',
+    padding: '6px 6px 6px',
+    position: 'relative',
+  },
+  dragged: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '2px',
+    padding: '0 6px',
+    opacity: 0.95,
+  },
+  figure: {
+    width: '80px',
+    height: '80px',
+    filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
+  },
+  figureClip: {
+    width: '100%',
+    height: '100%',
+    overflow: 'hidden',
+  },
+  figureImage: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+    transform: 'scale(1.35)',
+  },
+  figureName: {
+    fontSize: '11px',
+    fontWeight: 800,
+    color: '#9A7550',
+    maxWidth: '88px',
+    textAlign: 'center',
+    lineHeight: '1.1',
+    height: '13px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  figureCount: {
+    position: 'absolute',
+    top: '-2px',
+    right: 0,
+    background: '#fff',
+    borderRadius: '9px',
+    padding: '0 5px',
+    fontWeight: 900,
+    fontSize: '10px',
+    color: '#8C74A0',
+    boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
+  },
+  plank: {
+    width: '100%',
+    height: '22px',
+    background: 'linear-gradient(180deg, #ECD4B2, #DFC095)',
+    boxShadow: 'inset 0 4px 6px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(74, 59, 82, 0.10)',
+  },
+});

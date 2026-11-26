@@ -1,4 +1,5 @@
 import { defineConfig, lazyPlugins } from 'vite-plus';
+import stylex from '@stylexjs/unplugin/vite';
 import react from '@vitejs/plugin-react';
 
 import { cloudflare } from '@cloudflare/vite-plugin';
@@ -32,5 +33,9 @@ export default defineConfig(({ mode }) => ({
       },
     ],
   },
-  plugins: lazyPlugins(() => (mode === 'void-spa' ? [react()] : [react(), cloudflare()])),
+  plugins: lazyPlugins(() =>
+    mode === 'void-spa'
+      ? [stylex({ styleResolution: 'application-order' }), react()]
+      : [stylex({ styleResolution: 'application-order' }), react(), cloudflare()],
+  ),
 }));

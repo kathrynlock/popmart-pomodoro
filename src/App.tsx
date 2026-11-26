@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { GuestBoard } from './services/GuestBoard';
 import { NamePrompt } from './components/modals/NamePrompt';
@@ -75,18 +76,7 @@ function AppContent({ BoardProvider }: { BoardProvider: BoardProvider }) {
 
   return (
     <ParticleCanvas>
-      <div
-        style={{
-          height: '100vh',
-          position: 'relative',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          background: '#FBF7F0',
-          backgroundImage: 'radial-gradient(rgba(211, 182, 240, 0.34) 1.4px, transparent 1.4px)',
-          backgroundSize: '26px 26px',
-        }}
-      >
+      <div {...stylex.props(styles.app)}>
         <Atmosphere />
         <Header userName={userName} />
         <BoardProvider>
@@ -120,3 +110,16 @@ function App({ BoardProvider = GuestBoard }: { BoardProvider?: BoardProvider }) 
 }
 
 export default App;
+
+const styles = stylex.create({
+  app: {
+    height: '100dvh',
+    position: 'relative',
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+    background: '#FBF7F0',
+    backgroundImage: 'radial-gradient(rgba(211, 182, 240, 0.34) 1.4px, transparent 1.4px)',
+    backgroundSize: '26px 26px',
+  },
+});

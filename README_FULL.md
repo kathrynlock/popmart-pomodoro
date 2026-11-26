@@ -38,7 +38,7 @@ src/
 ├── types/
 │   └── index.ts                # TypeScript type definitions
 ├── App.tsx                     # Main app component with timer loop
-├── index.css                   # Global styles and Tailwind imports
+├── index.css                   # Imports the reset and global styles
 └── main.tsx                    # Entry point
 ```
 
@@ -47,7 +47,7 @@ src/
 - **Vite+** — Dev server, build, lint, and format toolchain
 - **React 18** — UI library
 - **TypeScript** — Type safety
-- **Tailwind CSS v4** — Utility-first styling
+- **StyleX** — Compiled, typed styles colocated with each component (`stylex.create`)
 - **React Context** — State management
 - **LocalStorage** — Data persistence
 
@@ -79,7 +79,7 @@ The `storage.ts` service provides a clean interface for persistence:
 
 ### Animations
 
-Tailwind animations configured in `tailwind.config.js`:
+Keyframes live in `src/styles/globals.css` and are referenced by name from StyleX `animation` values:
 
 - `ffBreathe` — Breathing scale animation for blind boxes
 - `ffWiggle` — Wiggle rotation for decorative elements

@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import { useEffect } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
@@ -52,125 +53,113 @@ export function SessionCompleteModal() {
   }
 
   return (
-    <div
-      onClick={closeComplete}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 70,
-        background: 'rgba(74, 59, 82, 0.32)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px',
-        animation: 'ffFade 0.2s ease',
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: '#fff',
-          borderRadius: '30px',
-          padding: '38px 36px',
-          width: '420px',
-          maxWidth: '100%',
-          boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-          animation: 'ffModalIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-          textAlign: 'center',
-        }}
-      >
-        <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '30px' }}>
-          {title}
-        </div>
-        <div
-          style={{
-            fontSize: '15px',
-            color: '#9B84A6',
-            fontWeight: 700,
-            marginTop: '6px',
-            lineHeight: '1.45',
-          }}
-        >
-          {text}
-        </div>
+    <div onClick={closeComplete} {...stylex.props(styles.backdrop)}>
+      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
+        <div {...stylex.props(styles.title)}>{title}</div>
+        <div {...stylex.props(styles.text)}>{text}</div>
 
-        <button
-          onClick={primary}
-          style={{
-            marginTop: '26px',
-            width: '100%',
-            border: 'none',
-            cursor: 'pointer',
-            background: '#FFC58A',
-            color: '#8A521E',
-            borderRadius: '20px',
-            padding: '16px',
-            fontWeight: 900,
-            fontSize: '17px',
-            boxShadow: '0 7px 0 #F0AE6C',
-            transition: 'all 0.12s ease',
-          }}
-          onMouseDown={(e) => {
-            e.currentTarget.style.transform = 'translateY(4px)';
-            e.currentTarget.style.boxShadow = '0 3px 0 #F0AE6C';
-          }}
-          onMouseUp={(e) => {
-            e.currentTarget.style.transform = '';
-            e.currentTarget.style.boxShadow = '0 7px 0 #F0AE6C';
-          }}
-        >
+        <button onClick={primary} {...stylex.props(styles.button, styles.primary)}>
           {primaryLabel}
         </button>
 
         {showUnbox && (
-          <button
-            onClick={toggleBlindbox}
-            style={{
-              marginTop: '12px',
-              width: '100%',
-              border: 'none',
-              cursor: 'pointer',
-              background: '#D3B6F0',
-              color: '#5B3E77',
-              borderRadius: '20px',
-              padding: '14px',
-              fontWeight: 900,
-              fontSize: '15px',
-              boxShadow: '0 6px 0 #BE9BE0',
-              transition: 'all 0.12s ease',
-            }}
-            onMouseDown={(e) => {
-              e.currentTarget.style.transform = 'translateY(3px)';
-              e.currentTarget.style.boxShadow = '0 3px 0 #BE9BE0';
-            }}
-            onMouseUp={(e) => {
-              e.currentTarget.style.transform = '';
-              e.currentTarget.style.boxShadow = '0 6px 0 #BE9BE0';
-            }}
-          >
+          <button onClick={toggleBlindbox} {...stylex.props(styles.button, styles.unbox)}>
             unbox now
           </button>
         )}
 
-        <button
-          onClick={closeComplete}
-          style={{
-            marginTop: '14px',
-            border: 'none',
-            cursor: 'pointer',
-            background: 'transparent',
-            color: '#B7A6BE',
-            fontWeight: 800,
-            fontSize: '14px',
-            transition: 'color 0.2s ease',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = '#9B84A6')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = '#B7A6BE')}
-        >
+        <button onClick={closeComplete} {...stylex.props(styles.finish)}>
           {finishLabel}
         </button>
       </div>
     </div>
   );
 }
+
+const styles = stylex.create({
+  backdrop: {
+    position: 'fixed',
+    inset: 0,
+    zIndex: 70,
+    background: 'rgba(74, 59, 82, 0.32)',
+    backdropFilter: 'blur(3px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px',
+    animation: 'ffFade 0.2s ease',
+  },
+  card: {
+    background: '#fff',
+    borderRadius: '30px',
+    padding: '38px 36px',
+    width: '420px',
+    maxWidth: '100%',
+    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
+    animation: 'ffModalIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
+    textAlign: 'center',
+  },
+  title: {
+    fontFamily: 'Fredoka, sans-serif',
+    fontWeight: 600,
+    fontSize: '30px',
+  },
+  text: {
+    fontSize: '15px',
+    color: '#9B84A6',
+    fontWeight: 700,
+    marginTop: '6px',
+    lineHeight: '1.45',
+  },
+  button: {
+    width: '100%',
+    border: 'none',
+    cursor: 'pointer',
+    borderRadius: '20px',
+    fontWeight: 900,
+    transition: 'all 0.12s ease',
+  },
+  primary: {
+    marginTop: '26px',
+    background: '#FFC58A',
+    color: '#8A521E',
+    padding: '16px',
+    fontSize: '17px',
+    boxShadow: {
+      default: '0 7px 0 #F0AE6C',
+      ':active': '0 3px 0 #F0AE6C',
+    },
+    transform: {
+      default: null,
+      ':active': 'translateY(4px)',
+    },
+  },
+  unbox: {
+    marginTop: '12px',
+    background: '#D3B6F0',
+    color: '#5B3E77',
+    padding: '14px',
+    fontSize: '15px',
+    boxShadow: {
+      default: '0 6px 0 #BE9BE0',
+      ':active': '0 3px 0 #BE9BE0',
+    },
+    transform: {
+      default: null,
+      ':active': 'translateY(3px)',
+    },
+  },
+  finish: {
+    marginTop: '14px',
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    color: {
+      default: '#B7A6BE',
+      ':hover': '#9B84A6',
+    },
+    fontWeight: 800,
+    fontSize: '14px',
+    transition: 'color 0.2s ease',
+  },
+});
