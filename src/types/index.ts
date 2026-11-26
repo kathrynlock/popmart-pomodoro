@@ -48,7 +48,6 @@ export interface Session {
 }
 
 export interface AppState {
-  tasks: Task[];
   collection: Record<string, number>; // figureId -> count
   displayed: string[]; // figured ids on shelf
   selectedFigureId: string | null;

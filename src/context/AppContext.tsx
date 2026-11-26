@@ -1,14 +1,9 @@
 import { createContext, useReducer, type ReactNode } from 'react';
-import type { AppState, Task, TaskStatus, Figure, SessionMode } from '../types';
+import type { AppState, TaskStatus, Figure, SessionMode } from '../types';
 import React from 'react';
 import { storage } from '../services/storage';
 
 type Action =
-  | { type: 'ADD_TASK'; payload: Task }
-  | { type: 'DELETE_TASK'; payload: number }
-  | { type: 'MOVE_TASK'; payload: { id: number; status: TaskStatus } }
-  | { type: 'UPDATE_TASK'; payload: Partial<Task> & { id: number } }
-  | { type: 'REORDER_TASKS'; payload: Task[] }
   | { type: 'SET_TIMER'; payload: Partial<AppState['timer']> }
   | { type: 'TICK_TIMER' }
   | { type: 'PAUSE_TIMER' }
@@ -35,17 +30,9 @@ type Action =
   | { type: 'MARK_JUST_DONE'; payload: number | null }
   | { type: 'BLIND_BOX_SHAKE' }
   | { type: 'BLIND_BOX_REVEAL'; payload: Figure }
-  | { type: 'BLIND_BOX_NEXT' }
-  | { type: 'LOAD_STATE'; payload: Partial<AppState> };
+  | { type: 'BLIND_BOX_NEXT' };
 
 const initialState: AppState = {
-  tasks: [
-    { id: 1, title: 'Sketch the onboarding flow', desc: 'rough out 3 screens', status: 'backlog' },
-    { id: 2, title: "Reply to Mia's email", desc: 'about the launch date', status: 'backlog' },
-    { id: 3, title: 'Write the blog intro', desc: 'keep it playful', status: 'progress' },
-    { id: 4, title: 'Water the plants', desc: '', status: 'progress' },
-    { id: 5, title: 'Morning pages', desc: '', status: 'done' },
-  ],
   collection: { 'ny-genesis': 1, 'ny-wisteria': 1 },
   displayed: ['ny-genesis', 'ny-wisteria'],
   selectedFigureId: null,
@@ -85,23 +72,6 @@ const initialState: AppState = {
 
 function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
-    case 'ADD_TASK':
-      return { ...state, tasks: [...state.tasks, action.payload] };
-
-    case 'DELETE_TASK':
-      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.payload) };
-
-    case 'MOVE_TASK':
-      return {
-        ...state,
-        tasks: state.tasks.map((t) =>
-          t.id === action.payload.id ? { ...t, status: action.payload.status } : t,
-        ),
-      };
-
-    case 'REORDER_TASKS':
-      return { ...state, tasks: action.payload };
-
     case 'SET_TIMER':
       return { ...state, timer: { ...state.timer, ...action.payload } };
 
@@ -259,9 +229,6 @@ function appReducer(state: AppState, action: Action): AppState {
       }
       return { ...state, showBlindbox: false };
 
-    case 'LOAD_STATE':
-      return { ...state, ...action.payload };
-
     default:
       return state;
   }
@@ -275,8 +242,10 @@ interface AppContextType {
 export const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const saved = storage.getState();
-  const [state, dispatch] = useReducer(appReducer, { ...initialState, ...saved });
+  const [state, dispatch] = useReducer(appReducer, initialState, (defaults) => ({
+    ...defaults,
+    ...storage.getState(),
+  }));
 
   // Persist state changes
   React.useEffect(() => {
@@ -298,10 +267,6 @@ export function useAppActions() {
   const { dispatch, state } = useAppState();
 
   return {
-    addTask: (task: Task) => dispatch({ type: 'ADD_TASK', payload: task }),
-    deleteTask: (id: number) => dispatch({ type: 'DELETE_TASK', payload: id }),
-    moveTask: (id: number, status: TaskStatus) =>
-      dispatch({ type: 'MOVE_TASK', payload: { id, status } }),
     openAddTask: (target: TaskStatus) =>
       dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: true, target } }),
     closeAddTask: () => dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
@@ -409,7 +374,6 @@ export function useAppActions() {
       });
       dispatch({ type: 'TOGGLE_SESSION_POPUP' });
     },
-    reorderTasks: (tasks: Task[]) => dispatch({ type: 'REORDER_TASKS', payload: tasks }),
     closeComplete: () =>
       dispatch({ type: 'SET_MODAL', payload: { key: 'showSessionComplete', value: false } }),
     blindBoxShake: () => dispatch({ type: 'BLIND_BOX_SHAKE' }),

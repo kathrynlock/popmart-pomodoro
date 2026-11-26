@@ -8,7 +8,7 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import type { TaskStatus } from '../types';
-import { useAppState, useAppActions } from '../context/AppContext';
+import { useTasks, useTaskActions } from '../services/tasks';
 import { ParticleContext } from '../context/ParticleContext';
 import { TaskColumn } from './TaskColumn';
 import { TaskCard } from './TaskCard';
@@ -21,8 +21,8 @@ export function TaskBoard() {
     status: TaskStatus;
     taskId: number | null;
   } | null>(null);
-  const { state } = useAppState();
-  const { moveTask, reorderTasks } = useAppActions();
+  const tasks = useTasks();
+  const { moveTask, reorderTasks } = useTaskActions();
   const particles = useContext(ParticleContext);
   const statuses: TaskStatus[] = ['backlog', 'progress', 'done'];
 
@@ -38,7 +38,7 @@ export function TaskBoard() {
     const taskIdStr = event.active.id as string;
     if (taskIdStr.startsWith('task-')) {
       const taskId = parseInt(taskIdStr.replace('task-', ''));
-      const task = state.tasks.find((t) => t.id === taskId);
+      const task = tasks.find((t) => t.id === taskId);
       setDraggedTaskId(taskId);
       setDraggedTaskData(task);
     }
@@ -67,7 +67,7 @@ export function TaskBoard() {
     // Check if over a task
     else if (overIdStr.startsWith('task-')) {
       targetTaskId = parseInt(overIdStr.replace('task-', ''));
-      const overTask = state.tasks.find((t) => t.id === targetTaskId);
+      const overTask = tasks.find((t) => t.id === targetTaskId);
       if (overTask) {
         targetStatus = overTask.status;
         setHoveredColumn(targetStatus);
@@ -81,16 +81,16 @@ export function TaskBoard() {
 
   const handleDragEnd = () => {
     if (draggedTaskId !== null && dropTarget) {
-      const task = state.tasks.find((t) => t.id === draggedTaskId);
+      const task = tasks.find((t) => t.id === draggedTaskId);
       if (task && task.status !== dropTarget.status) {
         // Only move if target is different from current status
         if (dropTarget.taskId) {
           // Drop before specific task
-          const targetColumnTasks = state.tasks.filter((t) => t.status === dropTarget.status);
+          const targetColumnTasks = tasks.filter((t) => t.status === dropTarget.status);
           const targetIndex = targetColumnTasks.findIndex((t) => t.id === dropTarget.taskId);
 
           if (targetIndex >= 0) {
-            const newTasks = state.tasks.filter((t) => t.id !== draggedTaskId);
+            const newTasks = tasks.filter((t) => t.id !== draggedTaskId);
             const insertIndex = newTasks.findIndex((t) => t.id === dropTarget.taskId);
             if (insertIndex >= 0) {
               newTasks.splice(insertIndex, 0, { ...task, status: dropTarget.status });
@@ -117,7 +117,7 @@ export function TaskBoard() {
         }
       } else if (dropTarget.taskId && task && task.status === dropTarget.status) {
         // Within same column - reorder
-        const columnTasks = state.tasks.filter((t) => t.status === dropTarget.status);
+        const columnTasks = tasks.filter((t) => t.status === dropTarget.status);
         const fromIndex = columnTasks.findIndex((t) => t.id === draggedTaskId);
         const toIndex = columnTasks.findIndex((t) => t.id === dropTarget.taskId);
 
@@ -127,7 +127,7 @@ export function TaskBoard() {
           reordered.splice(toIndex, 0, movedTask);
 
           let reorderedIndex = 0;
-          const newTasks = state.tasks.map((t) => {
+          const newTasks = tasks.map((t) => {
             if (t.status === dropTarget.status) {
               return reordered[reorderedIndex++];
             }

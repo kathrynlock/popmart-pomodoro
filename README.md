@@ -18,6 +18,7 @@ npm install          # install dependencies
 npm run dev          # dev server (vp dev) at http://localhost:5173
 npm run check        # format, lint, and type-aware checks (vp check)
 npm run lint         # lint only (vp lint)
+npm test             # browser tests (install Chromium once with npx playwright install chromium)
 npm run build        # type-check (tsc -b) and production build (vp build) into dist/
 npm run preview      # build, then serve dist/ with the Cloudflare Workers runtime (wrangler dev)
 npm run deploy       # build, then deploy to Cloudflare (wrangler deploy)

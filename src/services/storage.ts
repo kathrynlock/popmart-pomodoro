@@ -1,10 +1,9 @@
-import type { AppState } from '../types';
+import type { AppState, Task } from '../types';
 
 const STORAGE_KEY = 'focus-friends-state';
 
 // Only these keys are persisted; timer and modal/UI state always start fresh.
 const PERSISTED_KEYS = [
-  'tasks',
   'collection',
   'displayed',
   'pending',
@@ -23,31 +22,56 @@ function pickPersisted(state: Partial<AppState>): Partial<AppState> {
   return result as Partial<AppState>;
 }
 
+function readSave(): (Partial<AppState> & { tasks?: unknown }) | null {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const data = saved ? JSON.parse(saved) : null;
+    return data && typeof data === 'object' ? data : null;
+  } catch (error) {
+    console.error('Failed to load state from storage:', error);
+    return null;
+  }
+}
+
+function writeSave(patch: Partial<AppState> & { tasks?: Task[] }): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readSave(), ...patch }));
+  } catch (error) {
+    console.error('Failed to save state to storage:', error);
+  }
+}
+
+export function isTask(value: unknown): value is Task {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    Number.isFinite(value.id) &&
+    'title' in value &&
+    typeof value.title === 'string' &&
+    'desc' in value &&
+    typeof value.desc === 'string' &&
+    'status' in value &&
+    (value.status === 'backlog' || value.status === 'progress' || value.status === 'done')
+  );
+}
+
 export const storage = {
-  getState(): Partial<AppState> | null {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      // Whitelist on load too, so UI state saved by older versions is dropped
-      return stored ? pickPersisted(JSON.parse(stored)) : null;
-    } catch (e) {
-      console.error('Failed to load state from storage:', e);
-      return null;
-    }
+  getState(): Partial<AppState> {
+    return pickPersisted(readSave() ?? {});
   },
 
-  setState(state: Partial<AppState>): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(pickPersisted(state)));
-    } catch (e) {
-      console.error('Failed to save state to storage:', e);
-    }
+  setState(state: AppState): void {
+    writeSave(pickPersisted(state));
   },
 
-  clear(): void {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {
-      console.error('Failed to clear storage:', e);
-    }
+  getTasks(): Task[] | undefined {
+    const tasks = readSave()?.tasks;
+    return Array.isArray(tasks) ? tasks.filter(isTask) : undefined;
+  },
+
+  setTasks(tasks: Task[]): void {
+    writeSave({ tasks });
   },
 };

@@ -2,7 +2,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { TaskStatus } from '../types';
 import { TaskCard } from './TaskCard';
-import { useAppState, useAppActions } from '../context/AppContext';
+import { useAppActions } from '../context/AppContext';
+import { useTasks } from '../services/tasks';
 
 interface TaskColumnProps {
   status: TaskStatus;
@@ -45,11 +46,11 @@ export function TaskColumn({
   onDragStart,
   onDragEnd,
 }: TaskColumnProps) {
-  const { state } = useAppState();
+  const boardTasks = useTasks();
   const { openAddTask } = useAppActions();
   const col = COLS[status];
-  const tasks = state.tasks.filter((t) => t.status === status);
-  const draggedTask = draggedTaskId ? state.tasks.find((t) => t.id === draggedTaskId) : null;
+  const tasks = boardTasks.filter((t) => t.status === status);
+  const draggedTask = draggedTaskId ? boardTasks.find((t) => t.id === draggedTaskId) : null;
   const isFromDifferentColumn = draggedTask && draggedTask.status !== status;
   const isHovered = hoveredColumn === status && isFromDifferentColumn;
 

@@ -2,7 +2,8 @@ import { useContext, useRef, useEffect } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Task, TaskStatus } from '../types';
-import { useAppState, useAppActions } from '../context/AppContext';
+import { useAppState } from '../context/AppContext';
+import { useTaskActions } from '../services/tasks';
 import { ParticleContext } from '../context/ParticleContext';
 
 interface TaskCardProps {
@@ -21,7 +22,7 @@ const COLS = {
 const TASK_ORDER: TaskStatus[] = ['backlog', 'progress', 'done'];
 
 export function TaskCard({ task, columnIndex }: TaskCardProps) {
-  const { deleteTask, moveTask } = useAppActions();
+  const { deleteTask, moveTask } = useTaskActions();
   const { state } = useAppState();
   const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);

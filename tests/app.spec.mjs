@@ -60,3 +60,24 @@ test('finishing a focus session earns one box and opening it saves one figure', 
   await expect(page.getByText('my collection', { exact: true })).toBeVisible();
   expect((await readSave(page)).collection).toEqual(revealed.collection);
 });
+
+test('opens an existing saved board in order and keeps new edits', async ({ page }) => {
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+    save.tasks = [
+      { id: 72, title: 'Saved second ID', desc: 'Old note', status: 'backlog' },
+      { id: 15, title: 'Saved first ID', desc: '', status: 'backlog' },
+    ];
+    localStorage.setItem('focus-friends-state', JSON.stringify(save));
+  });
+  await page.reload();
+  await expect(page.getByText(/^Saved .* ID$/)).toHaveText(['Saved second ID', 'Saved first ID']);
+  await expect(page.getByText('Old note', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sketch the onboarding flow', { exact: true })).toHaveCount(0);
+  await card(page, 'Saved second ID').getByTitle('remove').click();
+  await page.reload();
+  await expect(page.getByText(/^Saved .* ID$/)).toHaveText(['Saved first ID']);
+  await card(page, 'Saved first ID').getByTitle('remove').click();
+  await page.reload();
+  await expect(page.getByTitle('remove')).toHaveCount(0);
+});

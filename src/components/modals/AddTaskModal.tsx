@@ -1,4 +1,5 @@
 import { useAppState, useAppActions } from '../../context/AppContext';
+import { useTaskActions } from '../../services/tasks';
 
 const COLS = {
   backlog: { emoji: '📝', title: 'backlog' },
@@ -8,18 +9,17 @@ const COLS = {
 
 export function AddTaskModal() {
   const { state } = useAppState();
-  const { closeAddTask, updateNewTask, addTask } = useAppActions();
+  const { closeAddTask, updateNewTask } = useAppActions();
+  const { addTask } = useTaskActions();
 
   if (!state.showAddTask) return null;
 
   const col = COLS[state.addTarget];
-  const nextId = Math.max(0, ...state.tasks.map((t) => t.id)) + 1;
 
   const handleSubmit = () => {
     const title = state.newTaskTitle.trim();
     if (!title) return;
     addTask({
-      id: nextId,
       title,
       desc: state.newTaskDesc.trim(),
       status: state.addTarget,

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { FateClient } from 'react-fate';
+import { createTaskClient } from './services/tasks';
 import { NamePrompt } from './components/modals/NamePrompt';
 import { AppProvider, useAppState, useAppActions } from './context/AppContext';
 import { DragProvider } from './context/DragContext';
@@ -102,13 +104,18 @@ function AppContent() {
 }
 
 function App() {
+  const [taskClient] = useState(createTaskClient);
   return (
-    <AppProvider>
-      <DragProvider>
-        <AppContent />
-        <DragGhost />
-      </DragProvider>
-    </AppProvider>
+    <FateClient client={taskClient}>
+      <Suspense>
+        <AppProvider>
+          <DragProvider>
+            <AppContent />
+            <DragGhost />
+          </DragProvider>
+        </AppProvider>
+      </Suspense>
+    </FateClient>
   );
 }
 
