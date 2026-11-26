@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+
+const card = (page, title) => page.getByRole('button', { name: new RegExp(title) }).first();
+const readSave = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('focus-friends-state')));
+const totalFigures = (save) =>
+  Object.values(save.collection).reduce((sum, count) => sum + count, 0);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'skip', exact: true }).click();
+});
+
+test('creates, moves and deletes a task across reloads', async ({ page }) => {
+  const title = 'Pack a lunch';
+  await page.getByTitle('add a task').first().click();
+  await page.getByPlaceholder('what needs doing?').fill(title);
+  await page.getByRole('button', { name: 'add it' }).click();
+  await card(page, title).getByRole('button', { name: 'start ›' }).click();
+  await page.reload();
+  await card(page, title).getByRole('button', { name: 'done ›' }).click();
+  await card(page, title).getByTitle('remove').click();
+  await page.reload();
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+});
+
+test('dragging a task changes its column across reloads', async ({ page }) => {
+  const title = 'Sketch the onboarding flow';
+  const source = await page.getByText(title, { exact: true }).boundingBox();
+  const target = await page.getByText('Morning pages', { exact: true }).boundingBox();
+  await page.mouse.move(source.x + 10, source.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(source.x + 35, source.y + 20, { steps: 5 });
+  await page.mouse.move(target.x + 10, target.y + 10, { steps: 25 });
+  await page.mouse.up();
+  await expect(card(page, title).getByRole('button', { name: '‹ back' })).toBeVisible();
+  await page.reload();
+  await expect(card(page, title).getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(card(page, title).getByRole('button', { name: 'done ›' })).toHaveCount(0);
+});
+
+test('finishing a focus session earns one box and opening it saves one figure', async ({
+  page,
+}) => {
+  const before = await readSave(page);
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+  await expect(page.getByText('nice work!')).toBeVisible({ timeout: 20_000 });
+  await expect
+    .poll(async () => (await readSave(page)).pending.length)
+    .toBe(before.pending.length + 1);
+  await page.getByRole('button', { name: 'open my blind box' }).click();
+  await page.locator('button[title^="open a "]').first().click();
+  await expect(page.getByRole('button', { name: 'see my shelf' })).toBeVisible();
+  await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
+  const revealed = await readSave(page);
+  expect(revealed.pending).toHaveLength(before.pending.length);
+  await page.reload();
+  await page.getByRole('button', { name: /view my collection/ }).click();
+  await expect(page.getByText('my collection', { exact: true })).toBeVisible();
+  expect((await readSave(page)).collection).toEqual(revealed.collection);
+});
