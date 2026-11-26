@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "npm ci && void deploy --platform cloudflare --skip-build"
+    "deploy": "npm ci && void deploy --platform cloudflare --skip-build",
+    "deploy:production": "npm ci && cd production && void deploy --platform cloudflare --skip-build"
   },
   "dependencies": {
     "void": "1.12.0"

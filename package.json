@@ -9,10 +9,11 @@
     "check": "vp check",
     "lint": "vp lint",
     "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build:void -- --outDir deploy/void/production/dist && cd deploy/void && npm exec --yes --package=node@24.22.3 -- npm run deploy:production",
     "test": "playwright test",
-    "build:void-preview": "tsc -b && vp build --mode void-preview --outDir deploy/void/dist --emptyOutDir",
-    "deploy:void-preview": "npm run build:void-preview && cd deploy/void && npm exec --yes --package=node@24.22.3 -- npm run deploy"
+    "build:void-preview": "npm run build:void -- --outDir deploy/void/dist",
+    "deploy:void-preview": "npm run build:void-preview && cd deploy/void && npm exec --yes --package=node@24.22.3 -- npm run deploy",
+    "build:void": "tsc -b && vp build --mode void-spa --emptyOutDir"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

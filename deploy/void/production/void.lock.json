@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": {
+    "name": "popmart-pomodoro",
+    "workers_dev": true,
+    "preview_urls": true,
+    "routes": [
+      {
+        "pattern": "focus.katelock.com",
+        "custom_domain": true
+      }
+    ],
+    "observability": {
+      "enabled": true
+    }
+  },
+  "resolved": {
+    "name": "popmart-pomodoro",
+    "workers_dev": true,
+    "preview_urls": true,
+    "routes": [
+      {
+        "pattern": "focus.katelock.com",
+        "custom_domain": true
+      }
+    ],
+    "observability": {
+      "enabled": true
+    },
+    "account_id": "6ed02e8b146c413d6fc0340c232e5489"
+  },
+  "text": "{\n  \"name\": \"popmart-pomodoro\",\n  \"workers_dev\": true,\n  \"preview_urls\": true,\n  \"routes\": [\n    {\n      \"pattern\": \"focus.katelock.com\",\n      \"custom_domain\": true\n    }\n  ],\n  \"observability\": {\n    \"enabled\": true\n  },\n  \"account_id\": \"6ed02e8b146c413d6fc0340c232e5489\"\n}\n"
+}

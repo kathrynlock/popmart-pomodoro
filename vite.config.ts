@@ -32,5 +32,5 @@ export default defineConfig(({ mode }) => ({
       },
     ],
   },
-  plugins: lazyPlugins(() => (mode === 'void-preview' ? [react()] : [react(), cloudflare()])),
+  plugins: lazyPlugins(() => (mode === 'void-spa' ? [react()] : [react(), cloudflare()])),
 }));

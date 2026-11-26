@@ -21,12 +21,18 @@ npm run lint         # lint only (vp lint)
 npm test             # browser tests (install Chromium once with npx playwright install chromium)
 npm run build        # type-check (tsc -b) and production build (vp build) into dist/
 npm run preview      # build, then serve dist/ with the Cloudflare Workers runtime (wrangler dev)
-npm run deploy       # build, then deploy to Cloudflare (wrangler deploy)
+npm run deploy       # build, then deploy production to Cloudflare through Void
 ```
 
 Run `npx vp fmt` to apply formatting.
 
-## Void preview on Cloudflare
+## Deploy through Void
+
+Run `npm run deploy` to publish to [focus.katelock.com](https://focus.katelock.com/)
+on the existing `popmart-pomodoro` Worker. The [production Void configuration](deploy/void/production/void.config.ts)
+keeps both the custom domain and the Worker's `workers.dev` address.
+
+### Preview
 
 Run `npm run deploy:void-preview` to build the SPA and deploy it to the
 `popmart-pomodoro-void-preview` Worker. The preview has its own
