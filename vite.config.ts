@@ -6,7 +6,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 const ignorePatterns = ['.claude/**'];
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   fmt: { ignorePatterns, singleQuote: true },
   lint: {
     ignorePatterns,
@@ -32,5 +32,5 @@ export default defineConfig({
       },
     ],
   },
-  plugins: lazyPlugins(() => [react(), cloudflare()]),
-});
+  plugins: lazyPlugins(() => (mode === 'void-preview' ? [react()] : [react(), cloudflare()])),
+}));

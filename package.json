@@ -10,7 +10,9 @@
     "lint": "vp lint",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "test": "playwright test"
+    "test": "playwright test",
+    "build:void-preview": "tsc -b && vp build --mode void-preview --outDir deploy/void/dist --emptyOutDir",
+    "deploy:void-preview": "npm run build:void-preview && cd deploy/void && npm exec --yes --package=node@24.22.3 -- npm run deploy"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

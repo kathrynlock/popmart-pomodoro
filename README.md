@@ -25,3 +25,14 @@ npm run deploy       # build, then deploy to Cloudflare (wrangler deploy)
 ```
 
 Run `npx vp fmt` to apply formatting.
+
+## Void preview on Cloudflare
+
+Run `npm run deploy:void-preview` to build the SPA and deploy it to the
+`popmart-pomodoro-void-preview` Worker. The preview has its own
+[Void configuration](deploy/void/void.config.ts) and uses the Cloudflare account
+available to the Void CLI. Start with `npm run build:void-preview` for a local
+build.
+
+Browsers store tasks and collections separately for each origin. The preview
+starts with its own browser data.
