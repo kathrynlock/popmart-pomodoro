@@ -1,11 +1,32 @@
 import { defineConfig } from '@playwright/test';
 
+const staticApp = 'http://127.0.0.1:5198';
+// PREVIEW_URL points the preview project at a running build instead of the dev server.
+const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
+
 export default defineConfig({
   testDir: './tests',
   outputDir: './node_modules/.cache/playwright',
-  use: { baseURL: 'http://127.0.0.1:5198', reducedMotion: 'reduce' },
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 5198 --strictPort',
-    url: 'http://127.0.0.1:5198',
-  },
+  use: { reducedMotion: 'reduce' },
+  projects: [
+    { name: 'static', testMatch: 'app.spec.mjs', use: { baseURL: staticApp } },
+    {
+      name: 'preview',
+      testMatch: ['app.spec.mjs', 'sync.spec.mjs'],
+      use: { baseURL: previewApp },
+    },
+  ],
+  webServer: process.env.PREVIEW_URL
+    ? undefined
+    : [
+        {
+          command: 'npm run dev -- --host 127.0.0.1 --port 5198 --strictPort',
+          url: staticApp,
+        },
+        {
+          command: 'npm run dev:void-preview -- --host 127.0.0.1 --port 5197 --strictPort',
+          url: previewApp,
+          timeout: 120_000,
+        },
+      ],
 });

@@ -1,6 +1,5 @@
-import { Suspense, useEffect, useState } from 'react';
-import { FateClient } from 'react-fate';
-import { createTaskClient } from './services/tasks';
+import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { GuestBoard } from './services/GuestBoard';
 import { NamePrompt } from './components/modals/NamePrompt';
 import { AppProvider, useAppState, useAppActions } from './context/AppContext';
 import { DragProvider } from './context/DragContext';
@@ -28,7 +27,9 @@ function loadName(): string | null {
   }
 }
 
-function AppContent() {
+type BoardProvider = ComponentType<{ children: ReactNode }>;
+
+function AppContent({ BoardProvider }: { BoardProvider: BoardProvider }) {
   const [storedName, setStoredName] = useState<string | null>(loadName);
   const userName = storedName || undefined;
 
@@ -88,11 +89,13 @@ function AppContent() {
       >
         <Atmosphere />
         <Header userName={userName} />
-        <TaskBoard />
+        <BoardProvider>
+          <TaskBoard />
+          <AddTaskModal />
+        </BoardProvider>
         <Shelf />
 
         <SessionModal />
-        <AddTaskModal />
         <BlindBoxModal />
         <CollectionModal />
         <FigureDetailModal />
@@ -103,19 +106,16 @@ function AppContent() {
   );
 }
 
-function App() {
-  const [taskClient] = useState(createTaskClient);
+function App({ BoardProvider = GuestBoard }: { BoardProvider?: BoardProvider }) {
   return (
-    <FateClient client={taskClient}>
-      <Suspense>
-        <AppProvider>
-          <DragProvider>
-            <AppContent />
-            <DragGhost />
-          </DragProvider>
-        </AppProvider>
-      </Suspense>
-    </FateClient>
+    <Suspense>
+      <AppProvider>
+        <DragProvider>
+          <AppContent BoardProvider={BoardProvider} />
+          <DragGhost />
+        </DragProvider>
+      </AppProvider>
+    </Suspense>
   );
 }
 

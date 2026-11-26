@@ -1,0 +1,127 @@
+import { createFateServer, dataView, type Entity, FateRequestError } from '@nkzw/fate/server';
+import { createDrizzleSourceAdapter } from '@nkzw/fate/server/drizzle';
+import { getSession } from 'void/auth';
+import { and, db, eq, sql } from 'void/db';
+import * as schema from '../db/schema.ts';
+import {
+  appendGuestTasks,
+  type ImportGuestInput,
+  importGuestInput,
+  type ReplaceTasksInput,
+  replaceTasksInput,
+  TASK_LIMIT,
+} from './board.ts';
+
+type Context = { userId: string | null };
+type BoardRow = typeof schema.taskBoard.$inferSelect;
+type Resolve<Input = unknown> = { ctx: Context; input: Input; select: Array<string> };
+
+export const taskBoardView = dataView<BoardRow>('TaskBoard')({
+  guestImports: true,
+  id: true,
+  revision: true,
+  tasks: true,
+});
+
+export type TaskBoard = Entity<typeof taskBoardView, 'TaskBoard'>;
+
+export const Root = { board: taskBoardView };
+
+// Every read, including Fate's generic byId lookups, sees only the signed-in account's row.
+const sources = createDrizzleSourceAdapter<Context>({
+  db: ({ userId }) =>
+    db.with(
+      db
+        .$with('task_board', {})
+        .as(sql`select * from main."task_board" where "user_id" = ${userId}`),
+    ),
+  schema,
+  views: Root,
+});
+
+const { taskBoard } = schema;
+
+const requireUser = ({ userId }: Context) => {
+  if (!userId) throw new FateRequestError('UNAUTHORIZED', 'Sign in to sync your tasks.');
+  return userId;
+};
+
+const staleBoard = () =>
+  new FateRequestError(
+    'VALIDATION_ERROR',
+    'Your board changed on another device, so this is the latest version.',
+  );
+
+const ensureBoard = (userId: string) =>
+  db
+    .insert(taskBoard)
+    .values({ guestImports: [], id: userId, revision: 0, tasks: [] })
+    .onConflictDoNothing();
+
+// Compare-and-swap: the write lands only if nobody saved since `revision` was read.
+const saveBoard = async (
+  userId: string,
+  revision: number,
+  next: Pick<BoardRow, 'tasks'> & Partial<Pick<BoardRow, 'guestImports'>>,
+) => {
+  const saved = await db
+    .update(taskBoard)
+    .set({ ...next, revision: revision + 1 })
+    .where(and(eq(taskBoard.id, userId), eq(taskBoard.revision, revision)))
+    .returning({ id: taskBoard.id });
+  return saved.length > 0;
+};
+
+const resolveBoard = (ctx: Context, userId: string, select: Array<string>) =>
+  sources.resolveById({ ctx, id: userId, input: { select }, view: taskBoardView });
+
+export const fateServer = createFateServer({
+  context: (): Context => ({ userId: getSession()?.user.id ?? null }),
+  mutations: {
+    'board.importGuest': {
+      input: importGuestInput,
+      resolve: async ({ ctx, input, select }: Resolve<ImportGuestInput>) => {
+        const userId = requireUser(ctx);
+        await ensureBoard(userId);
+        for (let attempt = 0; ; attempt++) {
+          const [board] = await db.select().from(taskBoard).where(eq(taskBoard.id, userId));
+          if (board.guestImports.includes(input.importId)) break;
+          const tasks = appendGuestTasks(board.tasks, input.tasks);
+          if (tasks.length > TASK_LIMIT) {
+            throw new FateRequestError(
+              'VALIDATION_ERROR',
+              `A board holds up to ${TASK_LIMIT} tasks.`,
+            );
+          }
+          const guestImports = [...board.guestImports, input.importId];
+          if (await saveBoard(userId, board.revision, { guestImports, tasks })) break;
+          if (attempt === 2) throw staleBoard();
+        }
+        return resolveBoard(ctx, userId, select);
+      },
+      type: 'TaskBoard',
+    },
+    'board.replaceTasks': {
+      input: replaceTasksInput,
+      resolve: async ({ ctx, input, select }: Resolve<ReplaceTasksInput>) => {
+        const userId = requireUser(ctx);
+        if (input.id !== userId) throw new FateRequestError('FORBIDDEN', 'That is not your board.');
+        if (!(await saveBoard(userId, input.revision, { tasks: input.tasks }))) throw staleBoard();
+        return resolveBoard(ctx, userId, select);
+      },
+      type: 'TaskBoard',
+    },
+  },
+  queries: {
+    board: {
+      resolve: async ({ ctx, select }: Omit<Resolve, 'input'>) => {
+        const userId = requireUser(ctx);
+        await ensureBoard(userId);
+        return resolveBoard(ctx, userId, select);
+      },
+      type: 'TaskBoard',
+    },
+  },
+  roots: Root,
+  sources,
+});

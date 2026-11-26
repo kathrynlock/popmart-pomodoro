@@ -18,7 +18,8 @@ npm install          # install dependencies
 npm run dev          # dev server (vp dev) at http://localhost:5173
 npm run check        # format, lint, and type-aware checks (vp check)
 npm run lint         # lint only (vp lint)
-npm test             # browser tests (install Chromium once with npx playwright install chromium)
+npm run dev:void-preview  # the signed-in sync preview on the Void dev server (Node 24)
+npm test             # browser tests for the static app and the sync preview (install Chromium once with npx playwright install chromium)
 npm run build        # type-check (tsc -b) and production build (vp build) into dist/
 npm run preview      # build, then serve dist/ with the Cloudflare Workers runtime (wrangler dev)
 npm run deploy       # build, then deploy production to Cloudflare through Void
@@ -32,13 +33,34 @@ Run `npm run deploy` to publish to [focus.katelock.com](https://focus.katelock.c
 on the existing `popmart-pomodoro` Worker. The [production Void configuration](deploy/void/production/void.config.ts)
 keeps both the custom domain and the Worker's `workers.dev` address.
 
-### Preview
+Production stays a static app: every board lives in the browser.
 
-Run `npm run deploy:void-preview` to build the SPA and deploy it to the
-`popmart-pomodoro-void-preview` Worker. The preview has its own
-[Void configuration](deploy/void/void.config.ts) and uses the Cloudflare account
-available to the Void CLI. Start with `npm run build:void-preview` for a local
-build.
+### Preview with synced tasks
 
-Browsers store tasks and collections separately for each origin. The preview
+The `popmart-pomodoro-void-preview` Worker runs the full-stack Void app in
+[`server/`](server/). Signed-out visitors keep the browser's guest board. Signing in
+with an email and password syncs that account's task board across devices through
+Fate at `/fate`, stored in D1. Preview accounts send no email. Timers, blind boxes
+and the shelf stay in the browser either way.
+
+After signing in, a visitor can bring the browser's guest tasks into the account
+once. They are added after the account's tasks, and repeating the import changes
+nothing. Every save carries the board revision it started from, so a device with an
+out-of-date board reloads the latest version instead of overwriting it.
+
+The Void tools need Node 24, so install dependencies with it:
+`npm exec --yes --package=node@24.22.3 -- npm ci`. Then:
+
+```bash
+npm run dev:void-preview     # local Void dev server with a local D1 database
+npm run build:void-preview   # Worker and client build into server/dist/
+npm run deploy:void-preview  # build, create D1 and the auth secret if missing, apply migrations, deploy
+```
+
+`npm run void:preview -- <command>` runs the pinned Void CLI for the preview, for
+example `npm run void:preview -- db generate` after changing `server/db/schema.ts`.
+Review and commit the generated migration, and commit `server/void.lock.json` when a
+deploy updates it.
+
+Browsers store guest tasks and collections separately for each origin. The preview
 starts with its own browser data.

@@ -11,8 +11,10 @@
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build:void -- --outDir deploy/void/production/dist && cd deploy/void && npm exec --yes --package=node@24.22.3 -- npm run deploy:production",
     "test": "playwright test",
-    "build:void-preview": "npm run build:void -- --outDir deploy/void/dist",
-    "deploy:void-preview": "npm run build:void-preview && cd deploy/void && npm exec --yes --package=node@24.22.3 -- npm run deploy",
+    "dev:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp dev",
+    "build:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp build",
+    "deploy:void-preview": "npm run void:preview -- deploy --platform cloudflare",
+    "void:preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/void",
     "build:void": "tsc -b && vp build --mode void-spa --emptyOutDir"
   },
   "dependencies": {
@@ -23,7 +25,10 @@
     "@dnd-kit/utilities": "^3.2.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "react-fate": "^2.2.6"
+    "react-fate": "^2.2.6",
+    "void": "1.12.0",
+    "void-fate": "^2.2.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.44.0",

@@ -1,8 +1,8 @@
+import { createContext, use } from 'react';
 import {
   clientSchema,
   createClient,
   dataView,
-  useFateClient,
   useRequest,
   useView,
   view,
@@ -25,7 +25,7 @@ const schema = clientSchema({
   },
 });
 
-export function createTaskClient() {
+function createTaskClient() {
   return createClient().registerClientSchema(schema, (builder) => ({
     'board.replaceTasks': builder.mutation('TaskBoard', {
       input: {
@@ -49,9 +49,26 @@ declare module '@nkzw/fate' {
   }
 }
 
+export type TaskChange = (tasks: Task[]) => Task[];
+
+// Each board source decides how a change is saved: the guest board writes to this browser,
+// a signed-in board writes to its account.
+export const BoardWriter = createContext<((change: TaskChange) => void) | null>(null);
+
 const boardView = view<EntityOf<ReturnType<typeof createTaskClient>, 'TaskBoard'>>()({
   tasks: true,
 });
+
+export function createGuestBoard() {
+  const client = createTaskClient();
+  const write = (change: TaskChange) => {
+    const current = client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data;
+    void client.mutations.board.replaceTasks({
+      input: change(current?.tasks ?? storage.getTasks() ?? defaultTasks),
+    });
+  };
+  return { client, write };
+}
 
 export function useTasks() {
   const { board } = useRequest({ board: { view: boardView } });
@@ -59,13 +76,8 @@ export function useTasks() {
 }
 
 export function useTaskActions() {
-  const client = useFateClient();
-
-  const update = (change: (tasks: Task[]) => Task[]) => {
-    const current = client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data;
-    const tasks = change(current?.tasks ?? storage.getTasks() ?? defaultTasks);
-    void client.mutations.board.replaceTasks({ input: tasks });
-  };
+  const update = use(BoardWriter);
+  if (!update) throw new Error('useTaskActions needs a board provider.');
 
   return {
     addTask: (task: Omit<Task, 'id'>) =>

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1795718052446,
+      "tag": "20261126183412_thick_electro",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "source": {
+    "name": "popmart-pomodoro-void-preview",
+    "workers_dev": true,
+    "preview_urls": true,
+    "routes": []
+  },
+  "resolved": {
+    "name": "popmart-pomodoro-void-preview",
+    "account_id": "6ed02e8b146c413d6fc0340c232e5489",
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "popmart-pomodoro-void-preview-db",
+        "database_id": "1f06b613-fd2c-4bd2-85ff-62e52f007d31",
+        "migrations_dir": "./db/migrations"
+      }
+    ],
+    "workers_dev": true,
+    "preview_urls": true,
+    "routes": []
+  },
+  "text": "{\n  \"name\": \"popmart-pomodoro-void-preview\",\n  \"account_id\": \"6ed02e8b146c413d6fc0340c232e5489\",\n  \"d1_databases\": [\n    {\n      \"binding\": \"DB\",\n      \"database_name\": \"popmart-pomodoro-void-preview-db\",\n      \"database_id\": \"1f06b613-fd2c-4bd2-85ff-62e52f007d31\",\n      \"migrations_dir\": \"./db/migrations\"\n    }\n  ],\n  \"workers_dev\": true,\n  \"preview_urls\": true,\n  \"routes\": []\n}\n"
+}

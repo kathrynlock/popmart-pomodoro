@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 import { cloudflare } from '@cloudflare/vite-plugin';
 
-const ignorePatterns = ['.claude/**'];
+const ignorePatterns = ['.claude/**', 'server/db/migrations/**'];
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
