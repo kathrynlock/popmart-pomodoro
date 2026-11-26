@@ -3,32 +3,32 @@
 /* CSS Variables from Design */
 :root {
   /* Colors */
-  --bg-primary: #FBF7F0;
-  --text-primary: #4A3B52;
-  --text-secondary: #B29BB8;
-  --text-tertiary: #A695AE;
-  --text-muted: #C6AECD;
-  --border-light: #F6EFF7;
+  --bg-primary: #fbf7f0;
+  --text-primary: #4a3b52;
+  --text-secondary: #b29bb8;
+  --text-tertiary: #a695ae;
+  --text-muted: #c6aecd;
+  --border-light: #f6eff7;
 
   /* Accent Colors */
-  --accent-pink: #F5A0C4;
-  --accent-pink-dark: #E27FAB;
-  --accent-green: #DBF0BA;
-  --accent-green-light: #C4E29A;
-  --accent-orange: #FFC58A;
-  --accent-orange-light: #FFE0BE;
-  --accent-yellow: #FFEB7A;
-  --accent-blue: #D0E6F7;
-  --accent-purple: #D3B6F0;
-  --accent-purple-light: #E5D8F2;
+  --accent-pink: #f5a0c4;
+  --accent-pink-dark: #e27fab;
+  --accent-green: #dbf0ba;
+  --accent-green-light: #c4e29a;
+  --accent-orange: #ffc58a;
+  --accent-orange-light: #ffe0be;
+  --accent-yellow: #ffeb7a;
+  --accent-blue: #d0e6f7;
+  --accent-purple: #d3b6f0;
+  --accent-purple-light: #e5d8f2;
 
   /* Shadows */
   --shadow-sm: 0 3px 8px rgba(74, 59, 82, 0.08);
   --shadow-md: 0 6px 16px rgba(74, 59, 82, 0.09);
   --shadow-lg: 0 12px 30px rgba(74, 59, 82, 0.1);
   --shadow-xl: 0 30px 70px rgba(74, 59, 82, 0.28);
-  --shadow-primary-sm: 0 5px 0 #E27FAB;
-  --shadow-primary-md: 0 7px 0 #E27FAB;
+  --shadow-primary-sm: 0 5px 0 #e27fab;
+  --shadow-primary-md: 0 7px 0 #e27fab;
   --shadow-primary-lg: 0 8px 20px rgba(255, 197, 138, 0.45);
 }
 
@@ -39,7 +39,8 @@
   padding: 0;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
 }
@@ -54,7 +55,7 @@ body {
 }
 
 a {
-  color: #C77DBB;
+  color: #c77dbb;
   text-decoration: none;
 }
 
@@ -63,17 +64,19 @@ a:hover {
 }
 
 ::selection {
-  background: #FFCBE1;
+  background: #ffcbe1;
 }
 
-input, textarea, button {
+input,
+textarea,
+button {
   font-family: inherit;
 }
 
 /* Scrollbar Styling */
 .ff-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #E5D8F2 transparent;
+  scrollbar-color: #e5d8f2 transparent;
 }
 
 .ff-scroll::-webkit-scrollbar {
@@ -85,7 +88,7 @@ input, textarea, button {
 }
 
 .ff-scroll::-webkit-scrollbar-thumb {
-  background: #E5D8F2;
+  background: #e5d8f2;
   border-radius: 20px;
 }
 
@@ -103,7 +106,8 @@ input, textarea, button {
 
 /* Animations */
 @keyframes ffBreathe {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
   }
   50% {
@@ -112,7 +116,8 @@ input, textarea, button {
 }
 
 @keyframes ffWiggle {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(-4deg);
   }
   50% {
@@ -121,7 +126,8 @@ input, textarea, button {
 }
 
 @keyframes ffBoxShake {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0) rotate(0);
   }
   20% {
@@ -166,7 +172,8 @@ input, textarea, button {
 }
 
 @keyframes ffFloat {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(var(--r, 0deg));
   }
   50% {

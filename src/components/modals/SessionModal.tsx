@@ -1,4 +1,3 @@
-
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { BLIND_BOXES } from '../../data/figures';
 
@@ -51,10 +50,23 @@ export function SessionModal() {
           textAlign: 'center',
         }}
       >
-        <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '27px' }}>start a session</div>
-        <div style={{ fontSize: '14px', color: '#A695AE', fontWeight: 700, marginTop: '2px' }}>pick your focus style</div>
+        <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '27px' }}>
+          start a session
+        </div>
+        <div style={{ fontSize: '14px', color: '#A695AE', fontWeight: 700, marginTop: '2px' }}>
+          pick your focus style
+        </div>
 
-        <div style={{ display: 'flex', gap: '6px', background: '#F4EEF8', borderRadius: '18px', padding: '5px', marginTop: '18px' }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: '6px',
+            background: '#F4EEF8',
+            borderRadius: '18px',
+            padding: '5px',
+            marginTop: '18px',
+          }}
+        >
           <button
             onClick={() => setSessionMode('timer')}
             style={{
@@ -95,10 +107,26 @@ export function SessionModal() {
 
         {isTimerMode ? (
           <div style={{ marginTop: '22px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '1.4px', textTransform: 'uppercase', color: '#C6AECD' }}>
+            <div
+              style={{
+                fontSize: '11px',
+                fontWeight: 900,
+                letterSpacing: '1.4px',
+                textTransform: 'uppercase',
+                color: '#C6AECD',
+              }}
+            >
               focus for
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', marginTop: '10px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '20px',
+                marginTop: '10px',
+              }}
+            >
               <button
                 onClick={() => setTimerMins(clamp(state.timerMins - 5, 5, 120))}
                 style={{
@@ -119,7 +147,17 @@ export function SessionModal() {
               >
                 –
               </button>
-              <div style={{ fontFamily: 'Nunito, sans-serif', fontWeight: 900, fontSize: '52px', lineHeight: 1, color: '#4A3B52', fontVariantNumeric: 'tabular-nums', minWidth: '160px' }}>
+              <div
+                style={{
+                  fontFamily: 'Nunito, sans-serif',
+                  fontWeight: 900,
+                  fontSize: '52px',
+                  lineHeight: 1,
+                  color: '#4A3B52',
+                  fontVariantNumeric: 'tabular-nums',
+                  minWidth: '160px',
+                }}
+              >
                 {String(state.timerMins).padStart(2, '0')}:00
               </div>
               <button
@@ -143,8 +181,16 @@ export function SessionModal() {
                 +
               </button>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '14px' }}>
-              {[15, 25, 45, 60].map(m => (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+                marginTop: '14px',
+              }}
+            >
+              {[15, 25, 45, 60].map((m) => (
                 <button
                   key={m}
                   onClick={() => setTimerMins(m)}
@@ -167,7 +213,17 @@ export function SessionModal() {
           </div>
         ) : (
           <div style={{ marginTop: '18px', display: 'flex', flexDirection: 'column', gap: '11px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFF8F0', border: '2px solid #FFDDB8', borderRadius: '18px', padding: '11px 14px 11px 18px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: '#FFF8F0',
+                border: '2px solid #FFDDB8',
+                borderRadius: '18px',
+                padding: '11px 14px 11px 18px',
+              }}
+            >
               <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ fontWeight: 900, fontSize: '15px', color: '#4A3B52' }}>focus</span>
               </span>
@@ -193,7 +249,15 @@ export function SessionModal() {
                 >
                   –
                 </button>
-                <span style={{ fontWeight: 900, fontSize: '16px', color: '#4A3B52', minWidth: '60px', textAlign: 'center' }}>
+                <span
+                  style={{
+                    fontWeight: 900,
+                    fontSize: '16px',
+                    color: '#4A3B52',
+                    minWidth: '60px',
+                    textAlign: 'center',
+                  }}
+                >
                   {state.pomoWork} min
                 </span>
                 <button
@@ -219,7 +283,17 @@ export function SessionModal() {
                 </button>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#F1F8FE', border: '2px solid #D0E6F7', borderRadius: '18px', padding: '11px 14px 11px 18px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: '#F1F8FE',
+                border: '2px solid #D0E6F7',
+                borderRadius: '18px',
+                padding: '11px 14px 11px 18px',
+              }}
+            >
               <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span style={{ fontWeight: 900, fontSize: '15px', color: '#4A3B52' }}>break</span>
               </span>
@@ -245,7 +319,15 @@ export function SessionModal() {
                 >
                   –
                 </button>
-                <span style={{ fontWeight: 900, fontSize: '16px', color: '#4A3B52', minWidth: '60px', textAlign: 'center' }}>
+                <span
+                  style={{
+                    fontWeight: 900,
+                    fontSize: '16px',
+                    color: '#4A3B52',
+                    minWidth: '60px',
+                    textAlign: 'center',
+                  }}
+                >
                   {state.pomoBreak} min
                 </span>
                 <button
@@ -315,7 +397,15 @@ export function SessionModal() {
         )}
 
         <div style={{ marginTop: '22px', borderTop: '2px dashed #F0E8F4', paddingTop: '18px' }}>
-          <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '1.4px', textTransform: 'uppercase', color: '#C6AECD' }}>
+          <div
+            style={{
+              fontSize: '11px',
+              fontWeight: 900,
+              letterSpacing: '1.4px',
+              textTransform: 'uppercase',
+              color: '#C6AECD',
+            }}
+          >
             choose your reward box
           </div>
           <div style={{ fontSize: '12px', color: '#B7A6BE', fontWeight: 700, marginTop: '3px' }}>
@@ -402,7 +492,8 @@ export function SessionModal() {
             e.currentTarget.style.boxShadow = '0 7px 0 #E27FAB';
           }}
         >
-          start · {isTimerMode ? `${state.timerMins} min` : `${state.pomoWork} + ${state.pomoBreak} min`}
+          start ·{' '}
+          {isTimerMode ? `${state.timerMins} min` : `${state.pomoWork} + ${state.pomoBreak} min`}
         </button>
 
         <div style={{ marginTop: '8px', textAlign: 'center' }}>

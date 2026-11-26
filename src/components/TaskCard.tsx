@@ -1,4 +1,3 @@
-
 import { useContext, useRef, useEffect } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -83,120 +82,122 @@ export function TaskCard({ task, columnIndex }: TaskCardProps) {
 
   return (
     <div
-        ref={(node) => {
-          cardRef.current = node;
-          setNodeRef(node);
-        }}
-        {...listeners}
-        {...attributes}
-        style={{
-          ...style,
-          background: '#fff',
-          borderRadius: '18px',
-          padding: '14px 14px 12px',
-          boxShadow: '0 6px 16px rgba(74, 59, 82, 0.09)',
-          border: '2px solid #FBF6FA',
-          cursor: isDragging ? 'grabbing' : 'grab',
-          animation: showLanding && !isDragging ? 'ffLand 0.5s ease' : 'none',
-          position: 'relative',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-          <span
+      ref={(node) => {
+        cardRef.current = node;
+        setNodeRef(node);
+      }}
+      {...listeners}
+      {...attributes}
+      style={{
+        ...style,
+        background: '#fff',
+        borderRadius: '18px',
+        padding: '14px 14px 12px',
+        boxShadow: '0 6px 16px rgba(74, 59, 82, 0.09)',
+        border: '2px solid #FBF6FA',
+        cursor: isDragging ? 'grabbing' : 'grab',
+        animation: showLanding && !isDragging ? 'ffLand 0.5s ease' : 'none',
+        position: 'relative',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+        <span
+          style={{
+            flex: 'none',
+            width: '12px',
+            height: '12px',
+            borderRadius: '50%',
+            background: col.dot,
+            marginTop: '4px',
+          }}
+        />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div
             style={{
-              flex: 'none',
-              width: '12px',
-              height: '12px',
-              borderRadius: '50%',
-              background: col.dot,
-              marginTop: '4px',
+              fontWeight: 800,
+              fontSize: '15px',
+              color: isDone ? '#9BB07A' : '#4A3B52',
+              lineHeight: '1.3',
+              textDecoration: isDone ? 'line-through' : 'none',
+              textDecorationColor: isDone ? '#CFE3AE' : 'transparent',
             }}
-          />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                fontWeight: 800,
-                fontSize: '15px',
-                color: isDone ? '#9BB07A' : '#4A3B52',
-                lineHeight: '1.3',
-                textDecoration: isDone ? 'line-through' : 'none',
-                textDecorationColor: isDone ? '#CFE3AE' : 'transparent',
-              }}
-            >
-              {task.title}
-            </div>
-            {task.desc && (
-              <div style={{ fontSize: '13px', color: '#A695AE', marginTop: '3px', lineHeight: '1.35' }}>
-                {task.desc}
-              </div>
-            )}
+          >
+            {task.title}
           </div>
+          {task.desc && (
+            <div
+              style={{ fontSize: '13px', color: '#A695AE', marginTop: '3px', lineHeight: '1.35' }}
+            >
+              {task.desc}
+            </div>
+          )}
+        </div>
+        <button
+          onClick={() => deleteTask(task.id)}
+          title="remove"
+          style={{
+            flex: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            background: 'transparent',
+            color: '#D8C7DE',
+            fontSize: '16px',
+            fontWeight: 900,
+            lineHeight: 1,
+            padding: '2px',
+            transition: 'color 0.2s ease',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = '#F5A0C4')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = '#D8C7DE')}
+        >
+          ×
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', marginTop: '10px' }}>
+        {canBack && (
           <button
-            onClick={() => deleteTask(task.id)}
-            title="remove"
+            onClick={(e) => {
+              e.stopPropagation();
+              moveTask(task.id, prevStatus);
+            }}
             style={{
-              flex: 'none',
               border: 'none',
               cursor: 'pointer',
-              background: 'transparent',
-              color: '#D8C7DE',
-              fontSize: '16px',
-              fontWeight: 900,
-              lineHeight: 1,
-              padding: '2px',
-              transition: 'color 0.2s ease',
+              background: '#F4EEF8',
+              color: '#9B84A6',
+              borderRadius: '10px',
+              padding: '4px 10px',
+              fontWeight: 800,
+              fontSize: '12px',
+              transition: 'background 0.2s ease',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#F5A0C4')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#D8C7DE')}
           >
-            ×
+            ‹ back
           </button>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px', marginTop: '10px' }}>
-          {canBack && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                moveTask(task.id, prevStatus);
-              }}
-              style={{
-                border: 'none',
-                cursor: 'pointer',
-                background: '#F4EEF8',
-                color: '#9B84A6',
-                borderRadius: '10px',
-                padding: '4px 10px',
-                fontWeight: 800,
-                fontSize: '12px',
-                transition: 'background 0.2s ease',
-              }}
-            >
-              ‹ back
-            </button>
-          )}
-          {canForward && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleMoveToNext();
-              }}
-              style={{
-                border: 'none',
-                cursor: 'pointer',
-                background: nextStatus === 'done' ? '#DBF0BA' : '#FFE0BE',
-                color: nextStatus === 'done' ? '#5E7A2E' : '#B8763A',
-                borderRadius: '10px',
-                padding: '4px 10px',
-                fontWeight: 800,
-                fontSize: '12px',
-                transition: 'background 0.2s ease',
-              }}
-            >
-              {nextStatus === 'done' ? 'done' : 'start'} ›
-            </button>
-          )}
-        </div>
+        )}
+        {canForward && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleMoveToNext();
+            }}
+            style={{
+              border: 'none',
+              cursor: 'pointer',
+              background: nextStatus === 'done' ? '#DBF0BA' : '#FFE0BE',
+              color: nextStatus === 'done' ? '#5E7A2E' : '#B8763A',
+              borderRadius: '10px',
+              padding: '4px 10px',
+              fontWeight: 800,
+              fontSize: '12px',
+              transition: 'background 0.2s ease',
+            }}
+          >
+            {nextStatus === 'done' ? 'done' : 'start'} ›
+          </button>
+        )}
       </div>
+    </div>
   );
 }

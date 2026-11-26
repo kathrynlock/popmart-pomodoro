@@ -1,4 +1,3 @@
-
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { FIGURE_SETS } from '../../data/figures';
 
@@ -40,7 +39,16 @@ export function CollectionModal() {
           position: 'relative',
         }}
       >
-        <div className="ff-scroll" style={{ padding: '32px 34px 30px', marginTop: '6px', maxHeight: 'calc(88vh - 12px)', overflowY: 'auto', overflowX: 'hidden' }}>
+        <div
+          className="ff-scroll"
+          style={{
+            padding: '32px 34px 30px',
+            marginTop: '6px',
+            maxHeight: 'calc(88vh - 12px)',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+          }}
+        >
           <button
             onClick={toggleCollection}
             style={{
@@ -62,9 +70,25 @@ export function CollectionModal() {
             ×
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+            }}
+          >
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '1.6px', textTransform: 'uppercase', color: '#C6AECD' }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 900,
+                  letterSpacing: '1.6px',
+                  textTransform: 'uppercase',
+                  color: '#C6AECD',
+                }}
+              >
                 my collection
               </div>
               <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '28px' }}>
@@ -73,29 +97,65 @@ export function CollectionModal() {
             </div>
           </div>
 
-          {FIGURE_SETS.map(set => {
-            const ownedCount = set.figures.filter(
-              f => (state.collection[f.id] || 0) > 0
-            ).length;
+          {FIGURE_SETS.map((set) => {
+            const ownedCount = set.figures.filter((f) => (state.collection[f.id] || 0) > 0).length;
 
             return (
               <div key={set.id} style={{ marginTop: '26px' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '10px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'baseline',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                  }}
+                >
                   <div>
-                    <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '19px', color: '#4A3B52' }}>
+                    <div
+                      style={{
+                        fontFamily: 'Fredoka, sans-serif',
+                        fontWeight: 600,
+                        fontSize: '19px',
+                        color: '#4A3B52',
+                      }}
+                    >
                       {set.name}
                     </div>
-                    <div style={{ fontSize: '12px', fontWeight: 800, color: '#B29BB8', marginTop: '1px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        color: '#B29BB8',
+                        marginTop: '1px',
+                      }}
+                    >
                       {set.series}
                     </div>
                   </div>
-                  <div style={{ fontWeight: 900, color: '#8C74A0', background: '#F4EEF8', borderRadius: '14px', padding: '5px 12px', fontSize: '13px', flex: 'none' }}>
+                  <div
+                    style={{
+                      fontWeight: 900,
+                      color: '#8C74A0',
+                      background: '#F4EEF8',
+                      borderRadius: '14px',
+                      padding: '5px 12px',
+                      fontSize: '13px',
+                      flex: 'none',
+                    }}
+                  >
                     {ownedCount}/{set.figures.length}
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '14px', marginTop: '12px' }}>
-                  {set.figures.map(f => {
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+                    gap: '14px',
+                    marginTop: '12px',
+                  }}
+                >
+                  {set.figures.map((f) => {
                     const count = state.collection[f.id] || 0;
                     const isOwned = count > 0;
                     const isSecret = f.rarity === 'secret';
@@ -123,37 +183,97 @@ export function CollectionModal() {
                         }}
                       >
                         {isSecret && isOwned && (
-                          <div style={{ position: 'absolute', top: '8px', left: 0, right: 0, fontSize: '10px', fontWeight: 900, letterSpacing: '1px', color: '#B8763A' }}>
+                          <div
+                            style={{
+                              position: 'absolute',
+                              top: '8px',
+                              left: 0,
+                              right: 0,
+                              fontSize: '10px',
+                              fontWeight: 900,
+                              letterSpacing: '1px',
+                              color: '#B8763A',
+                            }}
+                          >
                             SECRET
                           </div>
                         )}
 
                         {isOwned ? (
-                          <div style={{ width: '60px', height: '60px', overflow: 'hidden', margin: '0 auto' }}>
+                          <div
+                            style={{
+                              width: '60px',
+                              height: '60px',
+                              overflow: 'hidden',
+                              margin: '0 auto',
+                            }}
+                          >
                             <img
                               src={f.img}
                               alt={f.name}
-                              style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.35)' }}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'contain',
+                                transform: 'scale(1.35)',
+                              }}
                             />
                           </div>
                         ) : (
-                          <div style={{ fontSize: '52px', lineHeight: 1, filter: 'grayscale(1)', opacity: 0.28 }}>
+                          <div
+                            style={{
+                              fontSize: '52px',
+                              lineHeight: 1,
+                              filter: 'grayscale(1)',
+                              opacity: 0.28,
+                            }}
+                          >
                             ❔
                           </div>
                         )}
 
-                        <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 500, fontSize: '14px', marginTop: '9px', color: isOwned ? '#4A3B52' : '#C3B4CB' }}>
-                          {isOwned ? f.name : (isSecret ? '??? secret' : 'not found yet')}
+                        <div
+                          style={{
+                            fontFamily: 'Fredoka, sans-serif',
+                            fontWeight: 500,
+                            fontSize: '14px',
+                            marginTop: '9px',
+                            color: isOwned ? '#4A3B52' : '#C3B4CB',
+                          }}
+                        >
+                          {isOwned ? f.name : isSecret ? '??? secret' : 'not found yet'}
                         </div>
 
                         {isSecret && isOwned && (
-                          <div style={{ fontSize: '10px', fontWeight: 900, letterSpacing: '0.6px', textTransform: 'uppercase', marginTop: '3px', color: '#D19A3D' }}>
+                          <div
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 900,
+                              letterSpacing: '0.6px',
+                              textTransform: 'uppercase',
+                              marginTop: '3px',
+                              color: '#D19A3D',
+                            }}
+                          >
                             {rarityTextMap[f.rarity]}
                           </div>
                         )}
 
                         {count > 1 && (
-                          <div style={{ position: 'absolute', bottom: '9px', right: '11px', background: '#fff', borderRadius: '12px', padding: '2px 8px', fontWeight: 900, fontSize: '11px', color: '#8C74A0', boxShadow: '0 3px 8px rgba(74, 59, 82, 0.12)' }}>
+                          <div
+                            style={{
+                              position: 'absolute',
+                              bottom: '9px',
+                              right: '11px',
+                              background: '#fff',
+                              borderRadius: '12px',
+                              padding: '2px 8px',
+                              fontWeight: 900,
+                              fontSize: '11px',
+                              color: '#8C74A0',
+                              boxShadow: '0 3px 8px rgba(74, 59, 82, 0.12)',
+                            }}
+                          >
                             ×{count}
                           </div>
                         )}

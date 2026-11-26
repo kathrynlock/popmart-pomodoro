@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { DndContext, PointerSensor, useSensor, useSensors, closestCorners, DragOverlay } from '@dnd-kit/core';
+import {
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  closestCorners,
+  DragOverlay,
+} from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useAppState, useAppActions } from '../context/AppContext';
 import { useFigures } from '../hooks/useFigures';
@@ -13,8 +20,8 @@ export function Shelf() {
   const [draggedFigData, setDraggedFigData] = useState<any>(null);
 
   const shelfFigures = state.displayed
-    .filter(id => (state.collection[id] || 0) > 0)
-    .map(id => {
+    .filter((id) => (state.collection[id] || 0) > 0)
+    .map((id) => {
       const found = findFigure(id);
       if (!found) return null;
       const count = state.collection[id] || 0;
@@ -29,14 +36,14 @@ export function Shelf() {
       activationConstraint: {
         distance: 0,
       },
-    })
+    }),
   );
 
   const handleDragStart = (event: any) => {
     const figIdStr = event.active.id as string;
     if (figIdStr.startsWith('shelf-')) {
       const figId = figIdStr.replace('shelf-', '');
-      const fig = shelfFigures.find(f => f.id === figId);
+      const fig = shelfFigures.find((f) => f.id === figId);
       setDraggedFigId(figId);
       setDraggedFigData(fig);
     }
@@ -58,16 +65,16 @@ export function Shelf() {
       const overFigId = overIdStr.replace('shelf-', '');
       if (figId === overFigId) return;
 
-      const fullOrder = shelfFigures.map(f => `shelf-${f.id}`);
-      const fromIndex = fullOrder.findIndex(id => id === figIdStr);
-      const toIndex = fullOrder.findIndex(id => id === overIdStr);
+      const fullOrder = shelfFigures.map((f) => `shelf-${f.id}`);
+      const fromIndex = fullOrder.findIndex((id) => id === figIdStr);
+      const toIndex = fullOrder.findIndex((id) => id === overIdStr);
 
       if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
         const reordered = [...fullOrder];
         const [movedId] = reordered.splice(fromIndex, 1);
         reordered.splice(toIndex, 0, movedId);
 
-        const newOrder = reordered.map(id => id.replace('shelf-', ''));
+        const newOrder = reordered.map((id) => id.replace('shelf-', ''));
         reorderShelf(newOrder);
       }
     }
@@ -79,10 +86,29 @@ export function Shelf() {
   };
 
   return (
-    <section style={{ position: 'relative', zIndex: 5, marginTop: 'auto', width: '100%', flexShrink: 0 }}>
-      <div style={{ position: 'relative', width: '100%', padding: '14px 46px 0', background: 'linear-gradient(180deg, #FDF0DE, #F9E7CE)', boxShadow: '0 -10px 30px rgba(74, 59, 82, 0.06)', borderTop: '3px solid #FFFEFB' }}>
+    <section
+      style={{ position: 'relative', zIndex: 5, marginTop: 'auto', width: '100%', flexShrink: 0 }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          padding: '14px 46px 0',
+          background: 'linear-gradient(180deg, #FDF0DE, #F9E7CE)',
+          boxShadow: '0 -10px 30px rgba(74, 59, 82, 0.06)',
+          borderTop: '3px solid #FFFEFB',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '1.6px', textTransform: 'uppercase', color: '#CBA478' }}>
+          <div
+            style={{
+              fontSize: '11px',
+              fontWeight: 900,
+              letterSpacing: '1.6px',
+              textTransform: 'uppercase',
+              color: '#CBA478',
+            }}
+          >
             my shelf
           </div>
           <button
@@ -137,16 +163,23 @@ export function Shelf() {
             onDragMove={handleDragMove}
             onDragEnd={handleDragEnd}
           >
-            <SortableContext items={shelfFigures.map(f => `shelf-${f.id}`)} strategy={horizontalListSortingStrategy}>
+            <SortableContext
+              items={shelfFigures.map((f) => `shelf-${f.id}`)}
+              strategy={horizontalListSortingStrategy}
+            >
               <div
-                style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', flexWrap: 'wrap', gap: '6px', padding: '6px 6px 6px', position: 'relative' }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  gap: '6px',
+                  padding: '6px 6px 6px',
+                  position: 'relative',
+                }}
               >
-                {shelfFigures.map(fig => (
-                  <ShelfItem
-                    key={fig.id}
-                    figure={fig}
-                    isDragging={draggedFigId === fig.id}
-                  />
+                {shelfFigures.map((fig) => (
+                  <ShelfItem key={fig.id} figure={fig} isDragging={draggedFigId === fig.id} />
                 ))}
               </div>
             </SortableContext>
@@ -162,20 +195,57 @@ export function Shelf() {
                     opacity: 0.95,
                   }}
                 >
-                  <div style={{ width: '80px', height: '80px', filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))' }}>
+                  <div
+                    style={{
+                      width: '80px',
+                      height: '80px',
+                      filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
+                    }}
+                  >
                     <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
                       <img
                         src={draggedFigData.img}
                         alt={draggedFigData.name}
-                        style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.35)' }}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'contain',
+                          transform: 'scale(1.35)',
+                        }}
                       />
                     </div>
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#9A7550', maxWidth: '88px', textAlign: 'center', lineHeight: '1.1', height: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      color: '#9A7550',
+                      maxWidth: '88px',
+                      textAlign: 'center',
+                      lineHeight: '1.1',
+                      height: '13px',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
                     {draggedFigData.name}
                   </div>
                   {draggedFigData.count > 1 && (
-                    <span style={{ position: 'absolute', top: '-2px', right: 0, background: '#fff', borderRadius: '9px', padding: '0 5px', fontWeight: 900, fontSize: '10px', color: '#8C74A0', boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)' }}>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '-2px',
+                        right: 0,
+                        background: '#fff',
+                        borderRadius: '9px',
+                        padding: '0 5px',
+                        fontWeight: 900,
+                        fontSize: '10px',
+                        color: '#8C74A0',
+                        boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
+                      }}
+                    >
                       ×{draggedFigData.count}
                     </span>
                   )}
@@ -185,7 +255,14 @@ export function Shelf() {
           </DndContext>
         )}
       </div>
-      <div style={{ width: '100%', height: '22px', background: 'linear-gradient(180deg, #ECD4B2, #DFC095)', boxShadow: 'inset 0 4px 6px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(74, 59, 82, 0.10)' }} />
+      <div
+        style={{
+          width: '100%',
+          height: '22px',
+          background: 'linear-gradient(180deg, #ECD4B2, #DFC095)',
+          boxShadow: 'inset 0 4px 6px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(74, 59, 82, 0.10)',
+        }}
+      />
     </section>
   );
 }

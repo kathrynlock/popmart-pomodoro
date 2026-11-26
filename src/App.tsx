@@ -60,7 +60,15 @@ function AppContent() {
         completeBreakPhase();
       }
     }
-  }, [state.timer.left, state.timer.active, state.timer.running, state.timer.phase, state.timer.mode, completeWorkPhase, completeBreakPhase]);
+  }, [
+    state.timer.left,
+    state.timer.active,
+    state.timer.running,
+    state.timer.phase,
+    state.timer.mode,
+    completeWorkPhase,
+    completeBreakPhase,
+  ]);
 
   return (
     <ParticleCanvas>

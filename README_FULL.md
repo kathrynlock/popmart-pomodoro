@@ -44,7 +44,7 @@ src/
 
 ## Tech Stack
 
-- **Vite** — Fast build tool and dev server
+- **Vite+** — Dev server, build, lint, and format toolchain
 - **React 18** — UI library
 - **TypeScript** — Type safety
 - **Tailwind CSS v4** — Utility-first styling
@@ -56,6 +56,7 @@ src/
 ### State Management
 
 All state is managed via React Context (`AppContext`) using `useReducer`:
+
 - **Tasks** — List of task objects
 - **Collection** — Dictionary of figure ID → count
 - **Timer** — Current session state (work/break phase, time left, etc.)
@@ -66,6 +67,7 @@ State changes are automatically persisted to localStorage.
 ### Data Layer
 
 The `storage.ts` service provides a clean interface for persistence:
+
 - `getState()` — Load all state from localStorage
 - `setState(state)` — Persist state changes
 - Can be easily swapped for a backend API later
@@ -78,6 +80,7 @@ The `storage.ts` service provides a clean interface for persistence:
 ### Animations
 
 Tailwind animations configured in `tailwind.config.js`:
+
 - `ffBreathe` — Breathing scale animation for blind boxes
 - `ffWiggle` — Wiggle rotation for decorative elements
 - `ffBoxShake` — Box shaking during reveal
@@ -95,11 +98,17 @@ npm install
 # Start dev server
 npm run dev
 
+# Format, lint, and type-aware checks
+npm run check
+
 # Build for production
 npm run build
+
+# Build and serve with the Cloudflare Workers runtime
+npm run preview
 ```
 
-The app will be available at `http://localhost:5174` (or next available port).
+The app will be available at `http://localhost:5173` (or next available port). See `README.md` for the full command list.
 
 ## Key Implementation Details
 
@@ -140,16 +149,22 @@ In `App.tsx`, a `useEffect` hook runs a 1-second interval when `state.timer.runn
 ### Adding Multi-User Support
 
 Replace localStorage with an API layer in `services/storage.ts`:
+
 ```ts
 export const api = {
-  async getState(userId: string) { /* fetch from backend */ },
-  async setState(userId: string, state: AppState) { /* POST to backend */ },
+  async getState(userId: string) {
+    /* fetch from backend */
+  },
+  async setState(userId: string, state: AppState) {
+    /* POST to backend */
+  },
 };
 ```
 
 ### Adding More Figure Sets
 
 Edit `src/data/figures.ts` and add to `FIGURE_SETS` array:
+
 ```ts
 {
   id: 'new-set-id',

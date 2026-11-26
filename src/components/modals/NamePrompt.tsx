@@ -39,7 +39,14 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
           gap: '14px',
         }}
       >
-        <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '28px', color: '#4A3B52' }}>
+        <div
+          style={{
+            fontFamily: 'Fredoka, sans-serif',
+            fontWeight: 600,
+            fontSize: '28px',
+            color: '#4A3B52',
+          }}
+        >
           hey there!
         </div>
         <div style={{ fontSize: '14px', fontWeight: 800, color: '#B29BB8' }}>
@@ -66,7 +73,16 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
           <button
             type="button"
             onClick={onSkip}
-            style={{ border: 'none', cursor: 'pointer', background: '#F4EEF8', color: '#9B84A6', borderRadius: '14px', padding: '10px 16px', fontWeight: 800, fontSize: '14px' }}
+            style={{
+              border: 'none',
+              cursor: 'pointer',
+              background: '#F4EEF8',
+              color: '#9B84A6',
+              borderRadius: '14px',
+              padding: '10px 16px',
+              fontWeight: 800,
+              fontSize: '14px',
+            }}
           >
             skip
           </button>

@@ -14,9 +14,27 @@ interface TaskColumnProps {
 }
 
 const COLS = {
-  backlog: { title: 'backlog', icon: '🎯', tint: '#F1F8FE', dot: '#A4D1F2', emptyMsg: 'nothing here yet -- jot down what\'s on your mind.' },
-  progress: { title: 'in progress', icon: '⚡', tint: '#FFF8F0', dot: '#FFC58A', emptyMsg: 'pick something and give it a go!' },
-  done: { title: 'done', icon: '✓', tint: '#F6FCEC', dot: '#B7DE7F', emptyMsg: 'finished tasks land here. you\'ve got this!' },
+  backlog: {
+    title: 'backlog',
+    icon: '🎯',
+    tint: '#F1F8FE',
+    dot: '#A4D1F2',
+    emptyMsg: "nothing here yet -- jot down what's on your mind.",
+  },
+  progress: {
+    title: 'in progress',
+    icon: '⚡',
+    tint: '#FFF8F0',
+    dot: '#FFC58A',
+    emptyMsg: 'pick something and give it a go!',
+  },
+  done: {
+    title: 'done',
+    icon: '✓',
+    tint: '#F6FCEC',
+    dot: '#B7DE7F',
+    emptyMsg: "finished tasks land here. you've got this!",
+  },
 };
 
 export function TaskColumn({
@@ -30,8 +48,8 @@ export function TaskColumn({
   const { state } = useAppState();
   const { openAddTask } = useAppActions();
   const col = COLS[status];
-  const tasks = state.tasks.filter(t => t.status === status);
-  const draggedTask = draggedTaskId ? state.tasks.find(t => t.id === draggedTaskId) : null;
+  const tasks = state.tasks.filter((t) => t.status === status);
+  const draggedTask = draggedTaskId ? state.tasks.find((t) => t.id === draggedTaskId) : null;
   const isFromDifferentColumn = draggedTask && draggedTask.status !== status;
   const isHovered = hoveredColumn === status && isFromDifferentColumn;
 
@@ -47,7 +65,9 @@ export function TaskColumn({
         borderRadius: '26px',
         padding: '14px',
         border: '2px solid #fff',
-        boxShadow: isOver ? '0 14px 34px rgba(74, 59, 82, 0.2)' : '0 14px 34px rgba(74, 59, 82, 0.07)',
+        boxShadow: isOver
+          ? '0 14px 34px rgba(74, 59, 82, 0.2)'
+          : '0 14px 34px rgba(74, 59, 82, 0.07)',
         minHeight: '220px',
         flex: 1,
         display: 'flex',
@@ -55,7 +75,14 @@ export function TaskColumn({
         transition: 'box-shadow 0.2s ease',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px 14px' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '8px 10px 14px',
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <svg width="18" height="18" viewBox="0 0 32 32" style={{ flex: 'none' }}>
             <path
@@ -63,13 +90,34 @@ export function TaskColumn({
               fill={col.dot}
             />
           </svg>
-          <span style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '19px', color: '#4A3B52' }}>
+          <span
+            style={{
+              fontFamily: 'Fredoka, sans-serif',
+              fontWeight: 600,
+              fontSize: '19px',
+              color: '#4A3B52',
+            }}
+          >
             {col.title}
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ minWidth: '26px', height: '26px', padding: '0 8px', borderRadius: '13px', background: '#fff', color: '#9B84A6', fontWeight: 900, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span
+            style={{
+              minWidth: '26px',
+              height: '26px',
+              padding: '0 8px',
+              borderRadius: '13px',
+              background: '#fff',
+              color: '#9B84A6',
+              fontWeight: 900,
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             {tasks.length}
           </span>
           {status === 'backlog' && (
@@ -102,15 +150,47 @@ export function TaskColumn({
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative', flex: 1, minHeight: 0 }}>
-        <SortableContext items={tasks.map(t => `task-${t.id}`)} strategy={verticalListSortingStrategy}>
-          <div className="ff-scroll" style={{ display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, minHeight: 0, overflowY: 'scroll', scrollbarGutter: 'stable' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+        }}
+      >
+        <SortableContext
+          items={tasks.map((t) => `task-${t.id}`)}
+          strategy={verticalListSortingStrategy}
+        >
+          <div
+            className="ff-scroll"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              flex: 1,
+              minHeight: 0,
+              overflowY: 'scroll',
+              scrollbarGutter: 'stable',
+            }}
+          >
             {tasks.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '22px 12px 26px', color: '#B7A6BE', fontSize: '13px', fontWeight: 700, lineHeight: '1.4' }}>
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: '22px 12px 26px',
+                  color: '#B7A6BE',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  lineHeight: '1.4',
+                }}
+              >
                 {col.emptyMsg}
               </div>
             ) : (
-              tasks.map(task => (
+              tasks.map((task) => (
                 <TaskCard
                   key={task.id}
                   task={task}

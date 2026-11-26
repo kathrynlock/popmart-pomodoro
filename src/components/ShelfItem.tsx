@@ -25,7 +25,9 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition: transition ? `${transition}, opacity 200ms ease` : 'transform 350ms cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 200ms ease',
+    transition: transition
+      ? `${transition}, opacity 200ms ease`
+      : 'transform 350ms cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 200ms ease',
     opacity: isDragging ? 0 : 1,
   };
 
@@ -84,15 +86,46 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
           <img
             src={figure.img}
             alt={figure.name}
-            style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.35)' }}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              transform: 'scale(1.35)',
+            }}
           />
         </div>
       </div>
-      <div style={{ fontSize: '11px', fontWeight: 800, color: '#9A7550', maxWidth: '88px', textAlign: 'center', lineHeight: '1.1', height: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <div
+        style={{
+          fontSize: '11px',
+          fontWeight: 800,
+          color: '#9A7550',
+          maxWidth: '88px',
+          textAlign: 'center',
+          lineHeight: '1.1',
+          height: '13px',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
         {figure.name}
       </div>
       {figure.count > 1 && (
-        <span style={{ position: 'absolute', top: '-2px', right: 0, background: '#fff', borderRadius: '9px', padding: '0 5px', fontWeight: 900, fontSize: '10px', color: '#8C74A0', boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)' }}>
+        <span
+          style={{
+            position: 'absolute',
+            top: '-2px',
+            right: 0,
+            background: '#fff',
+            borderRadius: '9px',
+            padding: '0 5px',
+            fontWeight: 900,
+            fontSize: '10px',
+            color: '#8C74A0',
+            boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
+          }}
+        >
           ×{figure.count}
         </span>
       )}

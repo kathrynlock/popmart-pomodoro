@@ -486,7 +486,7 @@ export const FIGURE_SETS: FigureSet[] = [
       },
       {
         id: 'nwm-let-s-draw',
-        name: 'Let\'s Draw',
+        name: "Let's Draw",
         rarity: 'common',
         color: '#F7D9B4',
         img: '/figures/nyota-where-moments-meet/let-s-draw.jpg',
@@ -591,7 +591,7 @@ export const FIGURE_SETS: FigureSet[] = [
       },
       {
         id: 'ncm-i-m-rich',
-        name: 'I\'m Rich',
+        name: "I'm Rich",
         rarity: 'common',
         color: '#F7D7B3',
         img: '/figures/nyota-chibi-maruko-chan/i-m-rich.jpg',
@@ -623,7 +623,7 @@ export const FIGURE_SETS: FigureSet[] = [
       },
       {
         id: 'ncm-that-s-my-sister',
-        name: 'That\'s My Sister',
+        name: "That's My Sister",
         rarity: 'common',
         color: '#F7EAD1',
         img: '/figures/nyota-chibi-maruko-chan/that-s-my-sister.jpg',
@@ -659,6 +659,16 @@ export const BLIND_BOXES = [
 ];
 
 export const CONFETTI_PALETTE = [
-  '#FFCBE1', '#F5A0C4', '#FFDAB5', '#FFC58A', '#FAF2A8', '#FFEB7A',
-  '#DBF0BA', '#CFF295', '#D0E6F7', '#A4D1F2', '#E5D8F2', '#D3B6F0',
+  '#FFCBE1',
+  '#F5A0C4',
+  '#FFDAB5',
+  '#FFC58A',
+  '#FAF2A8',
+  '#FFEB7A',
+  '#DBF0BA',
+  '#CFF295',
+  '#D0E6F7',
+  '#A4D1F2',
+  '#E5D8F2',
+  '#D3B6F0',
 ];

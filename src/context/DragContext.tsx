@@ -18,5 +18,7 @@ export const DragContext = createContext<
 export function DragProvider({ children }: { children: ReactNode }) {
   const [dragGhost, setDragGhost] = useState<DragGhostState>({ imageUrl: null, x: 0, y: 0 });
 
-  return <DragContext.Provider value={{ dragGhost, setDragGhost }}>{children}</DragContext.Provider>;
+  return (
+    <DragContext.Provider value={{ dragGhost, setDragGhost }}>{children}</DragContext.Provider>
+  );
 }

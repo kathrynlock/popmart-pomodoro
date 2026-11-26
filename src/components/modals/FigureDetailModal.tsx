@@ -17,8 +17,8 @@ export function FigureDetailModal() {
   const isSecret = fig.rarity === 'secret';
 
   const setmates = set.figures
-    .filter(x => x.id !== fig.id)
-    .map(x => {
+    .filter((x) => x.id !== fig.id)
+    .map((x) => {
       const c = state.collection[x.id] || 0;
       const xOwned = c > 0;
       return {
@@ -116,7 +116,14 @@ export function FigureDetailModal() {
             maxHeight: 'calc(88vh - 400px)',
           }}
         >
-          <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '24px', marginTop: '2px' }}>
+          <div
+            style={{
+              fontFamily: 'Fredoka, sans-serif',
+              fontWeight: 600,
+              fontSize: '24px',
+              marginTop: '2px',
+            }}
+          >
             {fig.name}
           </div>
 
@@ -142,12 +149,15 @@ export function FigureDetailModal() {
           )}
 
           <div style={{ fontSize: '13px', color: '#A695AE', fontWeight: 700, marginTop: '12px' }}>
-            from <span style={{ color: '#8C74A0', fontWeight: 900 }}>{set.name}</span> · {set.series}
+            from <span style={{ color: '#8C74A0', fontWeight: 900 }}>{set.name}</span> ·{' '}
+            {set.series}
           </div>
 
           {count > 0 && (
             <>
-              <div style={{ fontSize: '13px', color: '#9BAF7A', fontWeight: 800, marginTop: '4px' }}>
+              <div
+                style={{ fontSize: '13px', color: '#9BAF7A', fontWeight: 800, marginTop: '4px' }}
+              >
                 you have {count}
               </div>
               <button
@@ -184,7 +194,15 @@ export function FigureDetailModal() {
               >
                 also in {set.name}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '12px', justifyContent: 'center' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  marginTop: '12px',
+                  justifyContent: 'center',
+                }}
+              >
                 {setmates.map((m) => (
                   <button
                     key={m.id}
@@ -229,9 +247,19 @@ export function FigureDetailModal() {
                         />
                       </div>
                     ) : (
-                      <span style={{ fontSize: '26px', filter: 'grayscale(1)', opacity: 0.35 }}>❔</span>
+                      <span style={{ fontSize: '26px', filter: 'grayscale(1)', opacity: 0.35 }}>
+                        ❔
+                      </span>
                     )}
-                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#8C74A0', textAlign: 'center', lineHeight: 1.15 }}>
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        fontWeight: 800,
+                        color: '#8C74A0',
+                        textAlign: 'center',
+                        lineHeight: 1.15,
+                      }}
+                    >
                       {m.owned ? m.name : '???'}
                     </span>
                   </button>

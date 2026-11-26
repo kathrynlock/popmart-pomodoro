@@ -26,7 +26,7 @@ export function useParticles() {
   const vhRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const reduceMotionRef = useRef(
-    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
 
   const initCanvas = useCallback(() => {
@@ -95,9 +95,26 @@ export function useParticles() {
   }, []);
 
   const confetti = useCallback(
-    (x: number, y: number, opts: { count?: number; power?: number; spread?: number; palette?: string[] } = {}) => {
+    (
+      x: number,
+      y: number,
+      opts: { count?: number; power?: number; spread?: number; palette?: string[] } = {},
+    ) => {
       const count = Math.round((opts.count || 90) * (reduceMotionRef.current ? 0.4 : 1));
-      const palette = opts.palette || ['#FFCBE1', '#F5A0C4', '#FFDAB5', '#FFC58A', '#FAF2A8', '#FFEB7A', '#DBF0BA', '#CFF295', '#D0E6F7', '#A4D1F2', '#E5D8F2', '#D3B6F0'];
+      const palette = opts.palette || [
+        '#FFCBE1',
+        '#F5A0C4',
+        '#FFDAB5',
+        '#FFC58A',
+        '#FAF2A8',
+        '#FFEB7A',
+        '#DBF0BA',
+        '#CFF295',
+        '#D0E6F7',
+        '#A4D1F2',
+        '#E5D8F2',
+        '#D3B6F0',
+      ];
 
       for (let i = 0; i < count; i++) {
         const ang = -Math.PI / 2 + (Math.random() - 0.5) * (opts.spread || 2.2);
@@ -120,12 +137,23 @@ export function useParticles() {
         });
       }
     },
-    []
+    [],
   );
 
   const sparkles = useCallback(
-    (x: number, y: number, opts: { count?: number; power?: number; jitter?: number; colors?: string[] } = {}) => {
-      const colors = opts.colors || ['#FFF6D6', '#FFE7A8', '#FFCBE1', '#E5D8F2', '#D0E6F7', '#DBF0BA'];
+    (
+      x: number,
+      y: number,
+      opts: { count?: number; power?: number; jitter?: number; colors?: string[] } = {},
+    ) => {
+      const colors = opts.colors || [
+        '#FFF6D6',
+        '#FFE7A8',
+        '#FFCBE1',
+        '#E5D8F2',
+        '#D0E6F7',
+        '#DBF0BA',
+      ];
       const count = Math.round((opts.count || 40) * (reduceMotionRef.current ? 0.4 : 1));
 
       for (let i = 0; i < count; i++) {
@@ -148,7 +176,7 @@ export function useParticles() {
         });
       }
     },
-    []
+    [],
   );
 
   return {

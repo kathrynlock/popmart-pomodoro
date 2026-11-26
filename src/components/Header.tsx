@@ -31,10 +31,10 @@ export function Header({ userName }: HeaderProps) {
       greetingSub = 'settle in and find your flow';
     } else if (progress < 0.5) {
       greetingMain = 'nice and steady…';
-      greetingSub = 'you\'re doing beautifully';
+      greetingSub = "you're doing beautifully";
     } else if (progress < 0.75) {
       greetingMain = 'half way there!';
-      greetingSub = 'keep going, you\'ve got this';
+      greetingSub = "keep going, you've got this";
     } else {
       greetingMain = 'so close now!';
       greetingSub = 'a blind box is almost yours';
@@ -42,13 +42,42 @@ export function Header({ userName }: HeaderProps) {
   }
 
   return (
-    <header style={{ position: 'relative', zIndex: 5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap', padding: '24px 40px 8px', flexShrink: 0 }}>
+    <header
+      style={{
+        position: 'relative',
+        zIndex: 5,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '24px',
+        flexWrap: 'wrap',
+        padding: '24px 40px 8px',
+        flexShrink: 0,
+      }}
+    >
       <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
         <div>
-          <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '40px', lineHeight: 1, color: '#4A3B52', letterSpacing: '0.3px' }}>
+          <div
+            style={{
+              fontFamily: 'Fredoka, sans-serif',
+              fontWeight: 600,
+              fontSize: '40px',
+              lineHeight: 1,
+              color: '#4A3B52',
+              letterSpacing: '0.3px',
+            }}
+          >
             {greetingMain}
           </div>
-          <div style={{ fontSize: '15px', fontWeight: 800, color: '#B29BB8', letterSpacing: '0.2px', marginTop: '6px' }}>
+          <div
+            style={{
+              fontSize: '15px',
+              fontWeight: 800,
+              color: '#B29BB8',
+              letterSpacing: '0.2px',
+              marginTop: '6px',
+            }}
+          >
             {greetingSub}
           </div>
         </div>
@@ -59,34 +88,73 @@ export function Header({ userName }: HeaderProps) {
           <button
             onClick={openBlindbox}
             title="open your blind boxes"
-            style={{
-              position: 'relative',
-              cursor: 'pointer',
-              border: 'none',
-              width: '60px',
-              height: '60px',
-              borderRadius: '20px',
-              background: 'linear-gradient(160deg, #FFE7C6, #FFD1A0)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '30px',
-              boxShadow: '0 8px 20px rgba(255, 197, 138, 0.45)',
-              animation: 'ffFloat 5s ease-in-out infinite',
-              '--r': '-3deg',
-            } as any}
+            style={
+              {
+                position: 'relative',
+                cursor: 'pointer',
+                border: 'none',
+                width: '60px',
+                height: '60px',
+                borderRadius: '20px',
+                background: 'linear-gradient(160deg, #FFE7C6, #FFD1A0)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '30px',
+                boxShadow: '0 8px 20px rgba(255, 197, 138, 0.45)',
+                animation: 'ffFloat 5s ease-in-out infinite',
+                '--r': '-3deg',
+              } as any
+            }
           >
             🎁
-            <span style={{ position: 'absolute', top: '-6px', right: '-6px', background: '#F5A0C4', color: '#fff', fontSize: '12px', fontWeight: 900, borderRadius: '11px', minWidth: '22px', height: '22px', padding: '0 5px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 3px 8px rgba(245, 160, 196, 0.5)' }}>
+            <span
+              style={{
+                position: 'absolute',
+                top: '-6px',
+                right: '-6px',
+                background: '#F5A0C4',
+                color: '#fff',
+                fontSize: '12px',
+                fontWeight: 900,
+                borderRadius: '11px',
+                minWidth: '22px',
+                height: '22px',
+                padding: '0 5px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 3px 8px rgba(245, 160, 196, 0.5)',
+              }}
+            >
               ×{pendingCount}
             </span>
           </button>
         )}
 
         {timer.active ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', background: '#fff', borderRadius: '26px', padding: '11px 13px 11px 22px', boxShadow: '0 12px 30px rgba(74, 59, 82, 0.10)', border: '2px solid #F6EFF7' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+              background: '#fff',
+              borderRadius: '26px',
+              padding: '11px 13px 11px 22px',
+              boxShadow: '0 12px 30px rgba(74, 59, 82, 0.10)',
+              border: '2px solid #F6EFF7',
+            }}
+          >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 800, letterSpacing: '1.4px', textTransform: 'uppercase', color: '#C6AECD' }}>
+              <div
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  letterSpacing: '1.4px',
+                  textTransform: 'uppercase',
+                  color: '#C6AECD',
+                }}
+              >
                 {timer.phase === 'break'
                   ? timer.running
                     ? 'break · relax'
@@ -95,8 +163,20 @@ export function Header({ userName }: HeaderProps) {
                     ? 'focusing…'
                     : 'paused'}
               </div>
-              <div style={{ fontFamily: 'Nunito, sans-serif', fontWeight: 900, fontSize: '30px', lineHeight: 1, color: '#4A3B52', fontVariantNumeric: 'tabular-nums' }}>
-                {formatTime(timer.total - timer.left)} <span style={{ fontSize: '18px', color: '#C6AECD', fontWeight: 800 }}>/ {formatTime(timer.total)}</span>
+              <div
+                style={{
+                  fontFamily: 'Nunito, sans-serif',
+                  fontWeight: 900,
+                  fontSize: '30px',
+                  lineHeight: 1,
+                  color: '#4A3B52',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {formatTime(timer.total - timer.left)}{' '}
+                <span style={{ fontSize: '18px', color: '#C6AECD', fontWeight: 800 }}>
+                  / {formatTime(timer.total)}
+                </span>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>

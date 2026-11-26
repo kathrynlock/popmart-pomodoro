@@ -6,12 +6,14 @@ import { BLIND_BOXES } from '../../data/figures';
 
 export function BlindBoxModal() {
   const { state } = useAppState();
-  const { toggleBlindbox, toggleCollection, blindBoxShake, blindBoxReveal, blindBoxNext } = useAppActions();
+  const { toggleBlindbox, toggleCollection, blindBoxShake, blindBoxReveal, blindBoxNext } =
+    useAppActions();
   const { pickRandomFigure, activeSets } = useFigures();
   const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
-  const hoveredSet = activeSets.find(set => set.id === hoveredSetId);
+  const hoveredSet = activeSets.find((set) => set.id === hoveredSetId);
   const { confetti, sparkles } = useParticleEffects();
-  const reduceMotionRef = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotionRef =
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const handleOpenBox = (setId: string) => {
     blindBoxShake();
@@ -26,24 +28,51 @@ export function BlindBoxModal() {
     }, 160);
 
     // After shake animation, reveal the figure
-    setTimeout(() => {
-      if (sparkleInterval) clearInterval(sparkleInterval);
+    setTimeout(
+      () => {
+        if (sparkleInterval) clearInterval(sparkleInterval);
 
-      const fig = pickRandomFigure(setId);
-      blindBoxReveal(fig);
+        const fig = pickRandomFigure(setId);
+        blindBoxReveal(fig);
 
-      const isSecret = fig.rarity === 'secret';
-      const sparkleCount = isSecret ? 90 : 45;
-      const sparkleColors = isSecret ? ['#FFE7A8', '#FFD27A', '#FFF0C4', '#FFC58A', '#FFF6D6'] : undefined;
-      const confettiCount = isSecret ? 160 : 80;
-      const confettiPower = isSecret ? 13 : 9;
-      const confettiPalette = isSecret
-        ? ['#FFE7A8', '#FFD27A', '#FFC58A', '#FFF0C4', '#FAF2A8']
-        : ['#FFCBE1', '#F5A0C4', '#FFDAB5', '#FFC58A', '#FAF2A8', '#FFEB7A', '#DBF0BA', '#CFF295', '#D0E6F7', '#A4D1F2', '#E5D8F2', '#D3B6F0'];
+        const isSecret = fig.rarity === 'secret';
+        const sparkleCount = isSecret ? 90 : 45;
+        const sparkleColors = isSecret
+          ? ['#FFE7A8', '#FFD27A', '#FFF0C4', '#FFC58A', '#FFF6D6']
+          : undefined;
+        const confettiCount = isSecret ? 160 : 80;
+        const confettiPower = isSecret ? 13 : 9;
+        const confettiPalette = isSecret
+          ? ['#FFE7A8', '#FFD27A', '#FFC58A', '#FFF0C4', '#FAF2A8']
+          : [
+              '#FFCBE1',
+              '#F5A0C4',
+              '#FFDAB5',
+              '#FFC58A',
+              '#FAF2A8',
+              '#FFEB7A',
+              '#DBF0BA',
+              '#CFF295',
+              '#D0E6F7',
+              '#A4D1F2',
+              '#E5D8F2',
+              '#D3B6F0',
+            ];
 
-      sparkles(cx, cy, { count: sparkleCount, power: isSecret ? 8 : 6, jitter: 30, colors: sparkleColors });
-      confetti(cx, cy - 20, { count: confettiCount, power: confettiPower, palette: confettiPalette });
-    }, reduceMotionRef ? 350 : 1700);
+        sparkles(cx, cy, {
+          count: sparkleCount,
+          power: isSecret ? 8 : 6,
+          jitter: 30,
+          colors: sparkleColors,
+        });
+        confetti(cx, cy - 20, {
+          count: confettiCount,
+          power: confettiPower,
+          palette: confettiPalette,
+        });
+      },
+      reduceMotionRef ? 350 : 1700,
+    );
   };
 
   const handleNextBox = () => {
@@ -135,12 +164,26 @@ export function BlindBoxModal() {
                 padding: '4px',
               }}
             >
-              {activeSets.map(set => (
+              {activeSets.map((set) => (
                 <button
                   key={set.id}
                   onClick={() => handleOpenBox(set.id)}
                   title={`open a ${set.name} box`}
-                  style={{ border: 'none', cursor: 'pointer', background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', transition: 'filter 0.15s ease', filter: hoveredSetId === set.id ? 'brightness(1.06) drop-shadow(0 6px 10px rgba(74, 59, 82, 0.2))' : 'none' }}
+                  style={{
+                    border: 'none',
+                    cursor: 'pointer',
+                    background: 'transparent',
+                    padding: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '6px',
+                    transition: 'filter 0.15s ease',
+                    filter:
+                      hoveredSetId === set.id
+                        ? 'brightness(1.06) drop-shadow(0 6px 10px rgba(74, 59, 82, 0.2))'
+                        : 'none',
+                  }}
                   onMouseEnter={() => setHoveredSetId(set.id)}
                   onMouseLeave={() => setHoveredSetId(null)}
                   onFocus={() => setHoveredSetId(set.id)}
@@ -150,29 +193,109 @@ export function BlindBoxModal() {
                     <img
                       src={set.box}
                       alt={set.name}
-                      style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', mixBlendMode: 'multiply' }}
+                      style={{
+                        width: '100%',
+                        aspectRatio: '1',
+                        objectFit: 'contain',
+                        mixBlendMode: 'multiply',
+                      }}
                     />
                   ) : (
-                    <div style={{ width: '100%', aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <div style={{ position: 'relative', width: '62%', height: '58%', borderRadius: '16px', background: curBox.color, boxShadow: '0 10px 20px rgba(74, 59, 82, 0.2)' }}>
-                        <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: '16px', marginLeft: '-8px', background: 'rgba(255,255,255,.7)' }} />
-                        <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '16px', marginTop: '-8px', background: 'rgba(255,255,255,.7)' }} />
+                    <div
+                      style={{
+                        width: '100%',
+                        aspectRatio: '1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '62%',
+                          height: '58%',
+                          borderRadius: '16px',
+                          background: curBox.color,
+                          boxShadow: '0 10px 20px rgba(74, 59, 82, 0.2)',
+                        }}
+                      >
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: '50%',
+                            top: 0,
+                            bottom: 0,
+                            width: '16px',
+                            marginLeft: '-8px',
+                            background: 'rgba(255,255,255,.7)',
+                          }}
+                        />
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '50%',
+                            left: 0,
+                            right: 0,
+                            height: '16px',
+                            marginTop: '-8px',
+                            background: 'rgba(255,255,255,.7)',
+                          }}
+                        />
                       </div>
                     </div>
                   )}
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#8C74A0', lineHeight: 1.25 }}>{set.name.replace(/^Nyota\s*[—×-]?\s*/, '')}</div>
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      color: '#8C74A0',
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {set.name.replace(/^Nyota\s*[—×-]?\s*/, '')}
+                  </div>
                 </button>
               ))}
             </div>
 
-            <div style={{ marginTop: '16px', height: '150px', boxSizing: 'border-box', padding: '12px 14px', borderRadius: '20px', background: '#FBF4FA', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+            <div
+              style={{
+                marginTop: '16px',
+                height: '150px',
+                boxSizing: 'border-box',
+                padding: '12px 14px',
+                borderRadius: '20px',
+                background: '#FBF4FA',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+              }}
+            >
               {hoveredSet ? (
                 <>
-                  <div style={{ fontSize: '11px', fontWeight: 900, letterSpacing: '1.4px', textTransform: 'uppercase', color: '#C6AECD' }}>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 900,
+                      letterSpacing: '1.4px',
+                      textTransform: 'uppercase',
+                      color: '#C6AECD',
+                    }}
+                  >
                     who could be inside
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px' }}>
-                    {hoveredSet.figures.map(f => (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    {hoveredSet.figures.map((f) => (
                       <div
                         key={f.id}
                         title={f.rarity === 'secret' ? 'secret figure' : f.name}
@@ -180,7 +303,10 @@ export function BlindBoxModal() {
                           width: '46px',
                           height: '46px',
                           borderRadius: '14px',
-                          background: f.rarity === 'secret' ? 'linear-gradient(135deg, #FFE7A8, #FFD27A)' : f.color,
+                          background:
+                            f.rarity === 'secret'
+                              ? 'linear-gradient(135deg, #FFE7A8, #FFD27A)'
+                              : f.color,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -194,14 +320,25 @@ export function BlindBoxModal() {
                         {f.rarity === 'secret' ? (
                           '?'
                         ) : (
-                          <img src={f.img} alt={f.name} style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.3)' }} />
+                          <img
+                            src={f.img}
+                            alt={f.name}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'contain',
+                              transform: 'scale(1.3)',
+                            }}
+                          />
                         )}
                       </div>
                     ))}
                   </div>
                 </>
               ) : (
-                <div style={{ fontSize: '13px', color: '#C3B1CB', fontWeight: 800 }}>hover a box to see who's inside</div>
+                <div style={{ fontSize: '13px', color: '#C3B1CB', fontWeight: 800 }}>
+                  hover a box to see who's inside
+                </div>
               )}
             </div>
           </div>
@@ -209,10 +346,30 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'shake' && (
           <div style={{ padding: '30px 0 20px' }}>
-            <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '26px', color: '#8C74A0' }}>
+            <div
+              style={{
+                fontFamily: 'Fredoka, sans-serif',
+                fontWeight: 600,
+                fontSize: '26px',
+                color: '#8C74A0',
+              }}
+            >
               ooh… what could it be?
             </div>
-            <div style={{ marginTop: '34px', marginBottom: '22px', width: '150px', height: '140px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', marginLeft: 'auto', marginRight: 'auto' }}>
+            <div
+              style={{
+                marginTop: '34px',
+                marginBottom: '22px',
+                width: '150px',
+                height: '140px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                position: 'relative',
+                marginLeft: 'auto',
+                marginRight: 'auto',
+              }}
+            >
               <div
                 style={{
                   position: 'absolute',
@@ -237,11 +394,38 @@ export function BlindBoxModal() {
                   justifyContent: 'center',
                 }}
               >
-                <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: '22px', marginLeft: '-11px', background: 'rgba(255,255,255,.7)' }} />
-                <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '22px', marginTop: '-11px', background: 'rgba(255,255,255,.7)' }} />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: '50%',
+                    top: 0,
+                    bottom: 0,
+                    width: '22px',
+                    marginLeft: '-11px',
+                    background: 'rgba(255,255,255,.7)',
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: 0,
+                    right: 0,
+                    height: '22px',
+                    marginTop: '-11px',
+                    background: 'rgba(255,255,255,.7)',
+                  }}
+                />
               </div>
             </div>
-            <div style={{ fontSize: '14px', color: '#B7A6BE', fontWeight: 800, letterSpacing: '0.5px' }}>
+            <div
+              style={{
+                fontSize: '14px',
+                color: '#B7A6BE',
+                fontWeight: 800,
+                letterSpacing: '0.5px',
+              }}
+            >
               hold tight…
             </div>
           </div>
@@ -270,7 +454,20 @@ export function BlindBoxModal() {
               </div>
             )}
 
-            <div style={{ position: 'relative', marginTop: '8px', marginBottom: '6px', width: '200px', height: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginLeft: 'auto', marginRight: 'auto' }}>
+            <div
+              style={{
+                position: 'relative',
+                marginTop: '8px',
+                marginBottom: '6px',
+                width: '200px',
+                height: '200px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginLeft: 'auto',
+                marginRight: 'auto',
+              }}
+            >
               <div
                 style={{
                   position: 'absolute',
@@ -287,7 +484,8 @@ export function BlindBoxModal() {
                     position: 'absolute',
                     inset: '-8px',
                     borderRadius: '50%',
-                    background: 'conic-gradient(from 0deg, #FFE7A8, #FFC58A, #FFF0C4, #FFC58A, #FFE7A8)',
+                    background:
+                      'conic-gradient(from 0deg, #FFE7A8, #FFC58A, #FFF0C4, #FFC58A, #FFE7A8)',
                     opacity: 0.55,
                     filter: 'blur(3px)',
                     animation: 'ffRing 5s linear infinite',
@@ -312,18 +510,46 @@ export function BlindBoxModal() {
                   <img
                     src={fig.img}
                     alt={fig.name}
-                    style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.35)' }}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      transform: 'scale(1.35)',
+                    }}
                   />
                 </div>
               </div>
             </div>
 
-            <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '30px', marginTop: '8px', color: '#4A3B52' }}>
+            <div
+              style={{
+                fontFamily: 'Fredoka, sans-serif',
+                fontWeight: 600,
+                fontSize: '30px',
+                marginTop: '8px',
+                color: '#4A3B52',
+              }}
+            >
               {fig.name}
             </div>
 
             {fig.rarity !== 'common' && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '8px', padding: '5px 14px', borderRadius: '16px', background: isSecret ? '#FFE7A8' : '#F4EEF8', color: isSecret ? '#A9711F' : '#9B84A6', fontWeight: 900, fontSize: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  marginTop: '8px',
+                  padding: '5px 14px',
+                  borderRadius: '16px',
+                  background: isSecret ? '#FFE7A8' : '#F4EEF8',
+                  color: isSecret ? '#A9711F' : '#9B84A6',
+                  fontWeight: 900,
+                  fontSize: '12px',
+                  letterSpacing: '1px',
+                  textTransform: 'uppercase',
+                }}
+              >
                 {rarityText[fig.rarity]}
               </div>
             )}
@@ -392,10 +618,25 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'empty' && (
           <div style={{ padding: '26px 10px' }}>
-            <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '24px', marginTop: '8px' }}>
+            <div
+              style={{
+                fontFamily: 'Fredoka, sans-serif',
+                fontWeight: 600,
+                fontSize: '24px',
+                marginTop: '8px',
+              }}
+            >
               no boxes yet!
             </div>
-            <div style={{ fontSize: '14px', color: '#A695AE', fontWeight: 700, marginTop: '6px', lineHeight: '1.45' }}>
+            <div
+              style={{
+                fontSize: '14px',
+                color: '#A695AE',
+                fontWeight: 700,
+                marginTop: '6px',
+                lineHeight: '1.45',
+              }}
+            >
               finish a focus session to earn a blind box.
               <br />
               your shelf is waiting

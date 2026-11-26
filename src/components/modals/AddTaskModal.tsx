@@ -1,4 +1,3 @@
-
 import { useAppState, useAppActions } from '../../context/AppContext';
 
 const COLS = {
@@ -14,7 +13,7 @@ export function AddTaskModal() {
   if (!state.showAddTask) return null;
 
   const col = COLS[state.addTarget];
-  const nextId = Math.max(0, ...state.tasks.map(t => t.id)) + 1;
+  const nextId = Math.max(0, ...state.tasks.map((t) => t.id)) + 1;
 
   const handleSubmit = () => {
     const title = state.newTaskTitle.trim();
@@ -81,8 +80,14 @@ export function AddTaskModal() {
             background: '#FCFAFE',
             transition: 'all 0.2s ease',
           }}
-          onFocus={(e) => { e.currentTarget.style.borderColor = '#D3B6F0'; e.currentTarget.style.background = '#fff'; }}
-          onBlur={(e) => { e.currentTarget.style.borderColor = '#EEE4F2'; e.currentTarget.style.background = '#FCFAFE'; }}
+          onFocus={(e) => {
+            e.currentTarget.style.borderColor = '#D3B6F0';
+            e.currentTarget.style.background = '#fff';
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderColor = '#EEE4F2';
+            e.currentTarget.style.background = '#FCFAFE';
+          }}
         />
 
         <textarea
@@ -104,8 +109,14 @@ export function AddTaskModal() {
             background: '#FCFAFE',
             transition: 'all 0.2s ease',
           }}
-          onFocus={(e) => { e.currentTarget.style.borderColor = '#D3B6F0'; e.currentTarget.style.background = '#fff'; }}
-          onBlur={(e) => { e.currentTarget.style.borderColor = '#EEE4F2'; e.currentTarget.style.background = '#FCFAFE'; }}
+          onFocus={(e) => {
+            e.currentTarget.style.borderColor = '#D3B6F0';
+            e.currentTarget.style.background = '#fff';
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderColor = '#EEE4F2';
+            e.currentTarget.style.background = '#FCFAFE';
+          }}
         />
 
         <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
@@ -141,8 +152,14 @@ export function AddTaskModal() {
               boxShadow: '0 6px 0 #E27FAB',
               transition: 'all 0.12s ease',
             }}
-            onMouseDown={(e) => { e.currentTarget.style.transform = 'translateY(3px)'; e.currentTarget.style.boxShadow = '0 3px 0 #E27FAB'; }}
-            onMouseUp={(e) => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '0 6px 0 #E27FAB'; }}
+            onMouseDown={(e) => {
+              e.currentTarget.style.transform = 'translateY(3px)';
+              e.currentTarget.style.boxShadow = '0 3px 0 #E27FAB';
+            }}
+            onMouseUp={(e) => {
+              e.currentTarget.style.transform = '';
+              e.currentTarget.style.boxShadow = '0 6px 0 #E27FAB';
+            }}
           >
             add it
           </button>

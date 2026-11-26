@@ -9,22 +9,18 @@ A delightful productivity app combining focus sessions (Pomodoro/Timer) with col
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Expanding the Oxlint configuration
+## Commands
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+The toolchain is [Vite+](https://viteplus.dev). Lint and format settings live in `vite.config.ts`.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install          # install dependencies
+npm run dev          # dev server (vp dev) at http://localhost:5173
+npm run check        # format, lint, and type-aware checks (vp check)
+npm run lint         # lint only (vp lint)
+npm run build        # type-check (tsc -b) and production build (vp build) into dist/
+npm run preview      # build, then serve dist/ with the Cloudflare Workers runtime (wrangler dev)
+npm run deploy       # build, then deploy to Cloudflare (wrangler deploy)
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Run `npx vp fmt` to apply formatting.

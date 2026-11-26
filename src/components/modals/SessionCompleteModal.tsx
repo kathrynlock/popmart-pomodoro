@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
@@ -30,10 +29,10 @@ export function SessionCompleteModal() {
 
   if (ck === 'pomo-break') {
     title = "break's over!";
-    text = 'feeling refreshed? let\'s do one more focus block.';
+    text = "feeling refreshed? let's do one more focus block.";
     primaryLabel = 'start focus';
     primary = startWork;
-    finishLabel = 'i\'m done for now';
+    finishLabel = "i'm done for now";
   } else if (ck === 'pomo-work') {
     title = 'focus block done!';
     text = `lovely work -- your blind box is ready. take a ${bm}-min break?`;
@@ -84,7 +83,15 @@ export function SessionCompleteModal() {
         <div style={{ fontFamily: 'Fredoka, sans-serif', fontWeight: 600, fontSize: '30px' }}>
           {title}
         </div>
-        <div style={{ fontSize: '15px', color: '#9B84A6', fontWeight: 700, marginTop: '6px', lineHeight: '1.45' }}>
+        <div
+          style={{
+            fontSize: '15px',
+            color: '#9B84A6',
+            fontWeight: 700,
+            marginTop: '6px',
+            lineHeight: '1.45',
+          }}
+        >
           {text}
         </div>
 

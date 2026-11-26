@@ -1,9 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       fontFamily: {
@@ -84,8 +81,8 @@ export default {
           '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
         ffFade: {
-          'from': { opacity: '0' },
-          'to': { opacity: '1' },
+          from: { opacity: '0' },
+          to: { opacity: '1' },
         },
       },
       animation: {
@@ -101,4 +98,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

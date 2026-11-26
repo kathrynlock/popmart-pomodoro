@@ -41,7 +41,7 @@ type Action =
 const initialState: AppState = {
   tasks: [
     { id: 1, title: 'Sketch the onboarding flow', desc: 'rough out 3 screens', status: 'backlog' },
-    { id: 2, title: 'Reply to Mia\'s email', desc: 'about the launch date', status: 'backlog' },
+    { id: 2, title: "Reply to Mia's email", desc: 'about the launch date', status: 'backlog' },
     { id: 3, title: 'Write the blog intro', desc: 'keep it playful', status: 'progress' },
     { id: 4, title: 'Water the plants', desc: '', status: 'progress' },
     { id: 5, title: 'Morning pages', desc: '', status: 'done' },
@@ -51,7 +51,17 @@ const initialState: AppState = {
   selectedFigureId: null,
   draggingId: null,
   pending: [2],
-  timer: { mode: 'timer', phase: 'work', work: 45 * 60, brk: 5 * 60, total: 45 * 60, left: 45 * 60, running: false, active: false, box: 0 },
+  timer: {
+    mode: 'timer',
+    phase: 'work',
+    work: 45 * 60,
+    brk: 5 * 60,
+    total: 45 * 60,
+    left: 45 * 60,
+    running: false,
+    active: false,
+    box: 0,
+  },
   sessionMode: 'timer',
   timerMins: 45,
   pomoWork: 25,
@@ -79,13 +89,13 @@ function appReducer(state: AppState, action: Action): AppState {
       return { ...state, tasks: [...state.tasks, action.payload] };
 
     case 'DELETE_TASK':
-      return { ...state, tasks: state.tasks.filter(t => t.id !== action.payload) };
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.payload) };
 
     case 'MOVE_TASK':
       return {
         ...state,
-        tasks: state.tasks.map(t =>
-          t.id === action.payload.id ? { ...t, status: action.payload.status } : t
+        tasks: state.tasks.map((t) =>
+          t.id === action.payload.id ? { ...t, status: action.payload.status } : t,
         ),
       };
 
@@ -110,7 +120,13 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'RESET_TIMER':
       return {
         ...state,
-        timer: { ...state.timer, running: false, active: false, phase: 'work', left: state.timer.work },
+        timer: {
+          ...state.timer,
+          running: false,
+          active: false,
+          phase: 'work',
+          left: state.timer.work,
+        },
       };
 
     case 'SET_SESSION_MODE':
@@ -152,7 +168,8 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'UPDATE_NEW_TASK':
       return {
         ...state,
-        newTaskTitle: action.payload.title !== undefined ? action.payload.title : state.newTaskTitle,
+        newTaskTitle:
+          action.payload.title !== undefined ? action.payload.title : state.newTaskTitle,
         newTaskDesc: action.payload.desc !== undefined ? action.payload.desc : state.newTaskDesc,
       };
 
@@ -202,7 +219,7 @@ function appReducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         displayed: state.displayed.includes(action.payload)
-          ? state.displayed.filter(id => id !== action.payload)
+          ? state.displayed.filter((id) => id !== action.payload)
           : [...state.displayed, action.payload],
       };
 
@@ -287,8 +304,7 @@ export function useAppActions() {
       dispatch({ type: 'MOVE_TASK', payload: { id, status } }),
     openAddTask: (target: TaskStatus) =>
       dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: true, target } }),
-    closeAddTask: () =>
-      dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
+    closeAddTask: () => dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
     updateNewTask: (title?: string, desc?: string) =>
       dispatch({ type: 'UPDATE_NEW_TASK', payload: { title, desc } }),
     tickTimer: () => dispatch({ type: 'TICK_TIMER' }),
@@ -306,33 +322,24 @@ export function useAppActions() {
       }
     },
     resetTimer: () => dispatch({ type: 'RESET_TIMER' }),
-    setSessionMode: (mode: SessionMode) =>
-      dispatch({ type: 'SET_SESSION_MODE', payload: mode }),
-    setTimerMins: (mins: number) =>
-      dispatch({ type: 'SET_TIMER_MINS', payload: mins }),
-    setPomoWork: (mins: number) =>
-      dispatch({ type: 'SET_POMO_WORK', payload: mins }),
-    setPomoBreak: (mins: number) =>
-      dispatch({ type: 'SET_POMO_BREAK', payload: mins }),
-    setSessionBox: (idx: number) =>
-      dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
+    setSessionMode: (mode: SessionMode) => dispatch({ type: 'SET_SESSION_MODE', payload: mode }),
+    setTimerMins: (mins: number) => dispatch({ type: 'SET_TIMER_MINS', payload: mins }),
+    setPomoWork: (mins: number) => dispatch({ type: 'SET_POMO_WORK', payload: mins }),
+    setPomoBreak: (mins: number) => dispatch({ type: 'SET_POMO_BREAK', payload: mins }),
+    setSessionBox: (idx: number) => dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
     toggleBlindbox: () => dispatch({ type: 'TOGGLE_BLINDBOX' }),
-    toggleFigureDetail: (id?: string) =>
-      dispatch({ type: 'TOGGLE_FIGURE_DETAIL', payload: id }),
+    toggleFigureDetail: (id?: string) => dispatch({ type: 'TOGGLE_FIGURE_DETAIL', payload: id }),
     completeWorkPhase: (kind: 'timer-work' | 'pomo-work') =>
       dispatch({ type: 'COMPLETE_WORK_PHASE', payload: { kind } }),
     completeBreakPhase: () => dispatch({ type: 'COMPLETE_BREAK_PHASE' }),
     openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX', payload: 0 }),
     addFigureToCollection: (figure: Figure) =>
       dispatch({ type: 'ADD_FIGURE_TO_COLLECTION', payload: figure }),
-    toggleShelf: (id: string) =>
-      dispatch({ type: 'TOGGLE_SHELF', payload: id }),
-    reorderShelf: (ids: string[]) =>
-      dispatch({ type: 'REORDER_SHELF', payload: ids }),
-    markJustDone: (id: number | null) =>
-      dispatch({ type: 'MARK_JUST_DONE', payload: id }),
+    toggleShelf: (id: string) => dispatch({ type: 'TOGGLE_SHELF', payload: id }),
+    reorderShelf: (ids: string[]) => dispatch({ type: 'REORDER_SHELF', payload: ids }),
+    markJustDone: (id: number | null) => dispatch({ type: 'MARK_JUST_DONE', payload: id }),
     startWork: () => {
       const t = state.timer;
       dispatch({
@@ -403,7 +410,8 @@ export function useAppActions() {
       dispatch({ type: 'TOGGLE_SESSION_POPUP' });
     },
     reorderTasks: (tasks: Task[]) => dispatch({ type: 'REORDER_TASKS', payload: tasks }),
-    closeComplete: () => dispatch({ type: 'SET_MODAL', payload: { key: 'showSessionComplete', value: false } }),
+    closeComplete: () =>
+      dispatch({ type: 'SET_MODAL', payload: { key: 'showSessionComplete', value: false } }),
     blindBoxShake: () => dispatch({ type: 'BLIND_BOX_SHAKE' }),
     blindBoxReveal: (figure: Figure) => dispatch({ type: 'BLIND_BOX_REVEAL', payload: figure }),
     blindBoxNext: () => dispatch({ type: 'BLIND_BOX_NEXT' }),
