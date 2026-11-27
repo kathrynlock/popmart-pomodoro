@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { TaskStatus } from '../types';
-import { TaskCard } from './TaskCard';
+import { TaskCard, type Landing } from './TaskCard';
 import { useAppActions } from '../context/AppContext';
 import { useTasks } from '../services/tasks';
 import { breakpoints } from '../styles/breakpoints.stylex';
@@ -12,6 +12,7 @@ interface TaskColumnProps {
   columnIndex: number;
   draggedTaskId: number | null;
   hoveredColumn: TaskStatus | null;
+  landing: Landing | null;
   onDragStart: (id: number) => void;
   onDragEnd: () => void;
 }
@@ -39,6 +40,7 @@ export function TaskColumn({
   columnIndex,
   draggedTaskId,
   hoveredColumn,
+  landing,
   onDragStart,
   onDragEnd,
 }: TaskColumnProps) {
@@ -56,7 +58,10 @@ export function TaskColumn({
   const list = stylex.props(styles.list);
 
   return (
-    <section ref={setNodeRef} {...stylex.props(styles.column, tints[status], isOver && styles.over)}>
+    <section
+      ref={setNodeRef}
+      {...stylex.props(styles.column, tints[status], isOver && styles.over)}
+    >
       <div {...stylex.props(styles.header)}>
         <div {...stylex.props(styles.titleRow)}>
           <svg width="18" height="18" viewBox="0 0 32 32" {...stylex.props(styles.heart)}>
@@ -96,6 +101,7 @@ export function TaskColumn({
                   key={task.id}
                   task={task}
                   columnIndex={columnIndex}
+                  landFrom={landing?.taskId === task.id ? landing.from : null}
                   onDragStart={() => onDragStart(task.id)}
                   onDragEnd={onDragEnd}
                 />

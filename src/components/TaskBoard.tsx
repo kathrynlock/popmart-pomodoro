@@ -7,17 +7,20 @@ import {
   useSensors,
   closestCorners,
   DragOverlay,
+  type ClientRect,
+  type DragEndEvent,
 } from '@dnd-kit/core';
 import type { TaskStatus } from '../types';
 import { useTasks, useTaskActions } from '../services/tasks';
 import { ParticleContext } from '../context/ParticleContext';
 import { TaskColumn } from './TaskColumn';
-import { TaskCard } from './TaskCard';
+import { TaskCard, type Landing } from './TaskCard';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function TaskBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
   const [draggedTaskData, setDraggedTaskData] = useState<any>(null);
+  const [landing, setLanding] = useState<Landing | null>(null);
   const [hoveredColumn, setHoveredColumn] = useState<TaskStatus | null>(null);
   const [dropTarget, setDropTarget] = useState<{
     status: TaskStatus;
@@ -81,7 +84,12 @@ export function TaskBoard() {
     }
   };
 
-  const handleDragEnd = () => {
+  const handleDragEnd = ({ active }: DragEndEvent) => {
+    const releasedAt: ClientRect | null = active.rect.current.translated;
+    if (draggedTaskId !== null && releasedAt) {
+      setLanding({ taskId: draggedTaskId, from: releasedAt });
+    }
+
     if (draggedTaskId !== null && dropTarget) {
       const task = tasks.find((t) => t.id === draggedTaskId);
       if (task && task.status !== dropTarget.status) {
@@ -163,12 +171,13 @@ export function TaskBoard() {
             columnIndex={idx}
             draggedTaskId={draggedTaskId}
             hoveredColumn={hoveredColumn}
+            landing={landing}
             onDragStart={(id) => setDraggedTaskId(id)}
             onDragEnd={() => setDraggedTaskId(null)}
           />
         ))}
       </main>
-      <DragOverlay>
+      <DragOverlay dropAnimation={null}>
         {draggedTaskData ? (
           <div {...stylex.props(styles.overlay)}>
             <TaskCard

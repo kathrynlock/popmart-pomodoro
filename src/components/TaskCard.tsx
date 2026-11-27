@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
-import { useContext, useRef, useEffect } from 'react';
+import { useContext, useRef, useLayoutEffect } from 'react';
+import type { ClientRect } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Task, TaskStatus } from '../types';
@@ -10,18 +11,23 @@ import { ParticleContext } from '../context/ParticleContext';
 interface TaskCardProps {
   task: Task;
   columnIndex: number;
+  landFrom?: ClientRect | null;
   onDragStart: () => void;
   onDragEnd: () => void;
 }
 
 const TASK_ORDER: TaskStatus[] = ['backlog', 'progress', 'done'];
 
-export function TaskCard({ task, columnIndex }: TaskCardProps) {
+export interface Landing {
+  taskId: number;
+  from: ClientRect;
+}
+
+export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
   const { deleteTask, moveTask } = useTaskActions();
   const { state } = useAppState();
   const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);
-  const prevRectRef = useRef<DOMRect | null>(null);
   const canBack = columnIndex > 0;
   const canForward = columnIndex < 2;
   const nextStatus = TASK_ORDER[columnIndex + 1] as TaskStatus;
@@ -35,29 +41,20 @@ export function TaskCard({ task, columnIndex }: TaskCardProps) {
     data: { task },
   });
 
-  useEffect(() => {
+  // A dropped card mounts in its new slot; slide it there from where it was released.
+  useLayoutEffect(() => {
     const el = cardRef.current;
-    if (!el || isDragging) return;
-
-    const currentRect = el.getBoundingClientRect();
-
-    if (prevRectRef.current) {
-      const dx = prevRectRef.current.left - currentRect.left;
-      const dy = prevRectRef.current.top - currentRect.top;
-
-      if (dx !== 0 || dy !== 0) {
-        el.style.transition = 'none';
-        el.style.transform = `translate(${dx}px, ${dy}px)`;
-
-        requestAnimationFrame(() => {
-          el.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1)';
-          el.style.transform = '';
-        });
-      }
-    }
-
-    prevRectRef.current = currentRect;
-  }, [task.status, columnIndex, isDragging]);
+    if (!el || !landFrom || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = el.getBoundingClientRect();
+    const dx = landFrom.left - to.left;
+    const dy = landFrom.top - to.top;
+    if (dx === 0 && dy === 0) return;
+    const slide = el.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+    );
+    return () => slide.cancel();
+  }, [landFrom]);
 
   const handleMoveToNext = () => {
     const ns = TASK_ORDER[columnIndex + 1];
