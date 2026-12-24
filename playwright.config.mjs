@@ -4,6 +4,11 @@ const staticApp = 'http://127.0.0.1:5198';
 // PREVIEW_URL points the preview project at a running build instead of the dev server.
 const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
 
+// Playwright starts every webServer, even one whose project isn't selected. When the command line
+// names exactly one project, start only its server. Anything else starts both.
+const flags = process.argv.join(' ').match(/--project(=\S+|( (?!-)\S+)+)/g) ?? [];
+const only = flags.length === 1 ? /^--project[= ](static|preview)$/.exec(flags[0])?.[1] : undefined;
+
 export default defineConfig({
   testDir: './tests',
   outputDir: './node_modules/.cache/playwright',
@@ -28,5 +33,5 @@ export default defineConfig({
           url: previewApp,
           timeout: 120_000,
         },
-      ],
+      ].filter(({ url }) => !only || url === (only === 'static' ? staticApp : previewApp)),
 });
