@@ -17,3 +17,13 @@ before you commit.
   with, before you finish.
 - To compare many visual states, take the screenshots in one run instead of rerunning the suite
   after each small edit.
+
+## One-off browser scripts
+
+Playwright waits 30 seconds for each action by default, so one wrong selector costs 30 seconds.
+
+- Call `page.setDefaultTimeout(5_000)` right after you create the page.
+- Create the page with `reducedMotion: 'reduce'`, as the test config does. Playwright can't click an
+  element that keeps moving.
+- Skip the session timer with `page.clock.install()` and `page.clock.runFor(11_000)`. Don't wait for
+  it.
