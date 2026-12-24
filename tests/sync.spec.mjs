@@ -202,12 +202,14 @@ test('signing in keeps the running timer, and signing out returns to the guest b
 }) => {
   const page = await openDevice(browser);
   await addTask(page, 'Guest chore');
+  await page.clock.install();
   await page.getByRole('button', { name: 'start session', exact: true }).click();
   await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
 
   await signUp(page, newEmail('timer'));
   await expect(task(page, 'Guest chore')).toHaveCount(0);
-  await expect(page.getByText('nice work!')).toBeVisible({ timeout: 20_000 });
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('nice work!')).toBeVisible();
   await page.getByRole('button', { name: 'save it for later' }).click();
 
   await page.getByRole('button', { name: 'sign out' }).click();

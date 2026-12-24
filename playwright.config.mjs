@@ -11,6 +11,8 @@ const only = flags.length === 1 ? /^--project[= ](static|preview)$/.exec(flags[0
 
 export default defineConfig({
   testDir: './tests',
+  // Every test uses its own browser context and account, so tests in one file can overlap.
+  fullyParallel: true,
   outputDir: './node_modules/.cache/playwright',
   use: { reducedMotion: 'reduce' },
   projects: [
