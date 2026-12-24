@@ -1,21 +1,25 @@
 import * as stylex from '@stylexjs/stylex';
+import { useAppState } from '../context/AppContext';
 
 export function Atmosphere() {
+  // Hold the decorations still while the timer runs: each frame they move costs CPU and GPU.
+  const still = useAppState().state.timer.running && styles.still;
+
   return (
     <div {...stylex.props(styles.layer)}>
       {/* Floating shape 1 - pink */}
-      <div {...stylex.props(styles.pink)} />
+      <div {...stylex.props(styles.pink, still)} />
 
       {/* Floating shape 2 - blue */}
-      <div {...stylex.props(styles.blue)} />
+      <div {...stylex.props(styles.blue, still)} />
 
       {/* Floating shape 3 - green */}
-      <div {...stylex.props(styles.green)} />
+      <div {...stylex.props(styles.green, still)} />
 
       {/* Floating emoji decorations */}
-      <div {...stylex.props(styles.sparkle)}>✨</div>
+      <div {...stylex.props(styles.sparkle, still)}>✨</div>
 
-      <div {...stylex.props(styles.blossom)}>🌸</div>
+      <div {...stylex.props(styles.blossom, still)}>🌸</div>
 
       {/* SVG wave patterns */}
       <svg
@@ -52,6 +56,9 @@ export function Atmosphere() {
 }
 
 const styles = stylex.create({
+  still: {
+    animationPlayState: 'paused',
+  },
   layer: {
     position: 'absolute',
     inset: 0,

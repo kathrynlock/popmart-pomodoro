@@ -57,7 +57,7 @@ export function Header({ userName }: HeaderProps) {
           <button
             onClick={openBlindbox}
             title="open your blind boxes"
-            {...stylex.props(styles.gift)}
+            {...stylex.props(styles.gift, timer.running && styles.still)}
           >
             🎁<span {...stylex.props(styles.giftCount)}>×{pendingCount}</span>
           </button>
@@ -151,6 +151,9 @@ const styles = stylex.create({
   },
   actions: {
     gap: '12px',
+  },
+  still: {
+    animationPlayState: 'paused',
   },
   gift: {
     position: 'relative',
