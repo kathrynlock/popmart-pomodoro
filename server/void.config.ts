@@ -13,5 +13,6 @@ export default defineConfig({
     workers_dev: true,
     preview_urls: true,
     routes: [],
+    observability: { enabled: true },
   },
 });
