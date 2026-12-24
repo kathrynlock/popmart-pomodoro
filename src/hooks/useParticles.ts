@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useMemo } from 'react';
 
 interface Particle {
   type: 'conf' | 'spark';
@@ -45,8 +45,12 @@ export function useParticles() {
     vhRef.current = innerHeight;
   }, []);
 
+  // Runs only while particles are alive, so an idle page schedules no frames.
   const startLoop = useCallback(() => {
+    if (rafRef.current !== null) return;
+
     const loop = () => {
+      rafRef.current = null;
       const c = ctxRef.current;
       if (!c) return;
       c.clearRect(0, 0, vwRef.current, vhRef.current);
@@ -88,7 +92,7 @@ export function useParticles() {
         }
       }
 
-      rafRef.current = requestAnimationFrame(loop);
+      if (particlesRef.current.length > 0) rafRef.current = requestAnimationFrame(loop);
     };
 
     rafRef.current = requestAnimationFrame(loop);
@@ -136,8 +140,9 @@ export function useParticles() {
           tw: 0,
         });
       }
+      startLoop();
     },
-    [],
+    [startLoop],
   );
 
   const sparkles = useCallback(
@@ -175,18 +180,19 @@ export function useParticles() {
           tw: Math.random() * 6,
         });
       }
+      startLoop();
     },
-    [],
+    [startLoop],
   );
 
-  return {
-    canvasRef,
-    initCanvas,
-    startLoop,
-    confetti,
-    sparkles,
-    cleanup: () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    },
-  };
+  const cleanup = useCallback(() => {
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+  }, []);
+
+  // A stable object keeps app re-renders (one per timer tick) from resetting the canvas.
+  return useMemo(
+    () => ({ canvasRef, initCanvas, confetti, sparkles, cleanup }),
+    [initCanvas, confetti, sparkles, cleanup],
+  );
 }

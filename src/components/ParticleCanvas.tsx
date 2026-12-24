@@ -9,7 +9,6 @@ export function ParticleCanvas({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     particles.initCanvas();
-    particles.startLoop();
 
     const handleResize = () => particles.initCanvas();
     window.addEventListener('resize', handleResize);
