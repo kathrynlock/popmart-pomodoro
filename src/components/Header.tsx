@@ -59,7 +59,8 @@ export function Header({ userName }: HeaderProps) {
             title="open your blind boxes"
             {...stylex.props(styles.gift, timer.running && styles.still)}
           >
-            🎁<span {...stylex.props(styles.giftCount)}>×{pendingCount}</span>
+            <span {...stylex.props(styles.giftIcon)}>🎁</span>
+            <span {...stylex.props(styles.giftCount)}>×{pendingCount}</span>
           </button>
         )}
 
@@ -168,8 +169,12 @@ const styles = stylex.create({
     justifyContent: 'center',
     fontSize: '30px',
     boxShadow: '0 8px 20px rgba(255, 197, 138, 0.45)',
+    transform: 'rotate(-3deg)',
+  },
+  // The icon floats, not the button, so the click target stays still.
+  giftIcon: {
     animation: 'ffFloat 5s ease-in-out infinite',
-    '--r': '-3deg',
+    animationPlayState: 'inherit',
   },
   giftCount: {
     position: 'absolute',
