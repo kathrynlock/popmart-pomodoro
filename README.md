@@ -21,18 +21,18 @@ npm run lint         # lint only (vp lint)
 npm run dev:void-preview  # the signed-in sync preview on the Void dev server (Node 24)
 npm test             # browser tests for the static app and the sync preview (install Chromium once with npx playwright install chromium)
 npm test -- --project=static  # static app only; doesn't start the Void server
-npm run build        # type-check (tsc -b) and production build (vp build) into dist/
-npm run preview      # build, then serve dist/ with the Cloudflare Workers runtime (wrangler dev)
-npm run deploy       # build, then deploy production to Cloudflare through Void
+npm run build        # type-check (tsc -b) and production build (vp build) into .cloudflare/output/
+npm run preview      # build, then serve it in the Cloudflare Workers runtime (vp preview)
 ```
 
 Run `npx vp fmt` to apply formatting.
 
-## Deploy through Void
+## Deploy
 
-Run `npm run deploy` to publish to [focus.katelock.com](https://focus.katelock.com/)
-on the existing `popmart-pomodoro` Worker. The [production Void configuration](deploy/void/production/void.config.ts)
-keeps both the custom domain and the Worker's `workers.dev` address.
+Every push to `main` deploys to [focus.katelock.com](https://focus.katelock.com/). Cloudflare
+Workers Builds runs `npm run build`, then `cf deploy --prebuilt`. The Worker's settings, including
+its custom domain, live in [`cloudflare.config.ts`](cloudflare.config.ts). To check a deploy without
+publishing it, run `npm run build && npx cf deploy --prebuilt --dry-run`.
 
 Production stays a static app: every board lives in the browser.
 

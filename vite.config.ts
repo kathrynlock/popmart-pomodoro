@@ -1,4 +1,4 @@
-import { defineConfig, lazyPlugins } from 'vite-plus';
+import { defineConfig } from 'vite-plus';
 import stylex from '@stylexjs/unplugin/vite';
 import react from '@vitejs/plugin-react';
 
@@ -7,7 +7,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 const ignorePatterns = ['.claude/**', 'server/db/migrations/**'];
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   fmt: { ignorePatterns, singleQuote: true },
   lint: {
     ignorePatterns,
@@ -33,9 +33,5 @@ export default defineConfig(({ mode }) => ({
       },
     ],
   },
-  plugins: lazyPlugins(() =>
-    mode === 'void-spa'
-      ? [stylex({ styleResolution: 'application-order' }), react()]
-      : [stylex({ styleResolution: 'application-order' }), react(), cloudflare()],
-  ),
-}));
+  plugins: [stylex({ styleResolution: 'application-order' }), react(), cloudflare()],
+});
