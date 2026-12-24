@@ -20,6 +20,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@stylexjs/stylex": "^0.19.2",
+    "@void/react": "1.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-fate": "^3.6.0",
