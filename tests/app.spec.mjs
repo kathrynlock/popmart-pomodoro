@@ -43,12 +43,15 @@ test('finishing a focus session earns one box and opening it saves one figure', 
   page,
 }) => {
   const before = await readSave(page);
+  // Stop the page's clock so a slow machine can't finish the session early.
   await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
   await page.getByRole('button', { name: 'start session', exact: true }).click();
   await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
   await page.clock.runFor(9_000);
   await expect(page.getByText('nice work!')).toBeHidden();
   await page.clock.runFor(2_000);
+  await page.clock.resume();
   await expect(page.getByText('nice work!')).toBeVisible();
   await expect
     .poll(async () => (await readSave(page)).pending.length)
