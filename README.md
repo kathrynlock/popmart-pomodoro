@@ -20,6 +20,7 @@ npm run check        # format, lint, and type-aware checks (vp check)
 npm run lint         # lint only (vp lint)
 npm run dev:void-preview  # the signed-in sync preview on the Void dev server (Node 24)
 npm test             # browser tests for the static app and the sync preview (install Chromium once with npx playwright install chromium)
+npm test -- --project=static  # static app only; doesn't start the Void server
 npm run build        # type-check (tsc -b) and production build (vp build) into dist/
 npm run preview      # build, then serve dist/ with the Cloudflare Workers runtime (wrangler dev)
 npm run deploy       # build, then deploy production to Cloudflare through Void
