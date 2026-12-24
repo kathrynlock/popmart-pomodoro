@@ -53,7 +53,7 @@ async function fate(page, operation) {
   const response = await page.request.post('/fate', {
     headers: { origin: new URL(page.url()).origin },
     data: {
-      version: 1,
+      version: 4,
       operations: [{ id: '1', select: ['guestImports', 'revision', 'tasks'], ...operation }],
     },
   });
