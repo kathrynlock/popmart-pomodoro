@@ -1,0 +1,19 @@
+# Working in this repo
+
+Browser tests are the expensive step here: a full `npm test` runs two dev servers and several
+Chromium processes. Use the smallest check that covers your change, then run the full suite once
+before you commit.
+
+- Change in `src/` only: `npx playwright test --project=static`. Add `-g "part of a test name"`
+  while iterating.
+- Change in `server/`, or in the board code that `server/client` imports: add `--project=preview`.
+- `npm run lint` already reports type errors in `src/`. Don't also run `tsc -b` before each lint.
+  `npm run build` runs it.
+- Run one Playwright command at a time. Suites share ports 5197 and 5198, and one full run peaks
+  near 2.4 GB of memory.
+- If the machine is short of memory, add `--workers=2`. The full suite then peaks near 1.7 GB and
+  takes about 20 seconds longer.
+- Stop any dev server, preview server or browser you started, by the PID or port you started it
+  with, before you finish.
+- To compare many visual states, take the screenshots in one run instead of rerunning the suite
+  after each small edit.
