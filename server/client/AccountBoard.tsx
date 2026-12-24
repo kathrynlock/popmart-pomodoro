@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { useFateClient, useRequest, useView, view } from 'react-fate';
+import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
 import { VoidFateClient } from 'void-fate/react';
@@ -43,13 +43,26 @@ const refreshBoard = (client: AccountClient) =>
 
 // The Fate server runs a batch's operations concurrently, so two writes in flight could reach
 // it out of order. One request at a time keeps every revision check meaningful.
-function createSerialFetch(): typeof fetch {
+//
+// It also reports the first accepted live subscription. Fate catches up on missed changes when it
+// reconnects, but not when it first connects, so a change saved after the board loaded and before
+// it went live would stay hidden.
+function createBoardConnection(attempt: number) {
   let previous: Promise<unknown> = Promise.resolve();
-  return (input, init) => {
+  let reportLive: () => void;
+  const firstLive = new Promise<void>((resolve) => (reportLive = resolve));
+  const serialFetch: typeof fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.endsWith('/fate-live')) {
+      const subscribed = fetch(input, init);
+      void subscribed.then(({ ok }) => ok && reportLive()).catch(() => undefined);
+      return subscribed;
+    }
     const response = previous.then(() => fetch(input, init));
     previous = response.catch(() => undefined);
     return response;
   };
+  return { attempt, fetch: serialFetch, firstLive };
 }
 
 export function AccountBoard({ children }: { children: ReactNode }) {
@@ -85,10 +98,12 @@ type SignedInProps = {
 };
 
 function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps) {
-  const [fetch] = useState(createSerialFetch);
-  const [attempt, setAttempt] = useState(0);
+  const [{ attempt, fetch, firstLive }, setConnection] = useState(() => createBoardConnection(0));
   return (
-    <BoardLoadBoundary email={email} onRetry={() => setAttempt((count) => count + 1)}>
+    <BoardLoadBoundary
+      email={email}
+      onRetry={() => setConnection((last) => createBoardConnection(last.attempt + 1))}
+    >
       <VoidFateClient key={attempt} fetch={fetch} userId={userId}>
         <Suspense
           fallback={
@@ -98,7 +113,12 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
             </>
           }
         >
-          <SyncedBoard email={email} onSessionLost={onSessionLost} userId={userId}>
+          <SyncedBoard
+            email={email}
+            firstLive={firstLive}
+            onSessionLost={onSessionLost}
+            userId={userId}
+          >
             {children}
           </SyncedBoard>
         </Suspense>
@@ -107,24 +127,37 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
   );
 }
 
-function SyncedBoard({ children, email, onSessionLost, userId }: SignedInProps) {
+function SyncedBoard({
+  children,
+  email,
+  firstLive,
+  onSessionLost,
+  userId,
+}: SignedInProps & { firstLive: Promise<void> }) {
   const client = useFateClient() as unknown as AccountClient;
   const boardRef = client.ref('TaskBoard', userId, boardRequest.board.view);
   useRequest(boardRequest);
-  const board = useView(boardRequest.board.view, boardRef);
+  const board = useLiveView(boardRequest.board.view, boardRef);
   const [notice, setNotice] = useState<string | null>(null);
   const [guestTasks] = useState(() => storage.getTasks());
   const [guestBoardId, setGuestBoardId] = useState(readGuestBoardId);
   const [importing, setImporting] = useState(false);
 
   useEffect(() => {
+    void firstLive.then(() => refreshBoard(client));
+  }, [client, firstLive]);
+
+  useEffect(() => {
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void refreshBoard(client);
     };
     window.addEventListener('focus', refreshWhenVisible);
+    // Fate doesn't retry a live update whose fetch failed while the device was offline.
+    window.addEventListener('online', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       window.removeEventListener('focus', refreshWhenVisible);
+      window.removeEventListener('online', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
   }, [client]);

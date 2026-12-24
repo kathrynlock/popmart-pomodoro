@@ -41,7 +41,8 @@ Production stays a static app: every board lives in the browser.
 The `popmart-pomodoro-void-preview` Worker runs the full-stack Void app in
 [`server/`](server/). Signed-out visitors keep the browser's guest board. Signing in
 with an email and password syncs that account's task board across devices through
-Fate at `/fate`, stored in D1. Preview accounts send no email. Timers, blind boxes
+Fate at `/fate`, stored in D1. Open devices show each other's changes right away through a live
+stream at `/fate-live`. Preview accounts send no email. Timers, blind boxes
 and the shelf stay in the browser either way.
 
 After signing in, a visitor can bring the browser's guest tasks into the account
