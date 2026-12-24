@@ -6,6 +6,8 @@ const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
 
 export default defineConfig({
   testDir: './tests',
+  // Every test uses its own browser context and account, so tests in one file can overlap.
+  fullyParallel: true,
   outputDir: './node_modules/.cache/playwright',
   use: { reducedMotion: 'reduce' },
   projects: [
