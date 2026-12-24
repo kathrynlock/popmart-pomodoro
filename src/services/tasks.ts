@@ -59,7 +59,7 @@ const boardView = view<EntityOf<ReturnType<typeof createTaskClient>, 'TaskBoard'
   tasks: true,
 });
 
-export function createGuestBoard() {
+function createGuestBoard() {
   const client = createTaskClient();
   const write = (change: TaskChange) => {
     const current = client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data;
@@ -67,8 +67,13 @@ export function createGuestBoard() {
       input: change(current?.tasks ?? storage.getTasks() ?? defaultTasks),
     });
   };
+  // Loading before React renders keeps the first render from suspending. A suspended first render
+  // commits an empty page, and React then holds the real one back for 300 ms.
+  void client.request({ board: { view: boardView } });
   return { client, write };
 }
+
+export const guestBoard = createGuestBoard();
 
 export function useTasks() {
   const { board } = useRequest({ board: { view: boardView } });
