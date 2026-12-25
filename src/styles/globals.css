@@ -1,35 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap');
 
-/* CSS Variables from Design */
 :root {
-  /* Colors */
   --bg-primary: #fbf7f0;
   --text-primary: #4a3b52;
-  --text-secondary: #b29bb8;
-  --text-tertiary: #a695ae;
-  --text-muted: #c6aecd;
-  --border-light: #f6eff7;
-
-  /* Accent Colors */
   --accent-pink: #f5a0c4;
-  --accent-pink-dark: #e27fab;
-  --accent-green: #dbf0ba;
-  --accent-green-light: #c4e29a;
-  --accent-orange: #ffc58a;
-  --accent-orange-light: #ffe0be;
-  --accent-yellow: #ffeb7a;
-  --accent-blue: #d0e6f7;
-  --accent-purple: #d3b6f0;
-  --accent-purple-light: #e5d8f2;
-
-  /* Shadows */
-  --shadow-sm: 0 3px 8px rgba(74, 59, 82, 0.08);
-  --shadow-md: 0 6px 16px rgba(74, 59, 82, 0.09);
-  --shadow-lg: 0 12px 30px rgba(74, 59, 82, 0.1);
-  --shadow-xl: 0 30px 70px rgba(74, 59, 82, 0.28);
-  --shadow-primary-sm: 0 5px 0 #e27fab;
-  --shadow-primary-md: 0 7px 0 #e27fab;
-  --shadow-primary-lg: 0 8px 20px rgba(255, 197, 138, 0.45);
 }
 
 /* Global Styles */
@@ -115,16 +89,6 @@ button {
   }
 }
 
-@keyframes ffWiggle {
-  0%,
-  100% {
-    transform: rotate(-4deg);
-  }
-  50% {
-    transform: rotate(4deg);
-  }
-}
-
 @keyframes ffBoxShake {
   0%,
   100% {
@@ -156,18 +120,6 @@ button {
   }
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes ffLand {
-  0% {
-    transform: translateY(-10px) scale(1.05);
-  }
-  55% {
-    transform: translateY(3px) scale(0.98);
-  }
-  100% {
-    transform: translateY(0) scale(1);
   }
 }
 

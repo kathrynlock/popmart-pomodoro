@@ -657,18 +657,3 @@ export const BLIND_BOXES = [
   { id: 4, color: '#D8C2F2', name: 'lilac' },
   { id: 5, color: '#FFBC7E', name: 'apricot' },
 ];
-
-export const CONFETTI_PALETTE = [
-  '#FFCBE1',
-  '#F5A0C4',
-  '#FFDAB5',
-  '#FFC58A',
-  '#FAF2A8',
-  '#FFEB7A',
-  '#DBF0BA',
-  '#CFF295',
-  '#D0E6F7',
-  '#A4D1F2',
-  '#E5D8F2',
-  '#D3B6F0',
-];

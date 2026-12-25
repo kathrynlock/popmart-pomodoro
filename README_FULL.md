@@ -82,10 +82,8 @@ The `storage.ts` service provides a clean interface for persistence:
 Keyframes live in `src/styles/globals.css` and are referenced by name from StyleX `animation` values:
 
 - `ffBreathe` — Breathing scale animation for blind boxes
-- `ffWiggle` — Wiggle rotation for decorative elements
 - `ffBoxShake` — Box shaking during reveal
 - `ffPop` — Pop-in effect for revealed figures
-- `ffLand` — Landing effect for moved tasks
 - `ffFloat` — Floating animation for atmospheric elements
 - `ffModalIn` — Modal entrance animation
 
@@ -120,8 +118,7 @@ In `App.tsx`, a `useEffect` hook runs a 1-second interval when `state.timer.runn
 
 - Tasks stored flat with a `status` field ('backlog' | 'progress' | 'done')
 - TaskColumn filters by status
-- Drag-and-drop using HTML5 drag events
-- `justDone` state triggers landing animation on newly moved tasks
+- Drag-and-drop using dnd-kit; a dropped card slides into its new slot
 
 ### Blind Box System
 

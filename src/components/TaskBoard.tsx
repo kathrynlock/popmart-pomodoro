@@ -172,8 +172,6 @@ export function TaskBoard() {
             draggedTaskId={draggedTaskId}
             hoveredColumn={hoveredColumn}
             landing={landing}
-            onDragStart={(id) => setDraggedTaskId(id)}
-            onDragEnd={() => setDraggedTaskId(null)}
           />
         ))}
       </main>
@@ -183,8 +181,6 @@ export function TaskBoard() {
             <TaskCard
               task={draggedTaskData}
               columnIndex={statuses.indexOf(draggedTaskData.status)}
-              onDragStart={() => {}}
-              onDragEnd={() => {}}
             />
           </div>
         ) : null}
