@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const card = (page, title) => page.getByRole('button', { name: new RegExp(title) }).first();
@@ -78,6 +79,45 @@ test('finishing a focus session earns one box and opening it saves one figure', 
   await page.getByRole('button', { name: /view my collection/ }).click();
   await expect(page.getByText('my collection', { exact: true })).toBeVisible();
   expect((await readSave(page)).collection).toEqual(revealed.collection);
+});
+
+test('a blind box loads its figure while it shakes and shows it only at the reveal', async ({
+  page,
+}) => {
+  const before = await readSave(page);
+  const requested = [];
+  const standIn = fileURLToPath(new URL('../public/boxes/nyota-seasons.png', import.meta.url));
+  await page.route(/\/figures\/|^https:\/\/global-static\.popmart\.com\//, (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ path: standIn });
+  });
+  // Stop the page's clock so the shake lasts until the test moves it on.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  // Picks the secret, which the box preview never shows.
+  await page.evaluate(() => {
+    Math.random = () => 0.9999;
+  });
+  await page.getByTitle('open your blind boxes').click();
+  // A click without hovering, so the preview loads nothing.
+  await page.getByTitle('open a Nyota — I Am the Seasons box').dispatchEvent('click');
+
+  await expect(page.getByText('hold tight…')).toBeVisible();
+  await expect.poll(() => requested.length).toBe(1);
+  const name = 'Walking Into Spring';
+  expect(await page.locator('body').ariaSnapshot()).not.toContain(name);
+  await expect(page.locator(`img[alt="${name}"]`)).toHaveCount(0);
+  await expect(page.getByText(name)).toHaveCount(0);
+  expect(await readSave(page)).toEqual(before);
+
+  await page.clock.runFor(2_000);
+  const figure = page.getByRole('img', { name });
+  await expect(figure).toBeVisible();
+  expect(await figure.evaluate((img) => img.currentSrc)).toBe(requested[0]);
+  await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
+  const revealed = await readSave(page);
+  expect(revealed.pending).toHaveLength(before.pending.length - 1);
+  expect(revealed.collection['ny-secret'] ?? 0).toBe((before.collection['ny-secret'] ?? 0) + 1);
 });
 
 test('opens an existing saved board in order and keeps new edits', async ({ page }) => {
