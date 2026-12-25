@@ -1380,12 +1380,16 @@ test('the account window stays open while the board loads behind it', async ({ b
     await route.continue();
   });
   await page.reload();
-  await page.getByRole('button', { name: 'your account' }).click();
+  const accountButton = page.getByRole('button', { name: 'your account' });
+  await accountButton.click();
   const signOutButton = page.getByRole('button', { name: 'sign out' });
   await expect(signOutButton).toBeDisabled();
   release();
   await expect(signOutButton).toBeEnabled();
   await expect(page.getByText('☁ synced')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(accountButton).toBeFocused();
+  await accountButton.click();
   await signOutButton.click();
   await expect(googleButton(page)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
