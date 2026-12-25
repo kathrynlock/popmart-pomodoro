@@ -11,6 +11,7 @@ interface TaskCardProps {
   task: Task;
   columnIndex: number;
   landFrom?: ClientRect | null;
+  onMove: (id: number, status: TaskStatus) => void;
 }
 
 const TASK_ORDER: TaskStatus[] = ['backlog', 'progress', 'done'];
@@ -20,8 +21,8 @@ export interface Landing {
   from: ClientRect;
 }
 
-export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
-  const { deleteTask, moveTask } = useTaskActions();
+export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps) {
+  const { deleteTask } = useTaskActions();
   const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);
   const canBack = columnIndex > 0;
@@ -52,17 +53,17 @@ export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
   }, [landFrom]);
 
   const handleMoveToNext = () => {
-    const ns = TASK_ORDER[columnIndex + 1];
-    if (ns === 'done' && particles) {
+    if (nextStatus === 'done' && particles) {
       const cx = window.innerWidth / 2;
       const cy = window.innerHeight * 0.5;
       particles.confetti(cx, cy, { count: 60, power: 8 });
     }
-    moveTask(task.id, ns);
+    onMove(task.id, nextStatus);
   };
 
   return (
     <div
+      data-task-id={task.id}
       ref={(node) => {
         cardRef.current = node;
         setNodeRef(node);
@@ -88,7 +89,7 @@ export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              moveTask(task.id, prevStatus);
+              onMove(task.id, prevStatus);
             }}
             {...stylex.props(styles.move, styles.back)}
           >

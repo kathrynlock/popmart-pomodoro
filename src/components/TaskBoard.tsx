@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/core';
 import type { TaskStatus } from '../types';
 import { useTasks, useTaskActions } from '../services/tasks';
+import { useTaskMove } from '../hooks/useTaskMove';
 import { ParticleContext } from '../context/ParticleContext';
 import { TaskColumn } from './TaskColumn';
 import { TaskCard, type Landing } from './TaskCard';
@@ -28,6 +29,7 @@ export function TaskBoard() {
   } | null>(null);
   const tasks = useTasks();
   const { moveTask, reorderTasks } = useTaskActions();
+  const { boardRef, moveByButton } = useTaskMove(tasks, moveTask);
   const particles = useContext(ParticleContext);
   const statuses: TaskStatus[] = ['backlog', 'progress', 'done'];
 
@@ -163,7 +165,7 @@ export function TaskBoard() {
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
     >
-      <main {...stylex.props(styles.board)}>
+      <main ref={boardRef} {...stylex.props(styles.board)}>
         {statuses.map((status, idx) => (
           <TaskColumn
             key={status}
@@ -172,6 +174,7 @@ export function TaskBoard() {
             draggedTaskId={draggedTaskId}
             hoveredColumn={hoveredColumn}
             landing={landing}
+            onMove={moveByButton}
           />
         ))}
       </main>
@@ -180,6 +183,7 @@ export function TaskBoard() {
           <div {...stylex.props(styles.overlay)}>
             <TaskCard
               task={draggedTaskData}
+              onMove={moveByButton}
               columnIndex={statuses.indexOf(draggedTaskData.status)}
             />
           </div>
