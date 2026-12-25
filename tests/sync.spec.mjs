@@ -398,6 +398,13 @@ test('a first visit says what the app is and links its policies', async ({ page 
   );
 });
 
+test('a shared link has a preview image', async ({ page, request }) => {
+  await page.goto('/');
+  const url = await page.locator('meta[property="og:image"]').getAttribute('content');
+  const image = await request.get(new URL(url).pathname);
+  expect(image.headers()['content-type']).toBe('image/png');
+});
+
 test('the privacy policy and terms are linked from the app', async ({ browser }) => {
   const page = await openDevice(browser);
   for (const [link, title] of [
