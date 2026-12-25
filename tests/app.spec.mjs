@@ -97,45 +97,6 @@ test('finishing a focus session earns one box and opening it saves one figure', 
   expect((await readSave(page)).collection).toEqual(revealed.collection);
 });
 
-test('a blind box loads its figure while it shakes and shows it only at the reveal', async ({
-  page,
-}) => {
-  const before = await readSave(page);
-  const requested = [];
-  const standIn = fileURLToPath(new URL('../public/boxes/nyota-seasons.png', import.meta.url));
-  await page.route(/\/figures\/|^https:\/\/global-static\.popmart\.com\//, (route) => {
-    requested.push(route.request().url());
-    return route.fulfill({ path: standIn });
-  });
-  // Stop the page's clock so the shake lasts until the test moves it on.
-  await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 60_000);
-  // Picks the secret, which the box preview never shows.
-  await page.evaluate(() => {
-    Math.random = () => 0.9999;
-  });
-  await page.getByTitle('open your blind boxes').click();
-  // A click without hovering, so the preview loads nothing.
-  await page.getByTitle('open a Nyota — I Am the Seasons box').dispatchEvent('click');
-
-  await expect(page.getByText('hold tight…')).toBeVisible();
-  await expect.poll(() => requested.length).toBe(1);
-  const name = 'Walking Into Spring';
-  expect(await page.locator('body').ariaSnapshot()).not.toContain(name);
-  await expect(page.locator(`img[alt="${name}"]`)).toHaveCount(0);
-  await expect(page.getByText(name)).toHaveCount(0);
-  expect(await readSave(page)).toEqual(before);
-
-  await page.clock.runFor(2_000);
-  const figure = page.getByRole('img', { name });
-  await expect(figure).toBeVisible();
-  expect(await figure.evaluate((img) => img.currentSrc)).toBe(requested[0]);
-  await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
-  const revealed = await readSave(page);
-  expect(revealed.pending).toHaveLength(before.pending.length - 1);
-  expect(revealed.collection['ny-secret'] ?? 0).toBe((before.collection['ny-secret'] ?? 0) + 1);
-});
-
 test('the session clock shows the time that passed, even when timer callbacks are held back', async ({
   page,
 }) => {
@@ -190,6 +151,45 @@ test('a pomodoro block that ends in a hidden tab completes once, at its own end 
   await page.clock.runFor(3_000);
   await expect(page.locator('header')).toContainText('0:03 / 25:00');
   expect((await readSave(page)).pending).toHaveLength(before.pending.length + 1);
+});
+
+test('a blind box loads its figure while it shakes and shows it only at the reveal', async ({
+  page,
+}) => {
+  const before = await readSave(page);
+  const requested = [];
+  const standIn = fileURLToPath(new URL('../public/boxes/nyota-seasons.png', import.meta.url));
+  await page.route(/\/figures\/|^https:\/\/global-static\.popmart\.com\//, (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ path: standIn });
+  });
+  // Stop the page's clock so the shake lasts until the test moves it on.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  // Picks the secret, which the box preview never shows.
+  await page.evaluate(() => {
+    Math.random = () => 0.9999;
+  });
+  await page.getByTitle('open your blind boxes').click();
+  // A click without hovering, so the preview loads nothing.
+  await page.getByTitle('open a Nyota — I Am the Seasons box').dispatchEvent('click');
+
+  await expect(page.getByText('hold tight…')).toBeVisible();
+  await expect.poll(() => requested.length).toBe(1);
+  const name = 'Walking Into Spring';
+  expect(await page.locator('body').ariaSnapshot()).not.toContain(name);
+  await expect(page.locator(`img[alt="${name}"]`)).toHaveCount(0);
+  await expect(page.getByText(name)).toHaveCount(0);
+  expect(await readSave(page)).toEqual(before);
+
+  await page.clock.runFor(2_000);
+  const figure = page.getByRole('img', { name });
+  await expect(figure).toBeVisible();
+  expect(await figure.evaluate((img) => img.currentSrc)).toBe(requested[0]);
+  await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
+  const revealed = await readSave(page);
+  expect(revealed.pending).toHaveLength(before.pending.length - 1);
+  expect(revealed.collection['ny-secret'] ?? 0).toBe((before.collection['ny-secret'] ?? 0) + 1);
 });
 
 test('opens an existing saved board in order and keeps new edits', async ({ page }) => {
@@ -406,4 +406,20 @@ test.describe('with motion', () => {
     await page.getByRole('button', { name: 'skip', exact: true }).click();
     await expect.poll(() => states(page)).toEqual(['running']);
   });
+});
+
+test('shows the board and its fonts when Google Fonts never answers', async ({ page }) => {
+  // A network that blocks Google holds these requests open. The app must not wait for them.
+  const fontHostRequests = [];
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    fontHostRequests.push(route.request().url()),
+  );
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+  const loaded = await page.evaluate(async () => [
+    (await document.fonts.load('900 16px Nunito')).length,
+    (await document.fonts.load('600 16px Fredoka')).length,
+  ]);
+  expect(loaded).toEqual([1, 1]);
+  expect(fontHostRequests).toEqual([]);
 });
