@@ -80,6 +80,11 @@ function readCollection(key?: string): Collection | null {
   };
 }
 
+function readTasks(key?: string): Task[] | undefined {
+  const tasks = readSave(key)?.tasks;
+  return Array.isArray(tasks) ? tasks.filter(isTask) : undefined;
+}
+
 // A signed-in person's collection is kept apart from the browser's own, so signing out or
 // switching accounts never mixes them.
 const accountKey = (account: string) => `focus-friends-account:${account}`;
@@ -135,6 +140,21 @@ export const storage = {
     }
   },
 
+  // A copy of the signed-in board, shown on the next visit until the account answers.
+  getAccountBoard(): { account: string; tasks: Task[] } | null {
+    const { account } = readSave() ?? {};
+    const tasks = typeof account === 'string' ? readTasks(accountKey(account)) : undefined;
+    return account && tasks ? { account, tasks } : null;
+  },
+
+  setAccountTasks(account: string, tasks: Task[]): void {
+    writeSave({ tasks }, accountKey(account));
+  },
+
+  removeAccountTasks(account: string): void {
+    if (readTasks(accountKey(account))) writeSave({ tasks: undefined }, accountKey(account));
+  },
+
   // The browser's own boxes go to the first account that signs in here, and to no other.
   claimGuestCollection(account: string): Collection | null {
     try {
@@ -156,10 +176,7 @@ export const storage = {
     }
   },
 
-  getTasks(): Task[] | undefined {
-    const tasks = readSave()?.tasks;
-    return Array.isArray(tasks) ? tasks.filter(isTask) : undefined;
-  },
+  getTasks: () => readTasks(),
 
   setTasks(tasks: Task[]): void {
     writeSave({ tasks });

@@ -5,8 +5,8 @@ import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
 import { VoidFateClient } from 'void-fate/react';
 import { storage } from '../../src/services/storage.ts';
-import { GuestBoard } from '../../src/services/GuestBoard.tsx';
-import { BoardWriter, type TaskChange } from '../../src/services/tasks.ts';
+import { GuestBoard, LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
+import { BoardWriter, createReadOnlyBoard, type TaskChange } from '../../src/services/tasks.ts';
 import type { TaskBoard } from '../fate/server.ts';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
@@ -67,11 +67,25 @@ function createBoardConnection(attempt: number) {
   return { attempt, fetch: serialFetch, firstLive };
 }
 
+// Read before React renders, so the last synced tasks are in the first paint.
+const lastBoard = (() => {
+  const saved = storage.getAccountBoard();
+  return saved && { account: saved.account, ...createReadOnlyBoard(saved.tasks) };
+})();
+
 export function AccountBoard({ children }: { children: ReactNode }) {
   const session = auth.useSession();
   const user = session.data?.user;
 
-  if (session.isPending) return <BoardSpace />;
+  if (session.isPending) {
+    if (!lastBoard) return <BoardSpace />;
+    return (
+      <>
+        <AccountBar loading />
+        <LastBoard userId={lastBoard.account}>{children}</LastBoard>
+      </>
+    );
+  }
   if (!user) {
     return (
       <>
@@ -113,6 +127,7 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
   return (
     <BoardLoadBoundary
       email={email}
+      lastBoard={<LastBoard userId={userId}>{children}</LastBoard>}
       onRetry={() => setConnection((last) => createBoardConnection(last.attempt + 1))}
     >
       <VoidFateClient key={attempt} fetch={fetch} userId={userId}>
@@ -120,7 +135,7 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
           fallback={
             <>
               <AccountBar email={email} loading />
-              <BoardSpace />
+              <LastBoard userId={userId}>{children}</LastBoard>
             </>
           }
         >
@@ -153,6 +168,10 @@ function SyncedBoard({
   const [guestTasks] = useState(() => storage.getTasks());
   const [guestBoardId, setGuestBoardId] = useState(readGuestBoardId);
   const [importing, setImporting] = useState(false);
+
+  useEffect(() => storage.setAccountTasks(userId, board.tasks), [board.tasks, userId]);
+  // Signing out unmounts this board; closing the page doesn't.
+  useEffect(() => () => storage.removeAccountTasks(userId), [userId]);
 
   useEffect(() => {
     void firstLive.then(() => refreshBoard(client));
@@ -237,7 +256,7 @@ function SyncedBoard({
 // Keeps a failed board load inside the board area, so the timer and shelf stay on screen.
 // Retrying starts a fresh Fate client, since the old one keeps the failed request.
 class BoardLoadBoundary extends Component<
-  { children: ReactNode; email: string; onRetry: () => void },
+  { children: ReactNode; email: string; lastBoard: ReactNode; onRetry: () => void },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -261,7 +280,7 @@ class BoardLoadBoundary extends Component<
             try again
           </button>
         </AccountBar>
-        <BoardSpace />
+        {this.props.lastBoard}
       </>
     );
   }
@@ -275,7 +294,8 @@ function AccountBar({
   onDismiss,
 }: {
   children?: ReactNode;
-  email: string;
+  // Missing until the account is known.
+  email?: string;
   // The loaded board replaces this bar, which would drop a confirmation that was already open.
   loading?: boolean;
   notice?: string | null;
@@ -300,8 +320,14 @@ function AccountBar({
       ) : (
         <>
           {children}
-          <span {...stylex.props(styles.label)}>☁ synced as {email}</span>
-          <button onClick={() => void auth.signOut()} {...stylex.props(styles.pillButton)}>
+          <span {...stylex.props(styles.label, styles.account)}>
+            {email ? `☁ synced as ${email}` : '☁ syncing…'}
+          </span>
+          <button
+            disabled={!email}
+            onClick={() => void auth.signOut()}
+            {...stylex.props(styles.pillButton)}
+          >
             sign out
           </button>
           <button
@@ -439,6 +465,17 @@ function GoogleLogo() {
   );
 }
 
+// The tasks from the last visit, until the account's own arrive. They can't be changed yet, because
+// a change needs the account's current revision.
+function LastBoard({ children, userId }: { children: ReactNode; userId: string }) {
+  if (lastBoard?.account !== userId) return <BoardSpace />;
+  return (
+    <div inert {...stylex.props(styles.lastBoard)}>
+      <LocalBoardProvider board={lastBoard}>{children}</LocalBoardProvider>
+    </div>
+  );
+}
+
 function BoardSpace() {
   return <main {...stylex.props(styles.boardSpace)} />;
 }
@@ -465,6 +502,15 @@ const styles = stylex.create({
     color: '#B29BB8',
     fontSize: '13px',
     fontWeight: 800,
+  },
+  // On a phone the address gets a row of its own, so the board doesn't move when it appears.
+  account: {
+    order: { default: null, [breakpoints.mobile]: 1 },
+    flexBasis: { default: null, [breakpoints.mobile]: '100%' },
+    overflow: 'hidden',
+    textAlign: 'right',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
   pillButton: {
     border: 'none',
@@ -528,6 +574,9 @@ const styles = stylex.create({
     fontSize: '15px',
     fontWeight: 900,
     lineHeight: 1,
+  },
+  lastBoard: {
+    display: 'contents',
   },
   boardSpace: {
     flex: '1 1 auto',

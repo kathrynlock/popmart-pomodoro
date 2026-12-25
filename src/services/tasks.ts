@@ -15,17 +15,23 @@ import { isTask, storage } from './storage';
 type Board = { id: string; tasks: Task[] };
 const boardId = 'focus-friends';
 
-const schema = clientSchema({
-  roots: { board: { id: boardId, type: 'TaskBoard' } },
-  types: {
-    TaskBoard: {
-      defaults: (id) => ({ id, tasks: storage.getTasks() ?? defaultTasks }),
-      view: dataView<Board>('TaskBoard')({ id: true, tasks: true }),
-    },
-  },
-});
+type TaskSource = { load: () => Task[]; save: (tasks: Task[]) => void };
 
-function createTaskClient() {
+const browserTasks: TaskSource = {
+  load: () => storage.getTasks() ?? defaultTasks,
+  save: (tasks) => storage.setTasks(tasks),
+};
+
+function createTaskClient({ load, save }: TaskSource) {
+  const schema = clientSchema({
+    roots: { board: { id: boardId, type: 'TaskBoard' } },
+    types: {
+      TaskBoard: {
+        defaults: (id) => ({ id, tasks: load() }),
+        view: dataView<Board>('TaskBoard')({ id: true, tasks: true }),
+      },
+    },
+  });
   return createClient().registerClientSchema(schema, (builder) => ({
     'board.replaceTasks': builder.mutation('TaskBoard', {
       input: {
@@ -36,7 +42,7 @@ function createTaskClient() {
       },
       resolve({ input, store }) {
         const board = store.update('TaskBoard', boardId, { tasks: input });
-        storage.setTasks(input);
+        save(input);
         return board;
       },
     }),
@@ -59,12 +65,12 @@ const boardView = view<EntityOf<ReturnType<typeof createTaskClient>, 'TaskBoard'
   tasks: true,
 });
 
-function createGuestBoard() {
-  const client = createTaskClient();
+function createLocalBoard(source: TaskSource) {
+  const client = createTaskClient(source);
   const write = (change: TaskChange) => {
     const current = client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data;
     void client.mutations.board.replaceTasks({
-      input: change(current?.tasks ?? storage.getTasks() ?? defaultTasks),
+      input: change(current?.tasks ?? source.load()),
     });
   };
   // Loading before React renders keeps the first render from suspending. A suspended first render
@@ -73,7 +79,14 @@ function createGuestBoard() {
   return { client, write };
 }
 
-export const guestBoard = createGuestBoard();
+export type LocalBoard = ReturnType<typeof createLocalBoard>;
+
+export const guestBoard = createLocalBoard(browserTasks);
+
+export const createReadOnlyBoard = (tasks: Task[]): LocalBoard => ({
+  ...createLocalBoard({ load: () => tasks, save: () => {} }),
+  write: () => {},
+});
 
 export function useTasks() {
   const { board } = useRequest({ board: { view: boardView } });
