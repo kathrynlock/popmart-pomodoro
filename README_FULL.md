@@ -91,19 +91,19 @@ Keyframes live in `src/styles/globals.css` and are referenced by name from Style
 
 ```bash
 # Install dependencies
-npm install
+vp install
 
 # Start dev server
-npm run dev
+vp run dev
 
 # Format, lint, and type-aware checks
-npm run check
+vp run check
 
 # Build for production
-npm run build
+vp run build
 
 # Build and serve with the Cloudflare Workers runtime
-npm run preview
+vp run preview
 ```
 
 The app will be available at `http://localhost:5173` (or next available port). See `README.md` for the full command list.

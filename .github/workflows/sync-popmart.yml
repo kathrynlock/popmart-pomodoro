@@ -22,10 +22,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      # Installs Vite+ and Node, both at the versions in package.json.
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
         with:
-          node-version: 24.22.3
-          cache: npm
+          cache: true
+          run-install: false
 
       - name: Leave any pending catalog review intact
         id: review
@@ -45,8 +46,8 @@ jobs:
         env:
           CATALOG_PR_BODY: ${{ runner.temp }}/catalog.md
         run: |
-          npm ci
-          npm run sync:popmart
+          vp install --frozen-lockfile
+          vp run sync:popmart
           if ! git diff --quiet -- src/data/popmartSets.generated.json; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -54,10 +55,10 @@ jobs:
       - name: Check catalog and build both apps
         if: steps.import.outputs.changed == 'true'
         run: |
-          npm run test:catalog
-          npm run build:void-preview
-          npm run check
-          npm run build
+          vp run test:catalog
+          vp run build:void-preview
+          vp run check
+          vp run build
 
       - name: Open a catalog pull request
         if: steps.import.outputs.changed == 'true'

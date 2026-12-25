@@ -9,17 +9,17 @@
     "check": "vp check && knip",
     "lint": "vp lint",
     "knip": "knip",
-    "preview": "npm run build && vp preview",
+    "preview": "tsc -b && vp build && vp preview",
     "sync:popmart": "node scripts/sync-popmart.mjs",
     "images": "node scripts/make-image-variants.mjs",
     "test": "playwright test",
     "test:catalog": "node --test tests/catalog.test.mjs",
     "test:push": "node --test tests/push.test.mjs",
-    "dev:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp dev",
-    "build:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp build",
-    "deploy": "DEPLOY_TARGET=production npm run void:preview -- deploy --platform cloudflare",
-    "deploy:void-preview": "npm run void:preview -- deploy --platform cloudflare",
-    "void:preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/void"
+    "dev:void-preview": "cd server && vp dev",
+    "build:void-preview": "cd server && vp build",
+    "deploy": "cd server && DEPLOY_TARGET=production void deploy --platform cloudflare",
+    "deploy:void-preview": "cd server && void deploy --platform cloudflare",
+    "void:preview": "cd server && void"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -52,5 +52,12 @@
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.3",
+      "onFail": "warn"
+    }
   }
 }

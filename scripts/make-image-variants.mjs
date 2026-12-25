@@ -1,5 +1,5 @@
 // Writes the WebP copies the app draws next to each figure and box image in public/ (see
-// src/data/imageSrc.ts). sync-popmart.mjs calls writeVariants for new art, and `npm run images`
+// src/data/imageSrc.ts). sync-popmart.mjs calls writeVariants for new art, and `vp run images`
 // rewrites them all. sharp is pinned exactly in package.json, which fixes the libvips and libwebp
 // versions, so the same source always gives the same bytes.
 import { readdir } from 'node:fs/promises';

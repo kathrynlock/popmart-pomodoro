@@ -1,15 +1,20 @@
 # Working in this repo
 
-Browser tests are the expensive step here: a full `npm test` runs two dev servers and several
+Run everything through Vite+: `vp run <script>`, or `vp exec <tool>` for a tool on its own. It uses
+the Node version in `package.json`, which the server tools need. The Mac's own Node is older, so
+`npm run` and `npx` fail for those. Bare `vp check` and `vp test` skip the scripts: they leave out knip
+and run Vitest.
+
+Browser tests are the expensive step here: a full `vp run test` runs two dev servers and several
 Chromium processes. Use the smallest check that covers your change, then run the full suite once
 before you commit.
 
-- Change in `src/` only: `npx playwright test --project=static`. Add `-g "part of a test name"`
+- Change in `src/` only: `vp exec playwright test --project=static`. Add `-g "part of a test name"`
   while iterating.
 - Change in `server/`, or in the board code that `server/client` imports: add `--project=preview`.
-- `npm run lint` already reports type errors in `src/`. Don't also run `tsc -b` before each lint.
-  `npm run build` runs it.
-- Run `npm run check` before you commit. It also runs knip, which fails on unused files, exports and
+- `vp run lint` already reports type errors in `src/`. Don't also run `tsc -b` before each lint.
+  `vp run build` runs it.
+- Run `vp run check` before you commit. It also runs knip, which fails on unused files, exports and
   packages. Knip can't see unused app state, styles or images, so remove those by hand when you
   replace a feature.
 - Run one Playwright command at a time. Suites share ports 5197 and 5198, and one full run peaks

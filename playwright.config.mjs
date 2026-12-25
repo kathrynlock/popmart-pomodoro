@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test';
 
 const staticApp = 'http://127.0.0.1:5198';
 // The service worker only runs in a production build, so this project builds the app and serves it
-// the way Cloudflare does. It runs only when named: npx playwright test --project=offline
+// the way Cloudflare does. It runs only when named: vp exec playwright test --project=offline
 const offlineApp = 'http://127.0.0.1:5196';
 // PREVIEW_URL points the preview project at a running build instead of the dev server. That server
 // needs the same `env` as the one below.
@@ -42,12 +42,12 @@ export default defineConfig({
     : [
         {
           name: 'static',
-          command: 'npm run dev -- --host 127.0.0.1 --port 5198 --strictPort',
+          command: 'vp run dev --host 127.0.0.1 --port 5198 --strictPort',
           url: staticApp,
         },
         {
           name: 'preview',
-          command: 'npm run dev:void-preview -- --host 127.0.0.1 --port 5197 --strictPort',
+          command: 'vp run dev:void-preview --host 127.0.0.1 --port 5197 --strictPort',
           url: previewApp,
           timeout: 120_000,
           env: testAuth,
@@ -55,7 +55,7 @@ export default defineConfig({
         {
           name: 'offline',
           command:
-            'npm run build:void-preview && npm run void:preview -- db migrate && cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp preview --host 127.0.0.1 --port 5196 --strictPort',
+            'vp run build:void-preview && vp run void:preview db migrate && cd server && vp preview --host 127.0.0.1 --port 5196 --strictPort',
           url: offlineApp,
           timeout: 180_000,
           env: { ...testAuth, BETTER_AUTH_SECRET: 'a-secret-for-the-local-test-server-only' },
