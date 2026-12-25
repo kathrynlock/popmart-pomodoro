@@ -35,6 +35,13 @@ export interface BlindBox {
   name: string;
 }
 
+// A box someone earned. `figure` is the id of what was inside, or null until it's opened.
+export interface OwnedBox {
+  id: string;
+  color: number; // index into BLIND_BOXES
+  figure: string | null;
+}
+
 export interface Session {
   mode: SessionMode;
   phase: SessionPhase;
@@ -48,11 +55,13 @@ export interface Session {
 }
 
 export interface AppState {
+  account: string | null; // whose collection this is; null = this browser's own
+  boxes: OwnedBox[]; // `collection` and `pending` are worked out from these
   collection: Record<string, number>; // figureId -> count
   displayed: string[]; // figured ids on shelf
   selectedFigureId: string | null;
   draggingId: string | null;
-  pending: number[]; // blind box indices to open
+  pending: number[]; // colors of the boxes still to open
   timer: Session;
   sessionMode: SessionMode;
   timerMins: number;

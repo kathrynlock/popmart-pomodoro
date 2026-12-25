@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'void/schema-d1';
+import { integer, primaryKey, sqliteTable, text } from 'void/schema-d1';
 import type { Task } from '../../src/types/index.ts';
 
 // One ordered snapshot per account. `revision` guards every write; `guestImports` records
@@ -8,4 +8,21 @@ export const taskBoard = sqliteTable('task_board', {
   tasks: text('tasks', { mode: 'json' }).$type<Task[]>().notNull(),
   revision: integer('revision').notNull(),
   guestImports: text('guest_imports', { mode: 'json' }).$type<string[]>().notNull(),
+});
+
+// Every blind box an account has earned. `figure` stays null until the box is opened.
+export const ownedBox = sqliteTable(
+  'owned_box',
+  {
+    userId: text('user_id').notNull(),
+    id: text('id').notNull(),
+    color: integer('color').notNull(),
+    figure: text('figure'),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
+);
+
+export const shelf = sqliteTable('shelf', {
+  userId: text('user_id').primaryKey(),
+  displayed: text('displayed', { mode: 'json' }).$type<string[]>().notNull(),
 });

@@ -2,6 +2,13 @@ import { createContext, useReducer, type ReactNode } from 'react';
 import type { AppState, TaskStatus, Figure, SessionMode } from '../types';
 import React from 'react';
 import { storage } from '../services/storage';
+import {
+  type Collection,
+  countBoxes,
+  mergeBoxes,
+  openNextBox,
+  starterCollection,
+} from '../services/collection';
 
 type Action =
   | { type: 'SET_TIMER'; payload: Partial<AppState['timer']> }
@@ -21,10 +28,11 @@ type Action =
   | { type: 'TOGGLE_COLLECTION' }
   | { type: 'TOGGLE_BLINDBOX' }
   | { type: 'TOGGLE_FIGURE_DETAIL'; payload?: string }
-  | { type: 'COMPLETE_WORK_PHASE'; payload: { kind: 'timer-work' | 'pomo-work' } }
+  | { type: 'COMPLETE_WORK_PHASE'; payload: { kind: 'timer-work' | 'pomo-work'; boxId: string } }
   | { type: 'COMPLETE_BREAK_PHASE' }
   | { type: 'OPEN_BLINDBOX'; payload: number }
-  | { type: 'ADD_FIGURE_TO_COLLECTION'; payload: Figure }
+  | { type: 'USE_COLLECTION'; payload: Collection & { account: string | null } }
+  | { type: 'MERGE_COLLECTION'; payload: Partial<Collection> & Pick<Collection, 'boxes'> }
   | { type: 'TOGGLE_SHELF'; payload: string }
   | { type: 'REORDER_SHELF'; payload: string[] }
   | { type: 'MARK_JUST_DONE'; payload: number | null }
@@ -33,11 +41,11 @@ type Action =
   | { type: 'BLIND_BOX_NEXT' };
 
 const initialState: AppState = {
-  collection: { 'ny-genesis': 1, 'ny-wisteria': 1 },
-  displayed: ['ny-genesis', 'ny-wisteria'],
+  account: null,
+  ...countBoxes(starterCollection.boxes),
+  displayed: starterCollection.displayed,
   selectedFigureId: null,
   draggingId: null,
-  pending: [2],
   timer: {
     mode: 'timer',
     phase: 'work',
@@ -153,7 +161,10 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'COMPLETE_WORK_PHASE':
       return {
         ...state,
-        pending: [...state.pending, state.timer.box],
+        ...countBoxes([
+          ...state.boxes,
+          { id: action.payload.boxId, color: state.timer.box, figure: null },
+        ]),
         showSessionComplete: true,
         completeKind: action.payload.kind,
         timer: { ...state.timer, running: false, active: false },
@@ -176,13 +187,19 @@ function appReducer(state: AppState, action: Action): AppState {
         bbFigure: null,
       };
 
-    case 'ADD_FIGURE_TO_COLLECTION':
+    case 'USE_COLLECTION':
       return {
         ...state,
-        collection: {
-          ...state.collection,
-          [action.payload.id]: (state.collection[action.payload.id] || 0) + 1,
-        },
+        ...countBoxes(action.payload.boxes),
+        account: action.payload.account,
+        displayed: action.payload.displayed,
+      };
+
+    case 'MERGE_COLLECTION':
+      return {
+        ...state,
+        ...countBoxes(mergeBoxes(action.payload.boxes, state.boxes)),
+        displayed: action.payload.displayed ?? state.displayed,
       };
 
     case 'TOGGLE_SHELF':
@@ -205,18 +222,13 @@ function appReducer(state: AppState, action: Action): AppState {
         bbPhase: 'shake',
       };
 
-    case 'BLIND_BOX_REVEAL':
-      return {
-        ...state,
-        bbPhase: 'reveal',
-        bbFigure: action.payload,
-        // the box is used up as soon as it's opened
-        pending: state.pending.slice(1),
-        collection: {
-          ...state.collection,
-          [action.payload.id]: (state.collection[action.payload.id] || 0) + 1,
-        },
-      };
+    case 'BLIND_BOX_REVEAL': {
+      // the box is used up as soon as it's opened
+      const boxes = openNextBox(state.boxes, action.payload.id);
+      // Another device opened the last box during the shake.
+      if (!boxes) return { ...state, bbPhase: 'empty' };
+      return { ...state, ...countBoxes(boxes), bbPhase: 'reveal', bbFigure: action.payload };
+    }
 
     case 'BLIND_BOX_NEXT':
       if (state.pending.length > 0) {
@@ -297,11 +309,9 @@ export function useAppActions() {
     toggleBlindbox: () => dispatch({ type: 'TOGGLE_BLINDBOX' }),
     toggleFigureDetail: (id?: string) => dispatch({ type: 'TOGGLE_FIGURE_DETAIL', payload: id }),
     completeWorkPhase: (kind: 'timer-work' | 'pomo-work') =>
-      dispatch({ type: 'COMPLETE_WORK_PHASE', payload: { kind } }),
+      dispatch({ type: 'COMPLETE_WORK_PHASE', payload: { kind, boxId: crypto.randomUUID() } }),
     completeBreakPhase: () => dispatch({ type: 'COMPLETE_BREAK_PHASE' }),
     openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX', payload: 0 }),
-    addFigureToCollection: (figure: Figure) =>
-      dispatch({ type: 'ADD_FIGURE_TO_COLLECTION', payload: figure }),
     toggleShelf: (id: string) => dispatch({ type: 'TOGGLE_SHELF', payload: id }),
     reorderShelf: (ids: string[]) => dispatch({ type: 'REORDER_SHELF', payload: ids }),
     markJustDone: (id: number | null) => dispatch({ type: 'MARK_JUST_DONE', payload: id }),
