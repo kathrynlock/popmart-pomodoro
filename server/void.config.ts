@@ -37,6 +37,8 @@ export default defineConfig({
     // Void finds the live stream's Durable Object by scanning these folders for `void/live`.
     scanDirs: ['routes', 'fate'],
   },
+  // Keep each drawn shelf image, so sharing the same shelf again doesn't draw it again.
+  routing: { revalidate: { '/shelf-image/*': 2592000, '*': 0 } },
   worker: {
     compatibility_date: '2026-07-10',
     compatibility_flags: ['nodejs_compat'],
@@ -46,6 +48,9 @@ export default defineConfig({
     name,
     account_id: '6ed02e8b146c413d6fc0340c232e5489',
     d1_databases: [{ binding: 'DB', migrations_dir: './db/migrations', ...database }],
+    ratelimits: [
+      { name: 'SHELF_IMAGE_LIMITER', namespace_id: '2201', simple: { limit: 6, period: 60 } },
+    ],
     workers_dev: true,
     preview_urls: true,
     routes,

@@ -6,6 +6,6 @@ import { AccountBoard } from './AccountBoard.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App BoardProvider={AccountBoard} />
+    <App BoardProvider={AccountBoard} canShareShelf />
   </StrictMode>,
 );

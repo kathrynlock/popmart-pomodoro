@@ -11,10 +11,11 @@ import {
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useAppState, useAppActions } from '../context/AppContext';
 import { useFigures } from '../hooks/useFigures';
+import { ShareShelf } from './ShareShelf';
 import { ShelfItem } from './ShelfItem';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
-export function Shelf() {
+export function Shelf({ canShare }: { canShare: boolean }) {
   const { state } = useAppState();
   const { toggleCollection, reorderShelf } = useAppActions();
   const { findFigure } = useFigures();
@@ -92,9 +93,12 @@ export function Shelf() {
       <div {...stylex.props(styles.shelf)}>
         <div {...stylex.props(styles.top)}>
           <div {...stylex.props(styles.label)}>my shelf</div>
-          <button onClick={toggleCollection} {...stylex.props(styles.collectionLink)}>
-            view my collection <span>→</span>
-          </button>
+          <div {...stylex.props(styles.links)}>
+            {canShare && !isEmpty && <ShareShelf ids={shelfFigures.map((f) => f.id)} />}
+            <button onClick={toggleCollection} {...stylex.props(styles.collectionLink)}>
+              view my collection <span>→</span>
+            </button>
+          </div>
         </div>
 
         {isEmpty ? (
@@ -181,6 +185,13 @@ const styles = stylex.create({
     letterSpacing: '1.6px',
     textTransform: 'uppercase',
     color: '#CBA478',
+  },
+  links: {
+    display: 'flex',
+    gap: {
+      default: '20px',
+      [breakpoints.mobile]: '10px',
+    },
   },
   collectionLink: {
     cursor: 'pointer',

@@ -405,6 +405,43 @@ test('a shared link has a preview image', async ({ page, request }) => {
   expect(image.headers()['content-type']).toBe('image/png');
 });
 
+test('sharing a shelf copies a link that shows it to anyone', async ({ browser }) => {
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem('focus-friends-user-name', 'Private Name');
+    localStorage.setItem(
+      'focus-friends-state',
+      JSON.stringify({
+        collection: { 'ny-genesis': 1, 'ny-secret': 2 },
+        displayed: ['ny-secret', 'ny-genesis'],
+      }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'share my shelf' }).click();
+  await expect(page.getByRole('button', { name: 'link copied!' })).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(link);
+  await expect(visitor.getByRole('heading', { name: 'a shelf of 2 friends' })).toBeVisible();
+  await expect(visitor.getByRole('listitem')).toHaveText([/Walking Into Spring/, /Genesis/]);
+  expect(await visitor.content()).not.toContain('Private Name');
+
+  const imageUrl = await visitor.locator('meta[property="og:image"]').getAttribute('content');
+  const image = await visitor.request.get(imageUrl);
+  expect(image.headers()['content-type']).toBe('image/png');
+});
+
+test('a shelf link shows only figures the app knows', async ({ page }) => {
+  await page.goto('/shelf/ny-genesis_buy-my-stuff_ny-genesis');
+  await expect(page.getByRole('heading', { name: 'a shelf of 1 friend' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('buy');
+  await page.goto('/shelf/buy-my-stuff');
+  await expect(page).toHaveURL('/');
+});
+
 test('the privacy policy and terms are linked from the app', async ({ browser }) => {
   const page = await openDevice(browser);
   for (const [link, title] of [
