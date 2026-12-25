@@ -6,8 +6,8 @@ const STORAGE_KEY = 'focus-friends-state';
 const TIMER_KEY = 'focus-friends-timer';
 const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
 
-// Only these keys are persisted here. The running timer has its own key, and modal/UI state always
-// starts fresh.
+// Only these keys are persisted here. The timer has its own key, and modal/UI state always starts
+// fresh.
 const PERSISTED_KEYS = [
   'sessionMode',
   'timerMins',
@@ -76,7 +76,7 @@ function isBox(value: unknown): value is OwnedBox {
   );
 }
 
-function isRunningTimer(value: unknown): value is AppState['timer'] {
+function isTimer(value: unknown): value is AppState['timer'] {
   if (typeof value !== 'object' || value === null) return false;
   const timer = value as Partial<Record<keyof AppState['timer'], unknown>>;
   return (
@@ -88,7 +88,7 @@ function isRunningTimer(value: unknown): value is AppState['timer'] {
       Number.isFinite,
     ) &&
     typeof timer.running === 'boolean' &&
-    timer.active === true
+    typeof timer.active === 'boolean'
   );
 }
 
@@ -220,19 +220,16 @@ export const storage = {
 
   getTimer(): SavedTimer | null {
     const { timer, focusTask } = (readSave(TIMER_KEY) ?? {}) as Partial<SavedTimer>;
-    if (!isRunningTimer(timer)) return null;
+    if (!isTimer(timer)) return null;
     const picked = typeof focusTask?.id === 'number' && typeof focusTask.title === 'string';
-    return { timer, focusTask: picked ? focusTask : null };
+    return {
+      // Timers saved before they were shared have neither of these.
+      timer: { ...timer, account: timer.account ?? null, changedAt: timer.changedAt || 1 },
+      focusTask: picked ? focusTask : null,
+    };
   },
 
-  setTimer(saved: SavedTimer | null): void {
-    if (saved) return writeSave(saved, TIMER_KEY);
-    try {
-      localStorage.removeItem(TIMER_KEY);
-    } catch {
-      // Without storage there is nothing to remove.
-    }
-  },
+  setTimer: (saved: SavedTimer) => writeSave(saved, TIMER_KEY),
 
   getTasks: () => readTasks(),
 
@@ -240,3 +237,13 @@ export const storage = {
     writeSave({ tasks });
   },
 };
+
+// Calls back when another tab of this browser saves. A tab never hears its own saves.
+export function onSaveInOtherTab(on: { timer: () => void; collection: () => void }): () => void {
+  const listen = ({ key }: StorageEvent) => {
+    if (key === TIMER_KEY) on.timer();
+    if (key === STORAGE_KEY) on.collection();
+  };
+  window.addEventListener('storage', listen);
+  return () => window.removeEventListener('storage', listen);
+}

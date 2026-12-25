@@ -16,8 +16,9 @@ type Action =
   | { type: 'TICK_TIMER'; now: number }
   | { type: 'PAUSE_TIMER'; now: number }
   | { type: 'RESUME_TIMER'; now: number }
-  | { type: 'RESTORE_TIMER'; payload: SavedTimer; now: number }
-  | { type: 'RESET_TIMER' }
+  | { type: 'ADOPT_TIMER'; payload: SavedTimer; now: number }
+  | { type: 'CLAIM_TIMER'; payload: { account: string; after: number } }
+  | { type: 'RESET_TIMER'; now: number }
   | { type: 'SET_SESSION_MODE'; payload: SessionMode }
   | { type: 'SET_TIMER_MINS'; payload: number }
   | { type: 'SET_POMO_WORK'; payload: number }
@@ -68,6 +69,8 @@ const initialState: AppState = {
     running: false,
     active: false,
     box: 0,
+    changedAt: 0,
+    account: null,
   },
   sessions: [],
   focusTask: null,
@@ -101,6 +104,21 @@ function secondsLeft(timer: AppState['timer'], now: number): number {
   return Math.min(timer.left, Math.max(0, (timer.endsAt - now) / 1000));
 }
 
+// Later than the change it follows, even if this device's clock is behind the one that made it.
+const stamp = (timer: AppState['timer'], now: number) => Math.max(now, timer.changedAt + 1);
+
+// Every device works out the same stamp for the same ending. Anything done since is newer.
+const finish = (timer: AppState['timer']) => ({
+  ...timer,
+  running: false,
+  active: false,
+  changedAt: timer.changedAt + 1,
+});
+
+function restoreTimer({ timer, focusTask }: SavedTimer, now: number): SavedTimer {
+  return { focusTask, timer: { ...timer, left: secondsLeft(timer, now) } };
+}
+
 function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'SET_TIMER': {
@@ -108,7 +126,11 @@ function appReducer(state: AppState, action: Action): AppState {
       return {
         ...state,
         showSessionComplete: false,
-        timer: { ...timer, endsAt: action.now + timer.left * 1000 },
+        timer: {
+          ...timer,
+          endsAt: action.now + timer.left * 1000,
+          changedAt: stamp(state.timer, action.now),
+        },
       };
     }
 
@@ -122,21 +144,51 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'PAUSE_TIMER':
       return {
         ...state,
-        timer: { ...state.timer, running: false, left: secondsLeft(state.timer, action.now) },
+        timer: {
+          ...state.timer,
+          running: false,
+          left: secondsLeft(state.timer, action.now),
+          changedAt: stamp(state.timer, action.now),
+        },
       };
 
     case 'RESUME_TIMER':
       return {
         ...state,
-        timer: { ...state.timer, running: true, endsAt: action.now + state.timer.left * 1000 },
+        timer: {
+          ...state.timer,
+          running: true,
+          endsAt: action.now + state.timer.left * 1000,
+          changedAt: stamp(state.timer, action.now),
+        },
       };
 
-    case 'RESTORE_TIMER': {
-      const { timer, focusTask } = action.payload;
+    case 'ADOPT_TIMER': {
+      const { timer } = action.payload;
+      const mine = state.timer;
+      const finished = !timer.active && timer.left === 0;
+      if (finished && mine.active && mine.id === timer.id && mine.phase === timer.phase) {
+        // It ended there a moment before it did here, so end it here too.
+        const endsAt = Math.min(action.now, mine.running ? mine.endsAt : action.now);
+        return { ...state, timer: { ...mine, running: true, left: 0, endsAt } };
+      }
       return {
         ...state,
-        focusTask,
-        timer: { ...timer, left: secondsLeft(timer, action.now) },
+        ...restoreTimer(action.payload, action.now),
+        ...(timer.active && { showSessionPopup: false, showSessionComplete: false }),
+      };
+    }
+
+    case 'CLAIM_TIMER': {
+      const { account, after } = action.payload;
+      const { active, changedAt } = state.timer;
+      return {
+        ...state,
+        timer: {
+          ...state.timer,
+          account,
+          changedAt: active ? Math.max(changedAt, after + 1) : changedAt,
+        },
       };
     }
 
@@ -149,6 +201,7 @@ function appReducer(state: AppState, action: Action): AppState {
           active: false,
           phase: 'work',
           left: state.timer.work,
+          changedAt: stamp(state.timer, action.now),
         },
       };
 
@@ -214,7 +267,8 @@ function appReducer(state: AppState, action: Action): AppState {
 
     case 'COMPLETE_WORK_PHASE': {
       const { id } = state.timer;
-      // Already earned: the page closed after saving the box but before forgetting the timer.
+      if (!state.timer.active) return state;
+      // Already earned: another tab or device finished it too.
       const earned = state.boxes.some((box) => box.id === id);
       return {
         ...state,
@@ -236,16 +290,17 @@ function appReducer(state: AppState, action: Action): AppState {
               ],
         showSessionComplete: true,
         completeKind: action.payload.kind,
-        timer: { ...state.timer, running: false, active: false },
+        timer: finish(state.timer),
       };
     }
 
     case 'COMPLETE_BREAK_PHASE':
+      if (!state.timer.active) return state;
       return {
         ...state,
         showSessionComplete: true,
         completeKind: 'pomo-break',
-        timer: { ...state.timer, running: false, active: false },
+        timer: finish(state.timer),
       };
 
     case 'OPEN_BLINDBOX':
@@ -262,9 +317,13 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         ...countBoxes(action.payload.boxes),
         account: action.payload.account,
-        // Its task was on the board of the account that just signed out.
-        focusTask:
-          state.account && state.account !== action.payload.account ? null : state.focusTask,
+        // The account that just signed out keeps its timer. This browser goes on with a copy, without
+        // the task from that account's board.
+        ...(state.account &&
+          state.account !== action.payload.account && {
+            focusTask: null,
+            timer: { ...state.timer, account: null },
+          }),
         displayed: action.payload.displayed,
         sessions: action.payload.sessions,
       };
@@ -330,15 +389,36 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const AppDispatchContext = createContext<React.Dispatch<Action> | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(appReducer, initialState, (defaults) => ({
-    ...defaults,
-    ...storage.getState(),
-  }));
+  const [state, dispatch] = useReducer(appReducer, initialState, (defaults) => {
+    const saved = storage.getTimer();
+    return {
+      ...defaults,
+      ...storage.getState(),
+      ...(saved && restoreTimer(saved, Date.now())),
+    };
+  });
 
-  // Persist state changes
-  React.useEffect(() => {
-    storage.setState(state);
-  }, [state]);
+  // Saves only when something saved here changes. Doing it on each tick would let an idle tab write
+  // over what another tab just saved.
+  const { account, boxes, displayed, sessions } = state;
+  const { sessionMode, timerMins, pomoWork, pomoBreak, sessionBox, sound, notify } = state;
+  const save = React.useEffectEvent(() => storage.setState(state));
+  React.useEffect(
+    () => save(),
+    [
+      account,
+      boxes,
+      displayed,
+      sessions,
+      sessionMode,
+      timerMins,
+      pomoWork,
+      pomoBreak,
+      sessionBox,
+      sound,
+      notify,
+    ],
+  );
 
   return (
     <AppDispatchContext.Provider value={dispatch}>
@@ -381,7 +461,7 @@ export function useAppActions() {
         dispatch({ type: 'TOGGLE_SESSION_POPUP' });
       }
     },
-    resetTimer: () => dispatch({ type: 'RESET_TIMER' }),
+    resetTimer: () => dispatch({ type: 'RESET_TIMER', now: Date.now() }),
     setSessionMode: (mode: SessionMode) => dispatch({ type: 'SET_SESSION_MODE', payload: mode }),
     setTimerMins: (mins: number) => dispatch({ type: 'SET_TIMER_MINS', payload: mins }),
     setPomoWork: (mins: number) => dispatch({ type: 'SET_POMO_WORK', payload: mins }),
@@ -438,6 +518,8 @@ export function useAppActions() {
         },
       }),
     startSession: () => {
+      // One came in from another device while this window was open.
+      if (state.timer.active) return dispatch({ type: 'TOGGLE_SESSION_POPUP' });
       if (state.sessionMode === 'timer') {
         const secs = state.timerMins * 60;
         dispatch({
@@ -478,6 +560,7 @@ export function useAppActions() {
       dispatch({ type: 'TOGGLE_SESSION_POPUP' });
     },
     peekSession: () => {
+      if (state.timer.active) return dispatch({ type: 'TOGGLE_SESSION_POPUP' });
       const workSecs = 10;
       const breakSecs = state.sessionMode === 'pomodoro' ? state.pomoBreak * 60 : 0;
       dispatch({

@@ -48,6 +48,8 @@ interface Session {
   running: boolean;
   active: boolean;
   box: number; // index into BOX array
+  changedAt: number; // orders changes from different tabs and devices: the newest wins
+  account: string | null; // the account it's synced with; null = only this browser
 }
 
 // A finished focus session. It has the id of the box it earned.
@@ -59,6 +61,9 @@ export interface FocusSession {
 }
 
 export type SavedTimer = Pick<AppState, 'timer' | 'focusTask'>;
+
+// What an account's devices share.
+export type SyncedTimer = Omit<SavedTimer, 'timer'> & { timer: Omit<Session, 'account'> };
 
 export interface AppState {
   account: string | null; // whose collection this is; null = this browser's own

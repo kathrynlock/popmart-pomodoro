@@ -64,9 +64,8 @@ export const notifyBlocked = () => canNotify && Notification.permission === 'den
 
 export const notifyAllowed = () => canNotify && Notification.permission === 'granted';
 
-// Only when the app isn't the window in use, where the page itself already says so.
-export function notify(title: string, body: string, silent: boolean): void {
-  if (!notifyAllowed() || document.hasFocus()) return;
+function notify(title: string, body: string, silent: boolean): void {
+  if (!notifyAllowed()) return;
   const notification = new Notification(title, {
     body,
     icon: '/icon-192.png',
@@ -76,5 +75,24 @@ export function notify(title: string, body: string, silent: boolean): void {
   notification.addEventListener('click', () => {
     window.focus();
     notification.close();
+  });
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Every open tab reaches the end of the timer, so they agree on one to say so: the window in use, then
+// a tab that may play sound. The window in use needs no notification.
+export async function alertOnce(
+  key: string,
+  alert: { title: string; body: string; sound: boolean; notify: boolean },
+): Promise<void> {
+  const inUse = document.hasFocus();
+  const canPlay = navigator.userActivation?.hasBeenActive ?? true;
+  if (!inUse) await wait(canPlay ? 300 : 1_500);
+  await navigator.locks.request(`focus-friends-${key}`, { ifAvailable: true }, async (lock) => {
+    if (!lock) return;
+    if (alert.sound && canPlay) void playChime();
+    if (alert.notify && !inUse) notify(alert.title, alert.body, alert.sound);
+    await wait(5_000);
   });
 }

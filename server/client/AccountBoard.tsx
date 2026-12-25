@@ -12,13 +12,18 @@ import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
 import { sessionCheckFailed } from './sessionCheck.ts';
+import { TimerSync } from './TimerSync.tsx';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 type MutationResponse = Promise<{ error?: Error }>;
 
 const boardRequest = {
-  board: { view: view<TaskBoard>()({ guestImports: true, revision: true, tasks: true }) },
+  board: {
+    view: view<TaskBoard>()({ guestImports: true, revision: true, tasks: true, timer: true }),
+  },
 };
+
+const timerView = view<TaskBoard>()({ timer: true });
 
 const GUEST_BOARD_KEY = 'focus-friends-guest-board';
 
@@ -264,6 +269,13 @@ function SyncedBoard({
           </button>
         )}
       </AccountBar>
+      <TimerSync
+        saved={board.timer}
+        send={(timer) =>
+          client.mutations.board.setTimer({ input: { id: userId, timer }, view: timerView })
+        }
+        userId={userId}
+      />
       <BoardWriter value={write}>{children}</BoardWriter>
     </>
   );
