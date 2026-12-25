@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import { chromium, expect, test } from '@playwright/test';
 
-// The service worker (public/sw.js) against a production build: npx playwright test --project=offline
+// The service worker (public/sw.js) against a production build: vp exec playwright test --project=offline
 // Playwright's routes see the worker's own requests, so they stand in for a slow network or a deploy.
 
 const password = 'synthetic-password-123';
@@ -36,7 +36,7 @@ test.beforeEach(async ({ baseURL }) => {
     (response) => response.ok,
     () => false,
   );
-  test.skip(!up, 'Needs a production build: npx playwright test --project=offline');
+  test.skip(!up, 'Needs a production build: vp exec playwright test --project=offline');
 });
 
 const devices = [];

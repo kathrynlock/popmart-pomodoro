@@ -161,7 +161,7 @@ await test('the bundled catalog uses unique, shareable figure IDs and real local
   }
 });
 
-// `npm run images` makes these, and a catalog sync makes them for new art.
+// `vp run images` makes these, and a catalog sync makes them for new art.
 await test('every figure and box image is hosted here, with its WebP copies at the drawn size', async () => {
   for (const img of FIGURE_SETS.flatMap((set) => [set.box, ...set.figures.map((f) => f.img)])) {
     assert.match(img, /^\//);
