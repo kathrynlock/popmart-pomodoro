@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useFigures } from '../../hooks/useFigures';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
@@ -17,6 +17,10 @@ export function BlindBoxModal() {
   const [shakeFigure, setShakeFigure] = useState<Figure | null>(null);
   const hoveredSet = activeSets.find((set) => set.id === hoveredSetId);
   const { confetti, sparkles } = useParticleEffects();
+  // Each step replaces the button that led to it. Moving the focus here keeps the keyboard's place,
+  // and has screen readers read the new step out.
+  const landing = useRef<HTMLHeadingElement & HTMLButtonElement>(null);
+  useEffect(() => landing.current?.focus(), [state.showBlindbox, state.bbPhase]);
   const reduceMotionRef =
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -108,7 +112,9 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'ready' && (
           <div>
-            <h1 {...stylex.props(styles.readyTitle)}>your blind box is here!</h1>
+            <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.readyTitle)}>
+              your blind box is here!
+            </h1>
             <div {...stylex.props(styles.readySubtitle)}>pick a box to open</div>
 
             <div {...stylex.props(styles.sets)}>
@@ -182,7 +188,9 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'shake' && (
           <div {...stylex.props(styles.shakePhase)}>
-            <h1 {...stylex.props(styles.shakeTitle)}>ooh… what could it be?</h1>
+            <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.shakeTitle)}>
+              ooh… what could it be?
+            </h1>
             <div {...stylex.props(styles.shakeStage)}>
               <div {...stylex.props(styles.shakeGlow)} />
               <div {...stylex.props(styles.shakeBox, boxColor)}>
@@ -209,15 +217,19 @@ export function BlindBoxModal() {
               </div>
             </div>
 
-            <h1 {...stylex.props(styles.revealName)}>{fig.name}</h1>
+            <h1 id="found-figure" {...stylex.props(styles.revealName)}>
+              {fig.name}
+            </h1>
 
             {fig.rarity !== 'common' && (
-              <div {...stylex.props(styles.rarity, rarityChips[fig.rarity])}>
+              <div id="found-rarity" {...stylex.props(styles.rarity, rarityChips[fig.rarity])}>
                 {rarityText[fig.rarity]}
               </div>
             )}
 
-            <div {...stylex.props(styles.revealNote)}>{revealNotes[fig.rarity]}</div>
+            <div id="found-note" {...stylex.props(styles.revealNote)}>
+              {revealNotes[fig.rarity]}
+            </div>
 
             <div {...stylex.props(styles.revealActions)}>
               <button
@@ -227,6 +239,8 @@ export function BlindBoxModal() {
                 see my shelf
               </button>
               <button
+                ref={landing}
+                aria-describedby="found-figure found-rarity found-note"
                 onClick={() => {
                   if (pendingCount > 0) {
                     handleNextBox();
@@ -247,7 +261,9 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'empty' && (
           <div {...stylex.props(styles.emptyPhase)}>
-            <h1 {...stylex.props(styles.emptyTitle)}>no boxes yet!</h1>
+            <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.emptyTitle)}>
+              no boxes yet!
+            </h1>
             <div {...stylex.props(styles.emptyText)}>
               finish a focus session to earn a blind box.
               <br />
@@ -304,6 +320,7 @@ const styles = stylex.create({
     zIndex: 3,
   },
   readyTitle: {
+    outline: 'none',
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '28px',
@@ -442,6 +459,7 @@ const styles = stylex.create({
     padding: '30px 0 20px',
   },
   shakeTitle: {
+    outline: 'none',
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '26px',
@@ -631,6 +649,7 @@ const styles = stylex.create({
     padding: '26px 10px',
   },
   emptyTitle: {
+    outline: 'none',
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '24px',

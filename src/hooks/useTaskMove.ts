@@ -31,7 +31,8 @@ function flyCard(card: HTMLElement, from: DOMRect, to: DOMRect) {
     zIndex: 6,
   });
   document.body.append(copy);
-  card.style.visibility = 'hidden';
+  // Not `visibility`, which would take the keyboard focus away.
+  card.style.opacity = '0';
 
   const dx = from.left - to.left;
   const dy = from.top - to.top;
@@ -48,7 +49,7 @@ function flyCard(card: HTMLElement, from: DOMRect, to: DOMRect) {
   );
   const restore = () => {
     copy.remove();
-    card.style.visibility = '';
+    card.style.opacity = '';
   };
   flight.onfinish = restore;
   flight.oncancel = restore;
@@ -91,6 +92,8 @@ export function useTaskMove(
     const card = current.get(move.id);
     if (!card) return;
     card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // The button that was pressed went with the old card.
+    card.focus({ preventScroll: true });
     const from = move.before.get(move.id);
     if (!from) return;
 
