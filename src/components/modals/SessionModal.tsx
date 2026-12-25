@@ -3,6 +3,13 @@ import { useAppState, useAppActions } from '../../context/AppContext';
 import { BLIND_BOXES } from '../../data/figures';
 import { breakpoints } from '../../styles/breakpoints.stylex';
 import { useBoardLink } from '../../services/boardLink';
+import {
+  canNotify,
+  notifyAllowed,
+  notifyBlocked,
+  playChime,
+  prepareSound,
+} from '../../services/alerts';
 
 const TASK_GROUPS = [
   { label: 'in progress', status: 'progress' },
@@ -21,6 +28,7 @@ export function SessionModal() {
     startSession,
     peekSession,
     setFocusTask,
+    setAlerts,
   } = useAppActions();
   const board = useBoardLink();
 
@@ -37,7 +45,20 @@ export function SessionModal() {
   const start = (begin: () => void) => {
     if (!picked) setFocusTask(null);
     else if (picked.status === 'backlog') board?.moveTask(picked.id, 'progress');
+    if (state.sound) prepareSound();
     begin();
+  };
+
+  // Read on each render: people can change it in the browser's own settings.
+  const notifying = state.notify && notifyAllowed();
+  const toggleNotify = async () => {
+    if (!notifyAllowed()) await Notification.requestPermission();
+    setAlerts({ notify: !notifying });
+  };
+  const toggleSound = () => {
+    setAlerts({ sound: !state.sound });
+    // Turning it on plays it, so people know what to listen for.
+    if (!state.sound) void playChime();
   };
 
   const isTimerMode = state.sessionMode === 'timer';
@@ -187,6 +208,33 @@ export function SessionModal() {
             </select>
           </label>
         )}
+
+        <div {...stylex.props(styles.taskSection)}>
+          <div {...stylex.props(styles.sectionLabel)}>when time's up</div>
+          <div {...stylex.props(styles.presets, styles.alerts)}>
+            <button
+              onClick={toggleSound}
+              aria-pressed={state.sound}
+              {...stylex.props(styles.preset, state.sound && styles.presetSelected)}
+            >
+              {state.sound ? '🔔 sound on' : '🔕 sound off'}
+            </button>
+            {canNotify && (
+              <button
+                onClick={toggleNotify}
+                aria-pressed={notifying}
+                {...stylex.props(styles.preset, notifying && styles.presetSelected)}
+              >
+                {notifying ? '💬 notification on' : '💬 notification off'}
+              </button>
+            )}
+          </div>
+          {state.notify && notifyBlocked() && (
+            <div {...stylex.props(styles.rewardNote)}>
+              your browser is blocking notifications — you can allow them in its site settings
+            </div>
+          )}
+        </div>
 
         <div {...stylex.props(styles.reward)}>
           <div {...stylex.props(styles.sectionLabel)}>choose your reward box</div>
@@ -358,6 +406,9 @@ const styles = stylex.create({
     fontWeight: 900,
     fontSize: '13px',
     transition: 'all 0.14s ease',
+  },
+  alerts: {
+    marginTop: '8px',
   },
   presetSelected: {
     background: '#FFDDB8',
