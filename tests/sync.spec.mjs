@@ -388,6 +388,16 @@ test('deleting an account removes its board and keeps the guest board', async ({
   expect(await savedTitles(page)).toEqual([]);
 });
 
+test('a first visit says what the app is and links its policies', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'welcome to Focus Friends!' })).toBeVisible();
+  await expect(page.getByText("you don't need an account")).toBeVisible();
+  await expect(page.getByRole('link', { name: 'privacy policy' })).toHaveAttribute(
+    'href',
+    '/privacy',
+  );
+});
+
 test('the privacy policy and terms are linked from the app', async ({ browser }) => {
   const page = await openDevice(browser);
   for (const [link, title] of [
