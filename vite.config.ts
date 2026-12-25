@@ -33,5 +33,9 @@ export default defineConfig({
       },
     ],
   },
-  plugins: [stylex({ styleResolution: 'application-order' }), react(), cloudflare()],
+  plugins: [
+    stylex({ enableFontSizePxToRem: true, styleResolution: 'application-order' }),
+    react(),
+    cloudflare(),
+  ],
 });

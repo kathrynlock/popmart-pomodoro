@@ -771,6 +771,40 @@ test('text stands out from what is behind it', async ({ page }) => {
   await check(page.locator('header'));
 });
 
+test('text grows with the browser’s own text size, and nothing is cut off', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  const button = (name) => page.getByRole('button', { name });
+  const size = () =>
+    button('start session').evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  const before = await size();
+  await page.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%'));
+  });
+  await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+  await page.reload();
+
+  // The welcome is now taller than the screen, so it has to scroll from its top.
+  const dialog = page.getByRole('dialog');
+  await dialog.evaluate((element) => (element.scrollTop = 0));
+  await expect(dialog.getByRole('heading')).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole('link', { name: 'terms' }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole('link', { name: 'terms' })).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole('button', { name: 'skip' }).click();
+  expect(await size()).toBe(before * 2);
+
+  const name = page.locator('section').getByText('Genesis', { exact: true });
+  expect(await name.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(2);
+  await button('start session').click();
+  const number = await dialog.getByText('45:00').evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().right;
+  });
+  const more = dialog.getByRole('button', { name: '5 minutes more' });
+  expect(number).toBeLessThanOrEqual((await more.boundingBox()).x);
+  expect(await more.evaluate((element) => element.offsetWidth)).toBe(44);
+});
+
 const focusIn = (locator) =>
   locator.evaluate((element) => element.contains(document.activeElement));
 

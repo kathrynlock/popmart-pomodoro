@@ -15,7 +15,7 @@ export default defineConfig({
   optimizeDeps: { exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'] },
   plugins: [
     voidPlugin(),
-    stylex({ styleResolution: 'application-order' }),
+    stylex({ enableFontSizePxToRem: true, styleResolution: 'application-order' }),
     react(),
     fate({ module: './fate/server.ts', transport: 'void' }),
   ],
