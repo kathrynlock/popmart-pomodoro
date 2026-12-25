@@ -9,6 +9,9 @@ before you commit.
 - Change in `server/`, or in the board code that `server/client` imports: add `--project=preview`.
 - `npm run lint` already reports type errors in `src/`. Don't also run `tsc -b` before each lint.
   `npm run build` runs it.
+- Run `npm run check` before you commit. It also runs knip, which fails on unused files, exports and
+  packages. Knip can't see unused app state, styles or images, so remove those by hand when you
+  replace a feature.
 - Run one Playwright command at a time. Suites share ports 5197 and 5198, and one full run peaks
   near 2.4 GB of memory.
 - If the machine is short of memory, add `--workers=2`. The full suite then peaks near 1.7 GB and

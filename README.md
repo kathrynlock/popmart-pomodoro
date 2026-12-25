@@ -16,7 +16,7 @@ The toolchain is [Vite+](https://viteplus.dev). Lint and format settings live in
 ```bash
 npm install          # install dependencies
 npm run dev          # the app without sign-in (vp dev) at http://localhost:5173
-npm run check        # format, lint, and type-aware checks (vp check)
+npm run check        # format, lint, types (vp check) and unused code (knip); runs on every PR
 npm run lint         # lint only (vp lint)
 npm run dev:void-preview  # the full app with sign-in and sync, on the Void dev server (Node 24)
 npm test             # browser tests for the app without sign-in and the full app (install Chromium once with npx playwright install chromium)
@@ -26,6 +26,9 @@ npm run preview      # build, then serve it in the Cloudflare Workers runtime (v
 ```
 
 Run `npx vp fmt` to apply formatting.
+
+In a fresh clone, run `npm run build:void-preview` before `npm run check`. It generates the types
+that `server/` needs.
 
 ## Deploy
 

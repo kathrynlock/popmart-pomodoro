@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "server/client/main.tsx",
+    "server/auth.ts",
+    "server/env.ts",
+    "server/{routes,crons,fate}/**/*.ts",
+    "server/db/schema.ts",
+    "server/{vite,void}.config.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "server/**/*.{ts,tsx}", "tests/**/*.mjs"]
+}
