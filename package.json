@@ -10,7 +10,9 @@
     "lint": "vp lint",
     "knip": "knip",
     "preview": "npm run build && vp preview",
+    "sync:popmart": "node scripts/sync-popmart.mjs",
     "test": "playwright test",
+    "test:catalog": "node --test tests/catalog.test.mjs",
     "dev:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp dev",
     "build:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp build",
     "deploy": "DEPLOY_TARGET=production npm run void:preview -- deploy --platform cloudflare",
@@ -40,6 +42,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "cf": "^1.4.0",
     "knip": "^6.58.0",
+    "sharp": "0.35.5",
     "typescript": "~6.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
     "vite-plus": "1.12.0"

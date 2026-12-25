@@ -30,6 +30,25 @@ Run `npx vp fmt` to apply formatting.
 In a fresh clone, run `npm run build:void-preview` before `npm run check`. It generates the types
 that `server/` needs.
 
+## Latest sets from Pop Mart
+
+The [weekly job](.github/workflows/sync-popmart.yml) checks the [US Nyota collection](https://www.popmart.com/us/collection/nyota)
+on Mondays at 06:23 UTC. To run it manually, select **Sync Pop Mart catalog** in Actions and run it
+on `main`. It skips the import while a catalog pull request is open.
+
+The importer skips known product IDs and matching set names. It only adds new figure and plush
+sets to [the generated catalog](src/data/popmartSets.generated.json) and saves their artwork under
+`public/`. A rename or removal on Pop Mart leaves earned figures and shared shelf links intact.
+Make corrections to published sets by hand and keep the existing figure IDs.
+
+When new sets pass the checks and both builds, the job opens a pull request with thumbnails.
+Check the box art, names and secret figures before merging. GitHub may ask you to approve the
+pull request checks. In **Settings → Actions → General → Workflow permissions**, enable
+**Allow GitHub Actions to create and approve pull requests**. The job never approves or merges.
+
+With Node 24 and dependencies installed, run `npm run sync:popmart -- --dry-run` to preview,
+`npm run sync:popmart` to write new sets locally, and `npm run test:catalog` for offline tests.
+
 ## Deploy
 
 Every push to `main` deploys to [focus.katelock.com](https://focus.katelock.com/). Cloudflare
