@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { CURATED_SETS } from '../src/data/figures.ts';
+import { writeVariants } from './make-image-variants.mjs';
 
 const SITE = 'https://www.popmart.com';
 const COLLECTION = SITE + '/us/collection/nyota';
@@ -177,6 +178,7 @@ export async function syncCatalog({ root, request = fetch, dryRun = false }) {
       const dest = path.join(root, 'public', filename);
       await mkdir(path.dirname(dest), { recursive: true });
       await writeFile(dest, buffer);
+      await writeVariants(dest);
     }
     // Only publish the new catalog once all the artwork exists.
     await writeFile(file + '.tmp', JSON.stringify([...existing, ...added], null, 2) + '\n');

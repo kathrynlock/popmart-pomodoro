@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const card = (page, title) => page.getByRole('button', { name: new RegExp(title) }).first();
@@ -34,6 +35,22 @@ test('starting a task reveals it in a full in-progress column', async ({ page })
 
   const progress = page.locator('main section').filter({ hasText: 'in progress' });
   await expect(card(progress, title)).toBeInViewport({ ratio: 0.99 });
+});
+
+test('the confetti canvas is full-screen only while confetti falls', async ({ page }) => {
+  const canvas = () =>
+    page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      return { width: c.width, height: c.height };
+    });
+  const full = await page.evaluate(() => ({
+    width: innerWidth * devicePixelRatio,
+    height: innerHeight * devicePixelRatio,
+  }));
+  await expect.poll(canvas).toEqual({ width: 0, height: 0 });
+  await card(page, 'Write the blog intro').getByRole('button', { name: 'done ›' }).click();
+  expect(await canvas()).toEqual(full);
+  await expect.poll(canvas, { timeout: 10_000 }).toEqual({ width: 0, height: 0 });
 });
 
 test('dragging a task changes its column across reloads', async ({ page }) => {
@@ -78,6 +95,101 @@ test('finishing a focus session earns one box and opening it saves one figure', 
   await page.getByRole('button', { name: /view my collection/ }).click();
   await expect(page.getByText('my collection', { exact: true })).toBeVisible();
   expect((await readSave(page)).collection).toEqual(revealed.collection);
+});
+
+test('the session clock shows the time that passed, even when timer callbacks are held back', async ({
+  page,
+}) => {
+  const header = page.locator('header');
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  // fastForward fires each due timer at most once, as a hidden tab or a sleeping laptop does.
+  await page.clock.fastForward(20 * 60_000);
+  await expect(header).toContainText('20:00 / 45:00');
+  // Pausing mid-second keeps the part second, and paused time doesn't count.
+  for (let i = 0; i < 5; i++) {
+    await page.clock.runFor(400);
+    await page.getByRole('button', { name: 'II' }).click();
+    await page.clock.fastForward(5 * 60_000);
+    await page.getByRole('button', { name: '▶' }).click();
+  }
+  await expect(header).toContainText('20:02 / 45:00');
+  await page.getByTitle('end session').click();
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  await page.clock.fastForward(60_000);
+  await expect(header).toContainText('1:00 / 45:00');
+});
+
+test('a pomodoro block that ends in a hidden tab completes once, at its own end time', async ({
+  page,
+}) => {
+  const before = await readSave(page);
+  const start = Date.now() + 60_000;
+  await page.clock.install();
+  await page.clock.pauseAt(start);
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: /pomodoro/ }).click();
+  await page.getByRole('button', { name: /^start · 25 \+ 5 min/ }).click();
+  // A hidden tab can go without a single timer callback: only the clock moves.
+  await page.clock.setSystemTime(start + 40 * 60_000);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByText('focus block done!')).toBeVisible();
+  // The history keeps when the block ended, not when the tab noticed.
+  await expect
+    .poll(async () => (await readSave(page)).sessions.at(-1)?.endedAt)
+    .toBe(start + 25 * 60_000);
+  await page.clock.runFor(5_000);
+  await page.getByRole('button', { name: 'take a 5 min break' }).click();
+  await page.getByRole('button', { name: 'start focus' }).click();
+  await expect(page.locator('header')).toContainText('0:00 / 25:00');
+  await page.clock.runFor(3_000);
+  await expect(page.locator('header')).toContainText('0:03 / 25:00');
+  expect((await readSave(page)).pending).toHaveLength(before.pending.length + 1);
+});
+
+test('a blind box loads its figure while it shakes and shows it only at the reveal', async ({
+  page,
+}) => {
+  const before = await readSave(page);
+  const requested = [];
+  const standIn = fileURLToPath(new URL('../public/boxes/nyota-seasons.png', import.meta.url));
+  await page.route(/\/figures\/|^https:\/\/global-static\.popmart\.com\//, (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ path: standIn });
+  });
+  // Stop the page's clock so the shake lasts until the test moves it on.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  // Picks the secret, which the box preview never shows.
+  await page.evaluate(() => {
+    Math.random = () => 0.9999;
+  });
+  await page.getByTitle('open your blind boxes').click();
+  // A click without hovering, so the preview loads nothing.
+  await page.getByTitle('open a Nyota — I Am the Seasons box').dispatchEvent('click');
+
+  await expect(page.getByText('hold tight…')).toBeVisible();
+  await expect.poll(() => requested.length).toBe(1);
+  const name = 'Walking Into Spring';
+  expect(await page.locator('body').ariaSnapshot()).not.toContain(name);
+  await expect(page.locator(`img[alt="${name}"]`)).toHaveCount(0);
+  await expect(page.getByText(name)).toHaveCount(0);
+  expect(await readSave(page)).toEqual(before);
+
+  await page.clock.runFor(2_000);
+  const figure = page.getByRole('img', { name });
+  await expect(figure).toBeVisible();
+  expect(await figure.evaluate((img) => img.currentSrc)).toBe(requested[0]);
+  await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
+  const revealed = await readSave(page);
+  expect(revealed.pending).toHaveLength(before.pending.length - 1);
+  expect(revealed.collection['ny-secret'] ?? 0).toBe((before.collection['ny-secret'] ?? 0) + 1);
 });
 
 test('opens an existing saved board in order and keeps new edits', async ({ page }) => {
@@ -240,4 +352,74 @@ test('the focus history adds up the last seven days', async ({ page }) => {
   await expect(history.getByRole('listitem').filter({ hasText: 'no task picked' })).toContainText(
     '25 min',
   );
+});
+
+test.describe('with motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  // The floating decorations: five in the background and the gift icon.
+  const floats = (page) =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.animationName === 'ffFloat')
+        .map((a) => ({ state: a.playState, time: a.currentTime })),
+    );
+  const states = async (page) => [...new Set((await floats(page)).map((a) => a.state))];
+
+  test('decorations hold still behind modals and pick up where they stopped', async ({ page }) => {
+    await expect.poll(async () => (await floats(page)).length).toBe(6);
+    await expect.poll(() => states(page)).toEqual(['running']);
+
+    await page.getByRole('button', { name: /view my collection/ }).click();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    const stopped = await floats(page);
+    await page.waitForTimeout(2_000);
+    expect(await floats(page)).toEqual(stopped);
+    // Task cards have × buttons too; the modal's close button comes last.
+    await page.getByRole('button', { name: '×', exact: true }).last().click();
+    await expect(page.getByText('all your figures')).toBeHidden();
+    await expect.poll(() => states(page)).toEqual(['running']);
+    const resumed = await floats(page);
+    resumed.forEach(({ time }, i) => expect(time - stopped[i].time).toBeLessThan(1_000));
+
+    await page.getByRole('button', { name: 'focus history' }).click();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    await page.getByTitle('close').click();
+    await expect.poll(() => states(page)).toEqual(['running']);
+
+    // They stay still when a modal closes because the timer it started is running.
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.getByRole('button', { name: 'start session', exact: true }).click();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+    await expect(page.getByText('focusing…')).toBeVisible();
+    expect(await states(page)).toEqual(['paused']);
+  });
+
+  test('decorations hold still behind the first-run name prompt', async ({ page }) => {
+    await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+    await page.reload();
+    await expect(page.getByText('what should we call you?')).toBeVisible();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    await page.getByRole('button', { name: 'skip', exact: true }).click();
+    await expect.poll(() => states(page)).toEqual(['running']);
+  });
+});
+
+test('shows the board and its fonts when Google Fonts never answers', async ({ page }) => {
+  // A network that blocks Google holds these requests open. The app must not wait for them.
+  const fontHostRequests = [];
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    fontHostRequests.push(route.request().url()),
+  );
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+  const loaded = await page.evaluate(async () => [
+    (await document.fonts.load('900 16px Nunito')).length,
+    (await document.fonts.load('600 16px Fredoka')).length,
+  ]);
+  expect(loaded).toEqual([1, 1]);
+  expect(fontHostRequests).toEqual([]);
 });
