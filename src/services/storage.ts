@@ -1,12 +1,11 @@
-import type { AppState, Task } from '../types';
+import type { AppState, OwnedBox, Task } from '../types';
+import { boxesFromCounts, type Collection, countBoxes, starterCollection } from './collection';
 
 const STORAGE_KEY = 'focus-friends-state';
+const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
 
 // Only these keys are persisted; timer and modal/UI state always start fresh.
 const PERSISTED_KEYS = [
-  'collection',
-  'displayed',
-  'pending',
   'sessionMode',
   'timerMins',
   'pomoWork',
@@ -22,9 +21,11 @@ function pickPersisted(state: Partial<AppState>): Partial<AppState> {
   return result as Partial<AppState>;
 }
 
-function readSave(): (Partial<AppState> & { tasks?: unknown }) | null {
+type Save = Partial<AppState> & { tasks?: unknown };
+
+function readSave(key = STORAGE_KEY): Save | null {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(key);
     const data = saved ? JSON.parse(saved) : null;
     return data && typeof data === 'object' ? data : null;
   } catch (error) {
@@ -33,9 +34,9 @@ function readSave(): (Partial<AppState> & { tasks?: unknown }) | null {
   }
 }
 
-function writeSave(patch: Partial<AppState> & { tasks?: Task[] }): void {
+function writeSave(patch: Save, key = STORAGE_KEY): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readSave(), ...patch }));
+    localStorage.setItem(key, JSON.stringify({ ...readSave(key), ...patch }));
   } catch (error) {
     console.error('Failed to save state to storage:', error);
   }
@@ -57,13 +58,102 @@ export function isTask(value: unknown): value is Task {
   );
 }
 
+function isBox(value: unknown): value is OwnedBox {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'color' in value &&
+    typeof value.color === 'number' &&
+    'figure' in value &&
+    (value.figure === null || typeof value.figure === 'string')
+  );
+}
+
+function readCollection(key?: string): Collection | null {
+  const save = readSave(key);
+  if (!Array.isArray(save?.boxes)) return null;
+  return {
+    boxes: save.boxes.filter(isBox),
+    displayed: Array.isArray(save.displayed) ? save.displayed : starterCollection.displayed,
+  };
+}
+
+// A signed-in person's collection is kept apart from the browser's own, so signing out or
+// switching accounts never mixes them.
+const accountKey = (account: string) => `focus-friends-account:${account}`;
+
 export const storage = {
   getState(): Partial<AppState> {
-    return pickPersisted(readSave() ?? {});
+    const { account } = readSave() ?? {};
+    const saved = typeof account === 'string' ? readCollection(accountKey(account)) : null;
+    const { boxes, displayed } = saved ?? storage.getGuestCollection();
+    return {
+      ...pickPersisted(readSave() ?? {}),
+      ...countBoxes(boxes),
+      account: saved && account ? account : null,
+      displayed,
+    };
   },
 
   setState(state: AppState): void {
-    writeSave(pickPersisted(state));
+    const { account, boxes, collection, displayed, pending } = state;
+    const settings = { ...pickPersisted(state), account };
+    if (account) {
+      writeSave(settings);
+      writeSave({ boxes, displayed }, accountKey(account));
+    } else {
+      writeSave({ ...settings, boxes, collection, displayed, pending });
+    }
+  },
+
+  getGuestCollection(): Collection {
+    const saved = readCollection();
+    if (saved) return saved;
+    const save = readSave();
+    if (!save?.collection && !save?.pending) return starterCollection;
+    const converted = {
+      boxes: boxesFromCounts(
+        save.collection ?? countBoxes(starterCollection.boxes).collection,
+        save.pending ?? [2],
+      ),
+      displayed: save.displayed ?? starterCollection.displayed,
+    };
+    // Saved right away, so a second tab reads these ids and doesn't make its own.
+    writeSave(converted);
+    return converted;
+  },
+
+  getAccountCollection: (account: string) => readCollection(accountKey(account)),
+
+  removeAccountCollection(account: string): void {
+    try {
+      localStorage.removeItem(accountKey(account));
+    } catch {
+      // Without storage there is nothing to remove.
+    }
+  },
+
+  // The browser's own boxes go to the first account that signs in here, and to no other.
+  claimGuestCollection(account: string): Collection | null {
+    try {
+      const owner = localStorage.getItem(GUEST_OWNER_KEY) ?? account;
+      if (owner !== account) return null;
+      localStorage.setItem(GUEST_OWNER_KEY, account);
+    } catch {
+      return null;
+    }
+    return storage.getGuestCollection();
+  },
+
+  // Lets the next account that signs in here have the browser's own boxes.
+  releaseGuestCollection(): void {
+    try {
+      localStorage.removeItem(GUEST_OWNER_KEY);
+    } catch {
+      // Without storage nothing was claimed.
+    }
   },
 
   getTasks(): Task[] | undefined {

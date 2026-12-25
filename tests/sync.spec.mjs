@@ -9,13 +9,19 @@ const task = (page, title) => page.getByText(title, { exact: true });
 const devices = [];
 test.afterEach(() => Promise.all(devices.splice(0).map((context) => context.close())));
 
-async function openDevice(browser) {
+async function openDevice(browser, save) {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
     reducedMotion: 'reduce',
   });
   devices.push(context);
   const page = await context.newPage();
+  if (save) {
+    await page.goto('/privacy');
+    await page.evaluate((state) => {
+      localStorage.setItem('focus-friends-state', JSON.stringify(state));
+    }, save);
+  }
   await page.goto('/');
   await page.getByRole('button', { name: 'skip', exact: true }).click();
   return page;
@@ -383,9 +389,133 @@ test('deleting an account removes its board and keeps the guest board', async ({
   await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
   expect((await fate(page, { kind: 'query', name: 'board' })).error.code).toBe('UNAUTHORIZED');
 
-  // The same address starts over with an empty board.
+  expect(await savedCollection(page)).toBe(401);
+
+  // The same address starts over with an empty board and this browser's own figures.
   await signUp(page, email);
   expect(await savedTitles(page)).toEqual([]);
+  await expect.poll(async () => (await savedCollection(page)).figures).toEqual(starters);
+});
+
+// What the account has saved, as counts, the way the app shows it.
+async function savedCollection(page) {
+  const response = await page.request.post('/api/collection', { data: { boxes: [] } });
+  if (!response.ok()) return response.status();
+  const { boxes, displayed } = await response.json();
+  const figures = {};
+  for (const { figure } of boxes) if (figure) figures[figure] = (figures[figure] ?? 0) + 1;
+  return { displayed, figures, waiting: boxes.filter(({ figure }) => !figure).length };
+}
+const shelfNames = (page) =>
+  page
+    .locator('section')
+    .filter({ hasText: 'my shelf' })
+    .getByRole('img')
+    .evaluateAll((images) => images.map((image) => image.alt));
+const comeBack = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+const starters = { 'ny-genesis': 1, 'ny-wisteria': 1 };
+
+test('signing in on two devices keeps every figure from both, once', async ({ browser }) => {
+  const email = newEmail('figures');
+  // Saves from before boxes had ids.
+  const first = await openDevice(browser, {
+    collection: { ...starters, 'ny-secret': 2 },
+    displayed: ['ny-secret'],
+    pending: [1],
+  });
+  const second = await openDevice(browser, {
+    collection: { ...starters, 'ny-bamboo': 1, 'ny-secret': 1 },
+    displayed: ['ny-bamboo'],
+    pending: [3, 4],
+  });
+  await signUp(first, email);
+  await expect
+    .poll(() => savedCollection(first))
+    .toEqual({
+      displayed: ['ny-secret'],
+      figures: { ...starters, 'ny-secret': 2 },
+      waiting: 1,
+    });
+  await signIn(second, email);
+  const everything = {
+    displayed: ['ny-secret'],
+    figures: { ...starters, 'ny-secret': 3, 'ny-bamboo': 1 },
+    waiting: 3,
+  };
+  await expect.poll(() => savedCollection(first)).toEqual(everything);
+  await expect.poll(() => shelfNames(second)).toEqual(['Walking Into Spring']);
+
+  // Loading and signing in again adds nothing.
+  await second.reload();
+  await second.getByRole('button', { name: 'sign out' }).click();
+  await expect.poll(() => shelfNames(second)).toEqual(['Bamboo After Rain']);
+  await signIn(second, email);
+  await expect.poll(() => shelfNames(second)).toEqual(['Walking Into Spring']);
+  expect(await savedCollection(second)).toEqual(everything);
+});
+
+test('a box opened on one device is opened on the other, and the shelf follows', async ({
+  browser,
+}) => {
+  const email = newEmail('open-box');
+  const first = await openDevice(browser);
+  await signUp(first, email);
+  await expect.poll(async () => (await savedCollection(first)).waiting).toBe(1);
+  const second = await openDevice(browser);
+  await signIn(second, email);
+  await expect.poll(() => shelfNames(second)).toHaveLength(2);
+
+  await first.getByText('🎁').click();
+  await first
+    .getByTitle(/^open a .* box$/)
+    .first()
+    .click();
+  await expect.poll(async () => (await savedCollection(first)).waiting).toBe(0);
+  const { figures } = await savedCollection(first);
+  expect(Object.values(figures).reduce((sum, count) => sum + count, 0)).toBe(3);
+
+  await comeBack(second);
+  await expect(second.getByText('×1')).toBeHidden();
+  await second.getByRole('button', { name: /view my collection/ }).click();
+  await expect(second.getByText('my collection', { exact: true })).toBeVisible();
+  expect(await savedCollection(second)).toEqual(await savedCollection(first));
+});
+
+test('figures earned offline are saved when the connection returns', async ({ browser }) => {
+  const email = newEmail('offline-box');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(1);
+  await page.route('**/api/collection', (route) => route.abort());
+  await page.getByText('🎁').click();
+  await page
+    .getByTitle(/^open a .* box$/)
+    .first()
+    .click();
+  await expect(page.getByText(/everyday little friend|shimmers!|lucky you!/).first()).toBeVisible();
+  await page.reload();
+  expect((await savedCollection(page)).waiting).toBe(1);
+  await page.unroute('**/api/collection');
+  await comeBack(page);
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(0);
+});
+
+test('another account in the same browser does not get the first one’s figures', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser, {
+    collection: { ...starters, 'ny-secret': 1 },
+    displayed: ['ny-secret'],
+    pending: [],
+  });
+  const email = newEmail('owner');
+  await signUp(page, email);
+  await expect.poll(async () => (await savedCollection(page)).figures).toHaveProperty('ny-secret');
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect.poll(() => savedCollection(page)).toBe(401);
+  await signUp(page, newEmail('visitor'));
+  await expect.poll(async () => (await savedCollection(page)).displayed).not.toBeNull();
+  expect((await savedCollection(page)).figures).not.toHaveProperty('ny-secret');
 });
 
 test('a first visit says what the app is and links its policies', async ({ page }) => {

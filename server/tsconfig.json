@@ -24,6 +24,7 @@
     ".fate/**/*.ts",
     ".void/**/*.d.ts",
     "client",
+    "crons",
     "db",
     "fate",
     "routes",

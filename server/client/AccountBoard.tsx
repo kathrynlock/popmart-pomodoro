@@ -9,6 +9,7 @@ import { GuestBoard } from '../../src/services/GuestBoard.tsx';
 import { BoardWriter, type TaskChange } from '../../src/services/tasks.ts';
 import type { TaskBoard } from '../fate/server.ts';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
+import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
@@ -74,20 +75,29 @@ export function AccountBoard({ children }: { children: ReactNode }) {
   if (!user) {
     return (
       <>
+        <GuestCollection />
         <SignInBar onSignedIn={() => void session.refetch()} />
         <GuestBoard>{children}</GuestBoard>
       </>
     );
   }
+  const onSessionLost = () => void session.refetch();
   return (
-    <SignedInBoard
-      key={user.id}
-      email={user.email}
-      onSessionLost={() => void session.refetch()}
-      userId={user.id}
-    >
-      {children}
-    </SignedInBoard>
+    <>
+      <CollectionSync
+        key={`collection-${user.id}`}
+        onSessionLost={onSessionLost}
+        userId={user.id}
+      />
+      <SignedInBoard
+        key={user.id}
+        email={user.email}
+        onSessionLost={onSessionLost}
+        userId={user.id}
+      >
+        {children}
+      </SignedInBoard>
+    </>
   );
 }
 
@@ -317,8 +327,12 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
     setFailed(false);
     const { error } = await auth.deleteUser().catch((error: unknown) => ({ error }));
     setBusy(false);
-    if (error) setFailed(true);
-    else void session.refetch();
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    storage.releaseGuestCollection();
+    void session.refetch();
   };
 
   return (
@@ -326,7 +340,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       <span role="alert" {...stylex.props(styles.notice)}>
         {failed
           ? "That didn't work, so your account is still here. Please try again."
-          : "Delete your account and synced tasks? This can't be undone."}
+          : "Delete your account, synced tasks and synced figures? This can't be undone."}
       </span>
       <button disabled={busy} onClick={onCancel} {...stylex.props(styles.pillButton)}>
         keep it
@@ -389,7 +403,7 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
           Google sign-in didn't finish. Please try again.
         </span>
       )}
-      <span {...stylex.props(styles.label, styles.tagline)}>☁ sync your tasks</span>
+      <span {...stylex.props(styles.label, styles.tagline)}>☁ sync your devices</span>
       <button
         disabled={busy}
         onClick={() => void start()}

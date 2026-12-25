@@ -6,10 +6,14 @@ const withoutTokens = async <Account extends object>(account: Account) => ({
   data: { ...account, accessToken: null, idToken: null, refreshToken: null },
 });
 
-async function deleteBoard({ id }: { id: string }) {
+async function deleteSavedData({ id }: { id: string }) {
   const { db, eq } = await import('void/db');
-  const { taskBoard } = await import('./db/schema.ts');
-  await db.delete(taskBoard).where(eq(taskBoard.id, id));
+  const { ownedBox, shelf, taskBoard } = await import('./db/schema.ts');
+  await db.batch([
+    db.delete(taskBoard).where(eq(taskBoard.id, id)),
+    db.delete(ownedBox).where(eq(ownedBox.userId, id)),
+    db.delete(shelf).where(eq(shelf.userId, id)),
+  ]);
 }
 
 export default defineAuth(({ defaults }) => ({
@@ -24,10 +28,10 @@ export default defineAuth(({ defaults }) => ({
     ...defaults.user,
     deleteUser: {
       enabled: true,
-      // The board goes first, so a failure leaves the account in place to try again. It goes again
-      // afterwards in case another open device recreated it in between.
-      beforeDelete: deleteBoard,
-      afterDelete: deleteBoard,
+      // Saved data goes first, so a failure leaves the account in place to try again. It goes
+      // again afterwards in case another open device recreated some in between.
+      beforeDelete: deleteSavedData,
+      afterDelete: deleteSavedData,
     },
   },
 }));
