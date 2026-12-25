@@ -21,13 +21,15 @@ const tasks = z
     'Task ids must be unique.',
   );
 
+const beside = z.object({ id: taskId, side: z.enum(['before', 'after']) });
+
 const change: z.ZodType<TaskChange> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('add'), task }),
+  z.object({ type: z.literal('add'), task, beside: beside.optional() }),
   z.object({
     type: z.literal('move'),
     id: taskId,
     status,
-    beside: z.object({ id: taskId, side: z.enum(['before', 'after']) }).optional(),
+    beside: beside.optional(),
   }),
   z.object({ type: z.literal('remove'), id: taskId }),
 ]);

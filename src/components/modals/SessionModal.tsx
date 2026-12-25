@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { BLIND_BOXES } from '../../data/figures';
 import { breakpoints } from '../../styles/breakpoints.stylex';
@@ -12,6 +13,7 @@ import {
   prepareSound,
 } from '../../services/alerts';
 import { Modal } from './Modal';
+import { ScrollingCard } from './ScrollingCard';
 
 const TASK_GROUPS = [
   { label: 'in progress', status: 'progress' },
@@ -19,6 +21,11 @@ const TASK_GROUPS = [
 ];
 
 export function SessionModal() {
+  const { state } = useAppState();
+  return state.showSessionPopup && <SessionForm />;
+}
+
+function SessionForm() {
   const { state } = useAppState();
   const {
     toggleSessionPopup,
@@ -34,13 +41,17 @@ export function SessionModal() {
   } = useAppActions();
   const board = useBoardLink();
 
-  if (!state.showSessionPopup) return null;
-
   const unfinished = board?.tasks.filter(({ status }) => status !== 'done') ?? [];
   const picked = unfinished.find(
     ({ id, title }) => id === state.focusTask?.id && title === state.focusTask.title,
   );
+  // The picked task can be finished or removed in another tab or device while this is open.
+  const [lastPicked, setLastPicked] = useState(picked);
+  if (picked && picked.id !== lastPicked?.id) setLastPicked(picked);
+  const gone = board && !picked ? lastPicked : undefined;
+  const goneTo = board?.tasks.some(({ id }) => id === gone?.id) ? 'already done' : 'gone';
   const choose = (id: number) => {
+    setLastPicked(undefined);
     const task = unfinished.find((candidate) => candidate.id === id);
     setFocusTask(task ? { id: task.id, title: task.title } : null);
   };
@@ -68,10 +79,13 @@ export function SessionModal() {
 
   return (
     <Modal label="start a session" onClose={toggleSessionPopup}>
-      <div {...stylex.props(styles.card)}>
-        <h1 {...stylex.props(styles.title)}>start a session</h1>
+      <ScrollingCard
+        centered
+        onClose={toggleSessionPopup}
+        width="440px"
+        heading={<h1 {...stylex.props(styles.title)}>start a session</h1>}
+      >
         <div {...stylex.props(styles.subtitle)}>pick your focus style</div>
-
         <div role="group" aria-label="focus style" {...stylex.props(styles.modeSwitch)}>
           <button
             onClick={() => setSessionMode('timer')}
@@ -117,7 +131,11 @@ export function SessionModal() {
                   key={m}
                   onClick={() => setTimerMins(m)}
                   aria-pressed={state.timerMins === m}
-                  {...stylex.props(styles.preset, state.timerMins === m && styles.presetSelected)}
+                  {...stylex.props(
+                    styles.preset,
+                    styles.minutesPreset,
+                    state.timerMins === m && styles.presetSelected,
+                  )}
                 >
                   {m} min
                 </button>
@@ -223,6 +241,9 @@ export function SessionModal() {
             </select>
           </label>
         )}
+        <div role="status" {...stylex.props(styles.rewardNote)}>
+          {gone && `“${gone.title}” is ${goneTo}, so nothing is picked now`}
+        </div>
 
         <div {...stylex.props(styles.taskSection)}>
           <div {...stylex.props(styles.sectionLabel)}>when time's up</div>
@@ -258,11 +279,11 @@ export function SessionModal() {
         </div>
 
         <div {...stylex.props(styles.reward)}>
-          <div {...stylex.props(styles.sectionLabel)}>choose your reward box</div>
+          <div {...stylex.props(styles.sectionLabel)}>pick your box’s wrapping</div>
           <div {...stylex.props(styles.rewardNote)}>
-            you'll open it when you finish — no takebacks!
+            just the color. you'll choose which set to open when you finish
           </div>
-          <div role="group" aria-label="reward box" {...stylex.props(styles.boxes)}>
+          <div role="group" aria-label="box wrapping" {...stylex.props(styles.boxes)}>
             {BLIND_BOXES.map((box, i) => (
               <button
                 key={i}
@@ -296,24 +317,12 @@ export function SessionModal() {
             maybe later
           </button>
         </div>
-      </div>
+      </ScrollingCard>
     </Modal>
   );
 }
 
 const styles = stylex.create({
-  card: {
-    background: '#fff',
-    borderRadius: '30px',
-    padding: '32px 34px',
-    width: '440px',
-    maxWidth: '100%',
-    maxHeight: '92vh',
-    overflowY: 'auto',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-    textAlign: 'center',
-  },
   title: {
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
@@ -323,7 +332,7 @@ const styles = stylex.create({
     fontSize: '14px',
     color: '#765F80',
     fontWeight: 700,
-    marginTop: '2px',
+    marginTop: '-6px',
   },
   modeSwitch: {
     display: 'flex',
@@ -420,6 +429,12 @@ const styles = stylex.create({
     fontWeight: 900,
     fontSize: '13px',
     transition: 'all 0.14s ease',
+  },
+  // All four share one row on a phone, unless the text is large.
+  minutesPreset: {
+    flex: { default: null, [breakpoints.mobile]: '1 1 0' },
+    minWidth: 'max-content',
+    paddingInline: { default: '14px', [breakpoints.mobile]: '4px' },
   },
   alerts: {
     marginTop: '8px',

@@ -40,6 +40,11 @@ test.beforeEach(async ({ baseURL }) => {
 });
 
 const devices = [];
+async function signOut(page) {
+  await page.getByRole('button', { name: 'your account' }).click();
+  await page.getByRole('button', { name: 'sign out' }).click();
+}
+
 test.afterEach(() => Promise.all(devices.splice(0).map((context) => context.close())));
 
 // Opens the app once online, and waits until this device has stored it.
@@ -72,7 +77,8 @@ async function signUp(page, email, action = 'sign-up') {
   const popup = page.waitForEvent('popup');
   await googleButton(page).click();
   await popup;
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  // On a phone it's there but not shown.
+  await expect(page.getByText('☁ synced')).toHaveCount(1);
 }
 
 async function addTask(page, title) {
@@ -148,7 +154,7 @@ test('signed in and offline, the board can be changed, and the changes sync when
   expect(await guestSave()).toBe(before);
 
   await page.context().setOffline(false);
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  await expect(page.getByText('☁ synced')).toBeVisible();
   await addTask(page, 'Back online');
   // Another device gets everything.
   const other = await openDevice(browser);
@@ -201,7 +207,7 @@ test('signing out removes the pictures of the account’s figures', async ({ bro
   expect(added.ok()).toBe(true);
   await page.reload();
   await expect.poll(async () => (await storedPictures(page)).length).toBe(6);
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect.poll(() => storedPictures(page)).toEqual(picturesOf(...starters));
 });
 
@@ -211,14 +217,14 @@ test('after signing out, opening offline shows nothing from the account', async 
   await addTask(page, 'Private errand');
   await page.reload();
   await expect(task(page, 'Private errand')).toBeVisible();
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
 
   await page.context().setOffline(true);
   await page.reload();
   await expect(addButton(page)).toBeVisible();
   await expect(task(page, 'Private errand')).toHaveCount(0);
-  await expect(page.getByText(/synced as|Couldn't reach/)).toHaveCount(0);
+  await expect(page.getByText(/☁ synced|Couldn't reach/)).toHaveCount(0);
 });
 
 test('a deploy shows on the same visit, or on the next one when the network is slow', async ({

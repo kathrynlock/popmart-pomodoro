@@ -71,6 +71,7 @@ export interface AppState {
   collection: Record<string, number>; // figureId -> count
   displayed: string[]; // figured ids on shelf
   selectedFigureId: string | null;
+  spotlight: string | null; // the figure the collection opens at
   pending: number[]; // colors of the boxes still to open
   timer: Session;
   sessions: FocusSession[]; // finished ones, oldest first

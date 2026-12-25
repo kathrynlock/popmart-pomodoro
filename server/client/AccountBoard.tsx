@@ -1,5 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
-import { Component, Suspense, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import {
+  Component,
+  createContext,
+  Suspense,
+  use,
+  useEffect,
+  useEffectEvent,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
@@ -8,6 +17,8 @@ import { storage } from '../../src/services/storage.ts';
 import { GuestBoard, LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
 import { createReadOnlyBoard } from '../../src/services/tasks.ts';
 import type { TaskBoard } from '../fate/server.ts';
+import { Modal } from '../../src/components/modals/Modal.tsx';
+import { ScrollingCard } from '../../src/components/modals/ScrollingCard.tsx';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
@@ -89,8 +100,13 @@ const lastBoard = (() => {
   return saved && { account: saved.account, ...createReadOnlyBoard(saved.tasks) };
 })();
 
+// Opens the account window. The window itself sits above the board, because each step of loading the
+// board replaces the bar with the button.
+const OpenAccount = createContext(() => {});
+
 export function AccountBoard({ children }: { children: ReactNode }) {
   useOfflinePictures();
+  const [accountOpen, setAccountOpen] = useState(false);
   const session = auth.useSession();
   const user = session.data?.user;
   const checkFailed = sessionCheckFailed(session);
@@ -98,36 +114,50 @@ export function AccountBoard({ children }: { children: ReactNode }) {
   if (!signedOut && !session.isPending && !user && !checkFailed) setSignedOut(true);
 
   // While signed out, the auth client is pending again on every check. That isn't a new visit.
-  if (session.isPending && !signedOut) {
-    if (!lastBoard) return <BoardSpace />;
-    return (
-      <>
-        <AccountBar loading />
-        <LastBoard userId={lastBoard.account}>{children}</LastBoard>
-      </>
-    );
-  }
+  const checking = session.isPending && !signedOut;
   // A failed check isn't a sign-out: open the board saved in this browser until a check works.
-  const offline = !user && checkFailed && !signedOut;
+  const offline = !checking && !user && checkFailed && !signedOut;
   const userId = user?.id ?? (offline ? lastAccount : null);
-  if (!userId) {
+  const onSessionLost = () => void session.refetch();
+
+  if (checking && !lastBoard) return <BoardSpace />;
+  if (!checking && !userId) {
+    if (accountOpen) setAccountOpen(false);
     return (
       <>
         <GuestCollection />
-        <SignInBar onSignedIn={() => void session.refetch()} />
+        <SignInBar onSignedIn={onSessionLost} />
         <GuestBoard>{children}</GuestBoard>
       </>
     );
   }
-  const onSessionLost = () => void session.refetch();
   return (
-    <>
-      <CollectionSync key={`collection-${userId}`} onSessionLost={onSessionLost} userId={userId} />
-      {offline && <RetryOnFocus onRetry={onSessionLost} />}
-      <SignedInBoard key={userId} email={user?.email} onSessionLost={onSessionLost} userId={userId}>
-        {children}
-      </SignedInBoard>
-    </>
+    <OpenAccount value={() => setAccountOpen(true)}>
+      {checking || !userId ? (
+        <>
+          <AccountBar />
+          <LastBoard userId={lastBoard?.account}>{children}</LastBoard>
+        </>
+      ) : (
+        <>
+          <CollectionSync
+            key={`collection-${userId}`}
+            onSessionLost={onSessionLost}
+            userId={userId}
+          />
+          {offline && <RetryOnFocus onRetry={onSessionLost} />}
+          <SignedInBoard
+            key={userId}
+            email={user?.email}
+            onSessionLost={onSessionLost}
+            userId={userId}
+          >
+            {children}
+          </SignedInBoard>
+        </>
+      )}
+      {accountOpen && <AccountWindow email={user?.email} onClose={() => setAccountOpen(false)} />}
+    </OpenAccount>
   );
 }
 
@@ -157,7 +187,7 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
         <Suspense
           fallback={
             <>
-              <AccountBar email={email} loading />
+              <AccountBar email={email} />
               <LastBoard userId={userId}>{children}</LastBoard>
             </>
           }
@@ -336,7 +366,6 @@ class BoardLoadBoundary extends Component<
 function AccountBar({
   children,
   email,
-  loading = false,
   notice,
   offline = false,
   onDismiss,
@@ -346,8 +375,6 @@ function AccountBar({
   children?: ReactNode;
   // Missing until the account is known.
   email?: string;
-  // The loaded board replaces this bar, which would drop a confirmation that was already open.
-  loading?: boolean;
   notice?: string | null;
   // The session couldn't be checked, so there's no account to sign out of or delete yet.
   offline?: boolean;
@@ -356,10 +383,19 @@ function AccountBar({
   // Task changes the account doesn't have yet.
   waiting?: number;
 }) {
-  const [deleting, setDeleting] = useState(false);
+  const openAccount = use(OpenAccount);
+  const status = waiting
+    ? `☁ ${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to sync`
+    : email
+      ? '☁ synced'
+      : offline
+        ? '☁ offline'
+        : '☁ syncing…';
   return (
-    <div {...stylex.props(styles.bar)}>
-      <AboutLinks />
+    <div {...stylex.props(styles.bar, styles.accountBar)}>
+      <span {...stylex.props(styles.about, styles.wideOnly)}>
+        <AboutLinks />
+      </span>
       {offline && (
         <>
           <span role="status" {...stylex.props(styles.notice)}>
@@ -380,37 +416,64 @@ function AccountBar({
           )}
         </span>
       )}
-      {deleting ? (
-        <DeleteAccount onCancel={() => setDeleting(false)} />
-      ) : (
-        <>
-          {children}
-          <span {...stylex.props(styles.label, styles.account)}>
-            {waiting
-              ? `☁ ${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to sync`
-              : email
-                ? `☁ synced as ${email}`
-                : offline
-                  ? '☁ offline'
-                  : '☁ syncing…'}
-          </span>
-          <button
-            disabled={!email}
-            onClick={() => void auth.signOut()}
-            {...stylex.props(styles.pillButton)}
-          >
-            sign out
-          </button>
-          <button
-            disabled={loading || !email}
-            onClick={() => setDeleting(true)}
-            {...stylex.props(styles.textButton)}
-          >
-            delete account
-          </button>
-        </>
-      )}
+      {children}
+      {/* A phone has no room to say that all is well. */}
+      <span {...stylex.props(styles.label, !waiting && styles.wideOnly)}>{status}</span>
+      <button
+        onClick={openAccount}
+        aria-label="your account"
+        title="your account"
+        {...stylex.props(styles.pillButton, styles.accountButton)}
+      >
+        <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="8" cy="4.6" r="3.4" />
+          <path d="M1.5 15a6.5 6.5 0 0 1 13 0z" />
+        </svg>
+        <span {...stylex.props(styles.wideOnly)}>account</span>
+      </button>
     </div>
+  );
+}
+
+function AccountWindow({ email, onClose }: { email: string | undefined; onClose: () => void }) {
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <Modal label="your account" onClose={onClose}>
+      <ScrollingCard
+        onClose={onClose}
+        width="400px"
+        heading={<h1 {...stylex.props(styles.menuTitle)}>your account</h1>}
+      >
+        <div {...stylex.props(styles.menuText)}>
+          {email ? `signed in as ${email}` : 'waiting for the sync server…'}
+        </div>
+        <div {...stylex.props(styles.menuActions)}>
+          {deleting ? (
+            <DeleteAccount onCancel={onClose} />
+          ) : (
+            <>
+              <button
+                disabled={!email}
+                onClick={() => void auth.signOut()}
+                {...stylex.props(styles.pillButton, styles.signOut)}
+              >
+                sign out
+              </button>
+              <button
+                disabled={!email}
+                onClick={() => setDeleting(true)}
+                {...stylex.props(styles.textButton)}
+              >
+                delete account
+              </button>
+            </>
+          )}
+        </div>
+        <div {...stylex.props(styles.menuLinks)}>
+          <AboutLinks />
+        </div>
+      </ScrollingCard>
+    </Modal>
   );
 }
 
@@ -440,7 +503,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
           ? "That didn't work, so your account is still here. Please try again."
           : "Delete your account, synced tasks, figures and focus history? This can't be undone."}
       </span>
-      <button disabled={busy} onClick={onCancel} {...stylex.props(styles.pillButton)}>
+      <button autoFocus disabled={busy} onClick={onCancel} {...stylex.props(styles.pillButton)}>
         keep it
       </button>
       <button
@@ -456,7 +519,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
 
 function AboutLinks() {
   return (
-    <span {...stylex.props(styles.about)}>
+    <>
       <span {...stylex.props(styles.tagline)}>
         Focus Friends: a focus timer, task board and collectible shelf ·{' '}
       </span>
@@ -467,7 +530,7 @@ function AboutLinks() {
       <a href="/terms" {...stylex.props(styles.aboutLink)}>
         terms
       </a>
-    </span>
+    </>
   );
 }
 
@@ -506,7 +569,9 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div {...stylex.props(styles.bar)}>
-      <AboutLinks />
+      <span {...stylex.props(styles.about)}>
+        <AboutLinks />
+      </span>
       {failed && (
         <span role="alert" {...stylex.props(styles.notice)}>
           Google sign-in didn't finish. Please try again.
@@ -550,8 +615,8 @@ function GoogleLogo() {
 
 // The tasks from the last visit, until the account's own arrive. They can't be changed yet, because
 // a change needs the account's current revision.
-function LastBoard({ children, userId }: { children: ReactNode; userId: string }) {
-  if (lastBoard?.account !== userId) return <BoardSpace />;
+function LastBoard({ children, userId }: { children: ReactNode; userId: string | undefined }) {
+  if (!lastBoard || lastBoard.account !== userId) return <BoardSpace />;
   return (
     <div inert {...stylex.props(styles.lastBoard)}>
       <LocalBoardProvider board={lastBoard}>{children}</LocalBoardProvider>
@@ -586,14 +651,59 @@ const styles = stylex.create({
     fontSize: '13px',
     fontWeight: 800,
   },
-  // On a phone the address gets a row of its own, so the board doesn't move when it appears.
-  account: {
-    order: { default: null, [breakpoints.mobile]: 1 },
-    flexBasis: { default: null, [breakpoints.mobile]: '100%' },
-    overflow: 'hidden',
-    textAlign: 'right',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+  // On a phone the account button is in the screen's top corner, beside the greeting. Its place is
+  // measured from the app, not from this bar, so the bar takes no room unless it has news.
+  accountBar: {
+    position: { default: 'relative', [breakpoints.mobile]: 'static' },
+    // Without a layer of its own either, or the button would be stuck under the header.
+    zIndex: { default: 3, [breakpoints.mobile]: 'auto' },
+  },
+  accountButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '6px',
+    position: { default: null, [breakpoints.mobile]: 'absolute' },
+    zIndex: { default: null, [breakpoints.mobile]: 6 },
+    top: { default: null, [breakpoints.mobile]: 'calc(12px + env(safe-area-inset-top))' },
+    right: { default: null, [breakpoints.mobile]: 'calc(16px + env(safe-area-inset-right))' },
+    minWidth: { default: null, [breakpoints.mobile]: '40px' },
+    minHeight: { default: null, [breakpoints.mobile]: '40px' },
+  },
+  wideOnly: {
+    display: { default: 'inline', [breakpoints.mobile]: 'none' },
+  },
+  menuTitle: {
+    fontFamily: 'Fredoka, sans-serif',
+    fontWeight: 600,
+    fontSize: '26px',
+  },
+  menuText: {
+    color: '#765F80',
+    fontSize: '14px',
+    fontWeight: 700,
+    overflowWrap: 'anywhere',
+  },
+  menuActions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '10px',
+    marginTop: '18px',
+  },
+  signOut: {
+    background: '#F4EEF8',
+    boxShadow: 'none',
+    padding: '12px 20px',
+  },
+  menuLinks: {
+    marginTop: '20px',
+    paddingTop: '14px',
+    borderTop: '2px dashed #F0E8F4',
+    color: '#765F80',
+    fontSize: '13px',
+    fontWeight: 700,
   },
   pillButton: {
     border: 'none',

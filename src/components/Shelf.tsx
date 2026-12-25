@@ -2,7 +2,8 @@ import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   closestCorners,
@@ -41,12 +42,14 @@ export function Shelf({ canShare }: { canShare: boolean }) {
   );
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       // A press that moves less than this is a click, which opens the figure's details.
       activationConstraint: {
         distance: 4,
       },
     }),
+    // A swipe scrolls the shelf, so moving a figure by touch takes a short hold first.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   );
 
   const handleDragStart = (event: any) => {
@@ -245,8 +248,14 @@ const styles = stylex.create({
   figures: {
     display: 'flex',
     alignItems: 'flex-end',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
+    justifyContent: { default: 'center', [breakpoints.mobile]: 'flex-start' },
+    // On a phone, one row that scrolls sideways, so a big shelf leaves room for the tasks.
+    flexWrap: { default: 'wrap', [breakpoints.mobile]: 'nowrap' },
+    overflowX: { default: null, [breakpoints.mobile]: 'auto' },
+    scrollbarWidth: 'none',
+    width: { default: null, [breakpoints.mobile]: 'fit-content' },
+    maxWidth: '100%',
+    marginInline: 'auto',
     gap: '6px',
     padding: '6px 6px 6px',
     position: 'relative',

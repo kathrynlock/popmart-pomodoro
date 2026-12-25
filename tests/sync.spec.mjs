@@ -7,6 +7,11 @@ const card = (page, title) => page.getByRole('listitem').filter({ hasText: title
 const task = (page, title) => page.getByText(title, { exact: true });
 
 const devices = [];
+async function signOut(page) {
+  await page.getByRole('button', { name: 'your account' }).click();
+  await page.getByRole('button', { name: 'sign out' }).click();
+}
+
 test.afterEach(() => Promise.all(devices.splice(0).map((context) => context.close())));
 
 async function openDevice(browser, save) {
@@ -45,7 +50,7 @@ async function signIn(page, email, action = 'sign-in') {
   await googleButton(page).click();
   await popup;
   // The pop-up loads the whole app again before it reports back, which is slow on a busy machine.
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('☁ synced')).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.context().pages().length).toBe(1);
 }
 
@@ -262,7 +267,7 @@ test('changes made while the server can’t be reached survive a reload and sync
 
   const titles = ['Move me', 'Added elsewhere', 'Added offline'];
   await expect.poll(() => savedTitles(other), { timeout: 20_000 }).toEqual(titles);
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('☁ synced')).toBeVisible({ timeout: 20_000 });
   expect(lost).toBe(1);
   expect(await savedTitles(other)).toEqual(titles);
   for (const device of [page, other]) {
@@ -282,7 +287,7 @@ test('changes not sent before signing out wait for the same person', async ({ br
   await page.context().route('**/fate', (route) => route.abort());
   await addTask(page, 'Unsent errand');
   await expect(page.getByText('1 change waiting to sync')).toBeVisible();
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
   await expect(task(page, 'Unsent errand')).toHaveCount(0);
   // The change stays in the queue, and not where the app's first paint looks.
@@ -295,7 +300,7 @@ test('changes not sent before signing out wait for the same person', async ({ br
   await signUp(page, newEmail('someone-else'));
   await addTask(page, 'Someone else’s errand');
   await expect.poll(() => savedTitles(page)).toEqual(['Someone else’s errand']);
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
 
   await signIn(page, email);
@@ -381,7 +386,7 @@ test('signing in keeps the running timer, and signing out returns to the guest b
   await expect(page.getByText('nice work!')).toBeVisible();
   await page.getByRole('button', { name: 'save it for later' }).click();
 
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
   await expect(task(page, 'Guest chore')).toBeVisible();
   await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
@@ -440,7 +445,7 @@ test('importing a guest board appends it once, however often it is retried', asy
   await laptop.reload();
   await expect(laptop.getByText(/^Guest (one|two)$/)).toHaveCount(4);
 
-  await phone.getByRole('button', { name: 'sign out' }).click();
+  await signOut(phone);
   await expect(phone.getByText(/^Guest (one|two)$/)).toHaveText(['Guest one', 'Guest two']);
   await expect(task(phone, 'Already synced')).toHaveCount(0);
 });
@@ -473,7 +478,7 @@ test('a browser that blocks popups signs in on the same page', async ({ browser 
     await returnFromGoogle(route, origin);
   });
   await googleButton(page).click();
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  await expect(page.getByText('☁ synced')).toBeVisible();
   expect(page.url()).toBe(`${origin}/`);
 });
 
@@ -496,7 +501,7 @@ test('an iPhone Home Screen app signs in on the same page', async ({ browser }) 
     await returnFromGoogle(route, origin);
   });
   await googleButton(page).click();
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  await expect(page.getByText('☁ synced')).toBeVisible();
   expect(page.url()).toBe(`${origin}/`);
 });
 
@@ -507,10 +512,12 @@ test('deleting an account removes its board and keeps the guest board', async ({
   await addTask(page, 'Gone for good');
   await expect.poll(() => savedTitles(page)).toEqual(['Gone for good']);
 
+  await page.getByRole('button', { name: 'your account' }).click();
   await page.getByRole('button', { name: 'delete account' }).click();
   await page.getByRole('button', { name: 'keep it' }).click();
   await expect(task(page, 'Gone for good')).toBeVisible();
 
+  await page.getByRole('button', { name: 'your account' }).click();
   await page.getByRole('button', { name: 'delete account' }).click();
   await page.getByRole('button', { name: 'delete for good' }).click();
   await expect(googleButton(page)).toBeVisible();
@@ -575,7 +582,7 @@ test('signing in on two devices keeps every figure from both, once', async ({ br
 
   // Loading and signing in again adds nothing.
   await second.reload();
-  await second.getByRole('button', { name: 'sign out' }).click();
+  await signOut(second);
   await expect.poll(() => shelfNames(second)).toEqual(['Bamboo After Rain']);
   await signIn(second, email);
   await expect.poll(() => shelfNames(second)).toEqual(['Walking Into Spring']);
@@ -643,7 +650,7 @@ for (const waiting of [1, 2]) {
     const tab = await second.context().newPage();
     await tab.route('**/api/collection', (route) => route.abort());
     await tab.goto('/');
-    await expect(tab.getByText(/synced as/)).toBeVisible();
+    await expect(tab.getByText('☁ synced')).toBeVisible();
 
     for (const page of [second, tab]) {
       await page.unroute('**/api/collection');
@@ -713,7 +720,7 @@ test('opening the app with everything already saved sends nothing back', async (
     if (request.url().includes('/api/collection')) sent.push(request.postDataJSON());
   });
   await page.reload();
-  await expect(page.getByText(/synced as/)).toBeVisible();
+  await expect(page.getByText('☁ synced')).toBeVisible();
   await expect.poll(() => sent.length).toBeGreaterThan(0);
   await page.waitForTimeout(1_000);
   expect(sent.map(({ boxes, sessions }) => boxes.length + sessions.length)).toEqual(
@@ -733,7 +740,7 @@ test('another account in the same browser does not get the first one’s figures
   const email = newEmail('owner');
   await signUp(page, email);
   await expect.poll(async () => (await savedCollection(page)).figures).toHaveProperty('ny-secret');
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect.poll(() => savedCollection(page)).toBe(401);
   await signUp(page, newEmail('visitor'));
   await expect.poll(async () => (await savedCollection(page)).displayed).not.toBeNull();
@@ -803,6 +810,7 @@ test('sharing the full collection is optional and keeps displayed figures first'
   const share = page.getByRole('button', { name: 'share my shelf' });
   await share.click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'shelf only (1)' })).toBeFocused();
   await dialog.getByRole('button', { name: 'shelf only (1)' }).click();
   await expect(page.getByText('link copied!')).toBeVisible();
   const shelf = await page.evaluate(() => navigator.clipboard.readText());
@@ -927,7 +935,7 @@ test('signing out removes the saved copy of the synced tasks', async ({ browser 
   await expect.poll(() => accountSaves(page)).toContain('Private errand');
   await expect.poll(() => savedTitles(page)).toEqual(['Private errand']);
 
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
   await expect.poll(() => accountSaves(page)).not.toContain('Private errand');
   await signUp(page, newEmail('next'));
@@ -985,7 +993,7 @@ test('a session check that fails at startup keeps the account’s board and boxe
 
   failing = false;
   await page.getByRole('button', { name: 'try again' }).click();
-  await expect(page.getByText(/synced as/)).toBeVisible();
+  await expect(page.getByText('☁ synced')).toBeVisible();
   await expect.poll(async () => (await savedCollection(page)).waiting).toBe(2);
   await expect.poll(() => savedTitles(page)).toEqual(['Account errand', 'Added meanwhile']);
 });
@@ -1000,7 +1008,7 @@ test('after signing out, a slow or failed session check never shows the account 
   // The page now starts with this account's saved board.
   await page.reload();
   await expect(task(page, 'Private errand')).toBeVisible();
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
 
   const held = [];
@@ -1066,7 +1074,7 @@ test('a changed name follows the account and leaves the browser’s own name alo
   await laptop.unroute('**/api/auth/get-session');
   await laptop.reload();
 
-  await laptop.getByRole('button', { name: 'sign out' }).click();
+  await signOut(laptop);
   await expect(greeting(laptop, 'gadf')).toBeVisible();
   await expect.poll(() => accountSaves(laptop)).not.toContain('Robin');
 });
@@ -1137,7 +1145,7 @@ test('focus history follows the account, and signing out brings back the browser
   await expect(history.getByText('Phone work')).toBeVisible();
   await laptop.getByTitle('close').click();
 
-  await laptop.getByRole('button', { name: 'sign out' }).click();
+  await signOut(laptop);
   await laptop.getByRole('button', { name: 'focus history' }).click();
   await expect(history.getByText('Laptop work')).toBeVisible();
   await expect(history.getByText('Phone work')).toHaveCount(0);
@@ -1172,6 +1180,7 @@ test('a session finished offline reaches the account, and deleting the account r
   await comeBack(page);
   await expect.poll(() => savedSessions(page)).toEqual(['Offline task']);
 
+  await page.getByRole('button', { name: 'your account' }).click();
   await page.getByRole('button', { name: 'delete account' }).click();
   await page.getByRole('button', { name: 'delete for good' }).click();
   await expect(googleButton(page)).toBeVisible();
@@ -1209,7 +1218,7 @@ test('a session that ran out while the app was closed reaches the account, and s
   await page.getByRole('button', { name: 'save it for later' }).click();
   await start();
   await expect.poll(savedTimer).toContain('Closed-app task');
-  await page.getByRole('button', { name: 'sign out' }).click();
+  await signOut(page);
   await expect(googleButton(page)).toBeVisible();
   await expect.poll(savedTimer).not.toContain('Closed-app task');
   await expect(page.locator('header')).toContainText('/ 45:00');
@@ -1308,9 +1317,76 @@ test('signing in keeps the session the account is running, or brings this browse
   await expect(laptop.getByTitle('end session')).toBeVisible();
 
   // Signing out leaves the account's session alone, whatever happens here next.
-  await phone.getByRole('button', { name: 'sign out' }).click();
+  await signOut(phone);
   await expect(googleButton(phone)).toBeVisible();
   await phone.getByTitle('end session').click();
   await comeBack(laptop);
   await expect(laptop.getByTitle('end session')).toBeVisible();
+});
+
+test('the account window holds the address, and a phone can open it', async ({ browser }) => {
+  const email = newEmail('account');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await expect(page.getByText(email)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /sign out|delete account/ })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.getByRole('button', { name: 'your account' }).click();
+  const dialog = page.getByRole('dialog', { name: 'your account' });
+  await expect(dialog).toContainText(`signed in as ${email}`);
+  await expect(dialog.getByRole('link')).toHaveText(['privacy', 'terms']);
+  await dialog.getByRole('button', { name: 'delete account' }).click();
+  await expect(dialog.getByRole('button', { name: 'keep it' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'your account' })).toBeFocused();
+});
+
+test('a task put back and a session picked up again reach the other device', async ({
+  browser,
+}) => {
+  const email = newEmail('undo');
+  const laptop = await openDevice(browser);
+  await signUp(laptop, email);
+  for (const title of ['One', 'Two', 'Three']) await addTask(laptop, title);
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+  await expect(task(phone, 'Two')).toBeVisible();
+
+  await laptop.getByRole('button', { name: 'remove Two' }).click();
+  await expect(task(phone, 'Two')).toHaveCount(0);
+  await laptop.getByRole('button', { name: 'undo' }).click();
+  await expect(task(phone, 'Two')).toBeVisible();
+  await expect.poll(() => savedTitles(phone)).toEqual(['One', 'Two', 'Three']);
+
+  await laptop.getByRole('button', { name: 'start session' }).click();
+  await laptop.getByRole('button', { name: /^start ·/ }).click();
+  const timer = phone.getByRole('group', { name: 'session timer' });
+  await expect(timer).toBeVisible();
+  await laptop.getByRole('button', { name: 'end session' }).click();
+  await expect(timer).toHaveCount(0);
+  await laptop.getByRole('button', { name: 'undo' }).click();
+  await expect(timer).toContainText('focusing…');
+});
+
+test('the account window stays open while the board loads behind it', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('early'));
+  await addTask(page, 'Loads late');
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route('**/api/auth/get-session*', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'your account' }).click();
+  const signOutButton = page.getByRole('button', { name: 'sign out' });
+  await expect(signOutButton).toBeDisabled();
+  release();
+  await expect(signOutButton).toBeEnabled();
+  await expect(page.getByText('☁ synced')).toBeVisible();
+  await signOutButton.click();
+  await expect(googleButton(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
