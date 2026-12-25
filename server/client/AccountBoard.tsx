@@ -109,7 +109,7 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
         <Suspense
           fallback={
             <>
-              <AccountBar email={email} />
+              <AccountBar email={email} loading />
               <BoardSpace />
             </>
           }
@@ -260,16 +260,21 @@ class BoardLoadBoundary extends Component<
 function AccountBar({
   children,
   email,
+  loading = false,
   notice,
   onDismiss,
 }: {
   children?: ReactNode;
   email: string;
+  // The loaded board replaces this bar, which would drop a confirmation that was already open.
+  loading?: boolean;
   notice?: string | null;
   onDismiss?: () => void;
 }) {
+  const [deleting, setDeleting] = useState(false);
   return (
     <div {...stylex.props(styles.bar)}>
+      <AboutLinks />
       {notice && (
         <span role="status" {...stylex.props(styles.notice)}>
           {notice}
@@ -280,12 +285,77 @@ function AccountBar({
           )}
         </span>
       )}
-      {children}
-      <span {...stylex.props(styles.label)}>☁ synced as {email}</span>
-      <button onClick={() => void auth.signOut()} {...stylex.props(styles.pillButton)}>
-        sign out
-      </button>
+      {deleting ? (
+        <DeleteAccount onCancel={() => setDeleting(false)} />
+      ) : (
+        <>
+          {children}
+          <span {...stylex.props(styles.label)}>☁ synced as {email}</span>
+          <button onClick={() => void auth.signOut()} {...stylex.props(styles.pillButton)}>
+            sign out
+          </button>
+          <button
+            disabled={loading}
+            onClick={() => setDeleting(true)}
+            {...stylex.props(styles.textButton)}
+          >
+            delete account
+          </button>
+        </>
+      )}
     </div>
+  );
+}
+
+function DeleteAccount({ onCancel }: { onCancel: () => void }) {
+  const session = auth.useSession();
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const confirm = async () => {
+    setBusy(true);
+    setFailed(false);
+    const { error } = await auth.deleteUser().catch((error: unknown) => ({ error }));
+    setBusy(false);
+    if (error) setFailed(true);
+    else void session.refetch();
+  };
+
+  return (
+    <>
+      <span role="alert" {...stylex.props(styles.notice)}>
+        {failed
+          ? "That didn't work, so your account is still here. Please try again."
+          : "Delete your account and synced tasks? This can't be undone."}
+      </span>
+      <button disabled={busy} onClick={onCancel} {...stylex.props(styles.pillButton)}>
+        keep it
+      </button>
+      <button
+        disabled={busy}
+        onClick={() => void confirm()}
+        {...stylex.props(styles.pillButton, styles.dangerButton)}
+      >
+        delete for good
+      </button>
+    </>
+  );
+}
+
+function AboutLinks() {
+  return (
+    <span {...stylex.props(styles.about)}>
+      <span {...stylex.props(styles.tagline)}>
+        Focus Friends: a focus timer, task board and collectible shelf ·{' '}
+      </span>
+      <a href="/privacy" {...stylex.props(styles.aboutLink)}>
+        privacy
+      </a>{' '}
+      ·{' '}
+      <a href="/terms" {...stylex.props(styles.aboutLink)}>
+        terms
+      </a>
+    </span>
   );
 }
 
@@ -313,12 +383,13 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div {...stylex.props(styles.bar)}>
+      <AboutLinks />
       {failed && (
         <span role="alert" {...stylex.props(styles.notice)}>
           Google sign-in didn't finish. Please try again.
         </span>
       )}
-      <span {...stylex.props(styles.label)}>☁ sync your tasks</span>
+      <span {...stylex.props(styles.label, styles.tagline)}>☁ sync your tasks</span>
       <button
         disabled={busy}
         onClick={() => void start()}
@@ -391,6 +462,32 @@ const styles = stylex.create({
     fontSize: '13px',
     fontWeight: 900,
     boxShadow: '0 3px 8px rgba(74, 59, 82, 0.08)',
+  },
+  textButton: {
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    color: '#8D7596',
+    padding: '8px 4px',
+    fontSize: '12px',
+    fontWeight: 800,
+    textDecoration: 'underline',
+  },
+  dangerButton: {
+    background: '#B8395B',
+    color: '#fff',
+  },
+  about: {
+    marginRight: 'auto',
+    color: '#8D7596',
+    fontSize: '12px',
+    fontWeight: 700,
+  },
+  tagline: {
+    display: { default: 'inline', [breakpoints.mobile]: 'none' },
+  },
+  aboutLink: {
+    color: 'inherit',
   },
   googleButton: {
     display: 'inline-flex',

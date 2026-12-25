@@ -19,7 +19,11 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
         }}
         {...stylex.props(styles.card)}
       >
-        <div {...stylex.props(styles.title)}>hey there!</div>
+        <h1 {...stylex.props(styles.title)}>welcome to Focus Friends!</h1>
+        <p {...stylex.props(styles.about)}>
+          A cozy focus timer and task board. Finish a session to open a blind box and grow your
+          shelf of friends. It's free, and you don't need an account.
+        </p>
         <div {...stylex.props(styles.question)}>what should we call you?</div>
         <input
           autoFocus
@@ -40,6 +44,15 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
           >
             continue
           </button>
+        </div>
+        <div {...stylex.props(styles.links)}>
+          <a href="/privacy" {...stylex.props(styles.link)}>
+            privacy policy
+          </a>{' '}
+          ·{' '}
+          <a href="/terms" {...stylex.props(styles.link)}>
+            terms
+          </a>
         </div>
       </form>
     </div>
@@ -69,10 +82,27 @@ const styles = stylex.create({
     gap: '14px',
   },
   title: {
+    margin: 0,
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
-    fontSize: '28px',
+    fontSize: '26px',
+    lineHeight: 1.2,
     color: '#4A3B52',
+  },
+  about: {
+    margin: 0,
+    fontSize: '15px',
+    lineHeight: 1.5,
+    fontWeight: 700,
+    color: '#6E5A78',
+  },
+  links: {
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#8D7596',
+  },
+  link: {
+    color: 'inherit',
   },
   question: {
     fontSize: '14px',
