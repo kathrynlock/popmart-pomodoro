@@ -651,3 +651,61 @@ test('a session that ended while away removes the saved copy of the tasks', asyn
   await expect(task(page, 'Private errand')).toHaveCount(0);
   await expect.poll(() => accountSaves(page)).not.toContain('Private errand');
 });
+
+const greeting = (page, name) => page.getByText(`hey there, ${name}!`);
+
+async function rename(page, name, button = 'change your name') {
+  await page.getByTitle(button).click();
+  await page.getByRole('textbox', { name: 'your name' }).fill(name);
+  await page.getByRole('button', { name: 'save', exact: true }).click();
+}
+
+test('a changed name follows the account and leaves the browser’s own name alone', async ({
+  browser,
+}) => {
+  const email = newEmail('name');
+  const laptop = await openDevice(browser);
+  await rename(laptop, 'gadf', 'add your name');
+  await expect(greeting(laptop, 'gadf')).toBeVisible();
+  await signUp(laptop, email);
+  await expect(greeting(laptop, 'gadf')).toBeVisible();
+
+  // Nobody has chosen a name for the account, so this device uses the one from Google.
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+  await expect(greeting(phone, 'Test')).toBeVisible();
+
+  await rename(laptop, '  Robin  ');
+  await expect(greeting(laptop, 'Robin')).toBeVisible();
+  await phone.reload();
+  await expect(greeting(phone, 'Robin')).toBeVisible();
+
+  // The saved name shows before the account answers.
+  await laptop.route('**/api/auth/get-session', () => {});
+  await laptop.reload();
+  await expect(greeting(laptop, 'Robin')).toBeVisible();
+  await expect(laptop.getByTitle('change your name')).toBeDisabled();
+  await laptop.unroute('**/api/auth/get-session');
+  await laptop.reload();
+
+  await laptop.getByRole('button', { name: 'sign out' }).click();
+  await expect(greeting(laptop, 'gadf')).toBeVisible();
+  await expect.poll(() => accountSaves(laptop)).not.toContain('Robin');
+});
+
+test('a name that fails to save says so and can be tried again', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('rename'));
+  await page.route('**/api/auth/update-user', (route) => route.abort());
+  await rename(page, 'Robin');
+  await expect(page.getByRole('alert')).toHaveText("Couldn't save that. Please try again.");
+  await page.unroute('**/api/auth/update-user');
+  await page.getByRole('button', { name: 'save', exact: true }).click();
+  await expect(greeting(page, 'Robin')).toBeVisible();
+
+  const tooLong = await page.request.post('/api/auth/update-user', {
+    headers: { origin: new URL(page.url()).origin },
+    data: { nickname: 'x'.repeat(31) },
+  });
+  expect(tooLong.status()).toBe(400);
+});

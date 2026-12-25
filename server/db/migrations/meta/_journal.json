@@ -15,6 +15,13 @@
       "when": 1798167381303,
       "tag": "20261225025621_great_prowler",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798171827705,
+      "tag": "20261225041027_warm_lethal_legion",
+      "breakpoints": true
     }
   ]
 }

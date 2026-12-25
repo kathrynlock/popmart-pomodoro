@@ -88,3 +88,22 @@ test('opens an existing saved board in order and keeps new edits', async ({ page
   await page.reload();
   await expect(page.getByTitle('remove')).toHaveCount(0);
 });
+
+test('the name in the greeting can be changed, cancelled and removed', async ({ page }) => {
+  const input = page.getByRole('textbox', { name: 'your name' });
+  await page.getByTitle('add your name').click();
+  await input.fill('Robin');
+  await input.press('Enter');
+  await expect(page.getByText('hey there, Robin!')).toBeVisible();
+
+  await page.getByTitle('change your name').click();
+  await input.fill('Someone else');
+  await input.press('Escape');
+  await page.reload();
+  await expect(page.getByText('hey there, Robin!')).toBeVisible();
+
+  await page.getByTitle('change your name').click();
+  await input.fill('');
+  await input.press('Enter');
+  await expect(page.getByText('hey there!')).toBeVisible();
+});

@@ -171,7 +171,7 @@ function SyncedBoard({
 
   useEffect(() => storage.setAccountTasks(userId, board.tasks), [board.tasks, userId]);
   // Signing out unmounts this board; closing the page doesn't.
-  useEffect(() => () => storage.removeAccountTasks(userId), [userId]);
+  useEffect(() => () => storage.removeAccountCopies(userId), [userId]);
 
   useEffect(() => {
     void firstLive.then(() => refreshBoard(client));
