@@ -9,11 +9,16 @@ const withoutTokens = async <Account extends object>(account: Account) => ({
 
 async function deleteSavedData({ id }: { id: string }) {
   const { db, eq } = await import('void/db');
-  const { focusSession, ownedBox, shelf, taskBoard } = await import('./db/schema.ts');
+  const { getVoidFatePersistenceKey } = await import('void-fate/persistence');
+  const { fateMutationReceipts, focusSession, ownedBox, shelf, taskBoard } =
+    await import('./db/schema.ts');
   await db.batch([
     db.delete(taskBoard).where(eq(taskBoard.id, id)),
     db.delete(ownedBox).where(eq(ownedBox.userId, id)),
     db.delete(focusSession).where(eq(focusSession.userId, id)),
+    db
+      .delete(fateMutationReceipts)
+      .where(eq(fateMutationReceipts.scope, getVoidFatePersistenceKey(id))),
     db.delete(shelf).where(eq(shelf.userId, id)),
   ]);
 }

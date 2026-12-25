@@ -118,37 +118,46 @@ test('two signed-in devices share creates, moves and deletes', async ({ browser 
   await expect(task(laptop, 'Second errand')).toBeVisible();
 });
 
-test('a device with an out-of-date board cannot overwrite newer changes', async ({ browser }) => {
+test('edits from a device with an out-of-date board combine with newer ones', async ({
+  browser,
+}) => {
   const email = newEmail('stale');
   const laptop = await openDevice(browser);
   await signUp(laptop, email);
+  await addTask(laptop, 'Shared errand');
+  await addTask(laptop, 'Deleted errand');
   const phone = await openDevice(browser);
   // Without live updates the phone keeps showing the board it loaded.
   await phone.route('**/fate-live**', (route) => route.abort());
   await signIn(phone, email);
+  await expect(task(phone, 'Deleted errand')).toBeVisible();
 
   await addTask(laptop, 'Laptop change');
-  await phone.getByTitle('add a task').first().click();
-  await phone.getByPlaceholder('what needs doing?').fill('Stale phone change');
-  await phone.getByRole('button', { name: 'add it' }).click();
+  await card(laptop, 'Deleted errand').getByTitle('remove').click();
+  await expect.poll(() => savedTitles(laptop)).toEqual(['Shared errand', 'Laptop change']);
+  // A change to a task another device deleted does nothing.
+  await card(phone, 'Deleted errand').getByRole('button', { name: 'start ›' }).click();
+  await addTask(phone, 'Phone change');
+  await card(phone, 'Shared errand').getByRole('button', { name: 'start ›' }).click();
 
-  await expect(phone.getByText(/changed on another device/)).toBeVisible();
+  const titles = ['Shared errand', 'Laptop change', 'Phone change'];
+  await expect.poll(() => savedTitles(phone)).toEqual(titles);
   await expect(task(phone, 'Laptop change')).toBeVisible();
-  await expect(task(phone, 'Stale phone change')).toHaveCount(0);
-  expect(await savedTitles(phone)).toEqual(['Laptop change']);
-
-  await addTask(phone, 'Phone retry');
-  await laptop.reload();
-  await expect(laptop.getByText(/change$|retry$/)).toHaveText(['Laptop change', 'Phone retry']);
-
+  await expect(task(phone, 'Deleted errand')).toHaveCount(0);
+  await expect
+    .poll(async () => (await savedBoard(phone)).tasks.map(({ status }) => status))
+    .toEqual(['progress', 'backlog', 'backlog']);
   const board = await savedBoard(phone);
+  await expect(task(laptop, 'Phone change')).toBeVisible();
+
+  // Tabs open since before edits were saved one by one still save the whole board.
   const stale = await fate(phone, {
     kind: 'mutation',
     name: 'board.replaceTasks',
     input: { id: board.id, revision: board.revision - 1, tasks: [] },
   });
   expect(stale.error.message).toContain('changed on another device');
-  expect(await savedTitles(phone)).toEqual(['Laptop change', 'Phone retry']);
+  expect(await savedTitles(phone)).toEqual(titles);
 });
 
 test('quick changes on one device all save, in order, while earlier ones are in flight', async ({
@@ -174,29 +183,114 @@ test('quick changes on one device all save, in order, while earlier ones are in 
   await page.unrouteAll({ behavior: 'wait' });
 
   await expect
-    .poll(async () => (await savedBoard(page)).tasks)
+    .poll(async () =>
+      (await savedBoard(page)).tasks.map(({ status, title }) => ({ status, title })),
+    )
     .toEqual([
-      { id: 1, title: 'First quick', desc: '', status: 'progress' },
-      { id: 3, title: 'Third quick', desc: '', status: 'progress' },
+      { title: 'First quick', status: 'progress' },
+      { title: 'Third quick', status: 'progress' },
     ]);
   await expect(page.getByText(/changed on another device|Couldn't reach/)).toHaveCount(0);
 });
 
 test('a board that fails to load keeps the app usable and can be retried', async ({ browser }) => {
-  const page = await openDevice(browser);
   const email = newEmail('offline');
-  await signUp(page, email);
-  await addTask(page, 'Survives an outage');
-  await expect.poll(() => savedTitles(page)).toEqual(['Survives an outage']);
+  const laptop = await openDevice(browser);
+  await signUp(laptop, email);
+  await addTask(laptop, 'Survives an outage');
+  await expect.poll(() => savedTitles(laptop)).toEqual(['Survives an outage']);
 
-  await page.route('**/fate', (route) => route.abort());
-  await page.reload();
+  // This browser has no saved copy of the board to fall back on.
+  const page = await openDevice(browser);
+  await page.context().route('**/fate', (route) => route.abort());
+  await signIn(page, email);
   await expect(page.getByText("Couldn't load your synced board.")).toBeVisible();
   await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
 
-  await page.unroute('**/fate');
+  await page.context().unroute('**/fate');
   await page.getByRole('button', { name: 'try again' }).click();
   await expect(task(page, 'Survives an outage')).toBeVisible();
+});
+
+test('changes made while the server can’t be reached survive a reload and sync later, once', async ({
+  browser,
+}) => {
+  const email = newEmail('queue');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await addTask(page, 'Move me');
+  await addTask(page, 'Remove me');
+  await expect.poll(() => savedTitles(page)).toEqual(['Move me', 'Remove me']);
+  const other = await openDevice(browser);
+  await signIn(other, email);
+  await expect(task(other, 'Remove me')).toBeVisible();
+
+  await page.context().setOffline(true);
+  await card(page, 'Move me').getByRole('button', { name: 'start ›' }).click();
+  await card(page, 'Remove me').getByTitle('remove').click();
+  await addTask(page, 'Added offline');
+  await expect(page.getByText('3 changes waiting to sync')).toBeVisible();
+  await addTask(other, 'Added elsewhere');
+  await expect.poll(() => savedTitles(other)).toEqual(['Move me', 'Remove me', 'Added elsewhere']);
+
+  // The page loads, but the server still can't take any changes, and one answer gets lost.
+  await page.context().route('**/fate', (route) => route.abort());
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(card(page, 'Move me').getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(task(page, 'Added offline')).toBeVisible();
+  await expect(task(page, 'Remove me')).toHaveCount(0);
+  await expect(page.getByText(/changes waiting to sync/)).toBeVisible();
+  let lost = 0;
+  await page.context().unroute('**/fate');
+  await page.context().route('**/fate', async (route) => {
+    if (lost || !route.request().postData()?.includes('Added offline')) return route.continue();
+    lost++;
+    await route.fetch();
+    await route.abort();
+  });
+
+  const titles = ['Move me', 'Added elsewhere', 'Added offline'];
+  await expect.poll(() => savedTitles(other), { timeout: 20_000 }).toEqual(titles);
+  await expect(page.getByText(`synced as ${email}`)).toBeVisible({ timeout: 20_000 });
+  expect(lost).toBe(1);
+  expect(await savedTitles(other)).toEqual(titles);
+  for (const device of [page, other]) {
+    await expect(task(device, 'Added elsewhere')).toBeVisible();
+    await expect(task(device, 'Added offline')).toHaveCount(1);
+    await expect(task(device, 'Remove me')).toHaveCount(0);
+    await expect(card(device, 'Move me').getByRole('button', { name: '‹ back' })).toBeVisible();
+  }
+});
+
+test('changes not sent before signing out wait for the same person', async ({ browser }) => {
+  const email = newEmail('left');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await addTask(page, 'Saved errand');
+  await expect.poll(() => savedTitles(page)).toEqual(['Saved errand']);
+  await page.context().route('**/fate', (route) => route.abort());
+  await addTask(page, 'Unsent errand');
+  await expect(page.getByText('1 change waiting to sync')).toBeVisible();
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect(googleButton(page)).toBeVisible();
+  await expect(task(page, 'Unsent errand')).toHaveCount(0);
+  // The change stays in the queue, and not where the app's first paint looks.
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(
+    /(Saved|Unsent) errand/,
+  );
+  await page.context().unroute('**/fate');
+
+  await signUp(page, newEmail('someone-else'));
+  await addTask(page, 'Someone else’s errand');
+  await expect.poll(() => savedTitles(page)).toEqual(['Someone else’s errand']);
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect(googleButton(page)).toBeVisible();
+
+  await signIn(page, email);
+  await expect(task(page, 'Unsent errand')).toBeVisible();
+  await expect.poll(() => savedTitles(page)).toEqual(['Saved errand', 'Unsent errand']);
 });
 
 test('a device that loses its live connection catches up when it reconnects', async ({
@@ -712,13 +806,26 @@ test('the privacy policy and terms are linked from the app', async ({ browser })
   }
 });
 
+// Everything this browser keeps for its accounts, in both kinds of storage.
 const accountSaves = (page) =>
-  page.evaluate(() =>
-    Object.keys(localStorage)
+  page.evaluate(async () => {
+    const saves = Object.keys(localStorage)
       .filter((key) => key.startsWith('focus-friends-account:'))
-      .map((key) => localStorage.getItem(key))
-      .join(),
-  );
+      .map((key) => localStorage.getItem(key));
+    const done = (request) =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    if ((await indexedDB.databases()).some(({ name }) => name === 'focus-friends-boards')) {
+      const db = await done(indexedDB.open('focus-friends-boards'));
+      for (const name of db.objectStoreNames) {
+        saves.push(JSON.stringify(await done(db.transaction(name).objectStore(name).getAll())));
+      }
+      db.close();
+    }
+    return saves.join();
+  });
 
 test('a returning visit shows the last synced tasks before the account answers', async ({
   browser,
@@ -746,7 +853,7 @@ test('a returning visit shows the last synced tasks before the account answers',
   await laptop.goto('/');
   await expect(task(laptop, 'From last time')).toBeVisible();
   await expect(task(laptop, 'Added elsewhere')).toHaveCount(0);
-  await expect(laptop.getByRole('button', { name: 'add a task' })).toHaveCount(0);
+  await expect(laptop.locator('[inert]').getByTitle('add a task')).toBeVisible();
 
   answer();
   await expect(task(laptop, 'Added elsewhere')).toBeVisible();
@@ -773,6 +880,7 @@ test('a session that ended while away removes the saved copy of the tasks', asyn
   await signUp(page, newEmail('expired'));
   await addTask(page, 'Private errand');
   await expect.poll(() => accountSaves(page)).toContain('Private errand');
+  await expect.poll(() => savedTitles(page)).toEqual(['Private errand']);
   await page.context().clearCookies();
   await page.reload();
   await expect(googleButton(page)).toBeVisible();
@@ -800,7 +908,7 @@ test('a session check that fails at startup keeps the account’s board and boxe
   await page.reload();
   await expect(checkFailedNotice(page)).toBeVisible();
   await expect(task(page, 'Account errand')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'add a task' })).toHaveCount(0);
+  await addTask(page, 'Added meanwhile');
   await expect(googleButton(page)).toHaveCount(0);
 
   // A box earned meanwhile stays with the account.
@@ -811,7 +919,7 @@ test('a session check that fails at startup keeps the account’s board and boxe
   await page.clock.resume();
   await page.getByRole('button', { name: 'save it for later' }).click();
   expect(await accountSaves(page)).toContain('Account errand');
-  expect((await savedCollection(page)).waiting).toBe(1);
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(2);
   const failedChecks = checks;
   await page.waitForTimeout(1_000);
   expect(checks).toBe(failedChecks);
@@ -820,7 +928,7 @@ test('a session check that fails at startup keeps the account’s board and boxe
   await page.getByRole('button', { name: 'try again' }).click();
   await expect(page.getByText(/synced as/)).toBeVisible();
   await expect.poll(async () => (await savedCollection(page)).waiting).toBe(2);
-  await addTask(page, 'Editable again');
+  await expect.poll(() => savedTitles(page)).toEqual(['Account errand', 'Added meanwhile']);
 });
 
 test('after signing out, a slow or failed session check never shows the account again', async ({

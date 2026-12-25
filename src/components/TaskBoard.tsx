@@ -26,7 +26,7 @@ export function TaskBoard() {
   // Only the drop reads this, so it stays out of state: a pointer move doesn't re-render the board.
   const dropTargetRef = useRef<{ status: TaskStatus; taskId: number | null } | null>(null);
   const tasks = useTasks();
-  const { moveTask, reorderTasks } = useTaskActions();
+  const { moveTask, placeTask } = useTaskActions();
   const { boardRef, moveByButton } = useTaskMove(tasks, moveTask);
   const particles = useContext(ParticleContext);
   const statuses: TaskStatus[] = ['backlog', 'progress', 'done'];
@@ -97,22 +97,14 @@ export function TaskBoard() {
         // Only move if target is different from current status
         if (dropTarget.taskId) {
           // Drop before specific task
-          const targetColumnTasks = tasks.filter((t) => t.status === dropTarget.status);
-          const targetIndex = targetColumnTasks.findIndex((t) => t.id === dropTarget.taskId);
+          if (tasks.some((t) => t.id === dropTarget.taskId && t.status === dropTarget.status)) {
+            placeTask(draggedTaskId, dropTarget.status, { id: dropTarget.taskId, side: 'before' });
 
-          if (targetIndex >= 0) {
-            const newTasks = tasks.filter((t) => t.id !== draggedTaskId);
-            const insertIndex = newTasks.findIndex((t) => t.id === dropTarget.taskId);
-            if (insertIndex >= 0) {
-              newTasks.splice(insertIndex, 0, { ...task, status: dropTarget.status });
-              reorderTasks(newTasks);
-
-              // Trigger confetti only on drop to done
-              if (dropTarget.status === 'done' && particles) {
-                const cx = window.innerWidth / 2;
-                const cy = window.innerHeight * 0.5;
-                particles.confetti(cx, cy, { count: 60, power: 8 });
-              }
+            // Trigger confetti only on drop to done
+            if (dropTarget.status === 'done' && particles) {
+              const cx = window.innerWidth / 2;
+              const cy = window.innerHeight * 0.5;
+              particles.confetti(cx, cy, { count: 60, power: 8 });
             }
           }
         } else {
@@ -133,19 +125,10 @@ export function TaskBoard() {
         const toIndex = columnTasks.findIndex((t) => t.id === dropTarget.taskId);
 
         if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
-          const reordered = [...columnTasks];
-          const [movedTask] = reordered.splice(fromIndex, 1);
-          reordered.splice(toIndex, 0, movedTask);
-
-          let reorderedIndex = 0;
-          const newTasks = tasks.map((t) => {
-            if (t.status === dropTarget.status) {
-              return reordered[reorderedIndex++];
-            }
-            return t;
+          placeTask(draggedTaskId, dropTarget.status, {
+            id: dropTarget.taskId,
+            side: toIndex > fromIndex ? 'after' : 'before',
           });
-
-          reorderTasks(newTasks);
         }
       }
     }

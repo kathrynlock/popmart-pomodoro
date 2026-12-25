@@ -1,3 +1,4 @@
+export { fateMutationReceipts } from 'void-fate/schema-d1';
 import { integer, primaryKey, sqliteTable, text } from 'void/schema-d1';
 import type { SyncedTimer, Task } from '../../src/types/index.ts';
 

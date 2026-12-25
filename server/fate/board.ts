@@ -1,13 +1,16 @@
 import { z } from 'zod';
+import type { TaskChange } from '../../src/services/taskChanges.ts';
 import type { Task } from '../../src/types/index.ts';
 
 export const TASK_LIMIT = 300;
 
+const taskId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const status = z.enum(['backlog', 'progress', 'done']);
 const task = z.object({
-  id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  id: taskId,
   title: z.string().max(300),
   desc: z.string().max(3000),
-  status: z.enum(['backlog', 'progress', 'done']),
+  status,
 });
 
 const tasks = z
@@ -18,6 +21,21 @@ const tasks = z
     'Task ids must be unique.',
   );
 
+const change: z.ZodType<TaskChange> = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('add'), task }),
+  z.object({
+    type: z.literal('move'),
+    id: taskId,
+    status,
+    beside: z.object({ id: taskId, side: z.enum(['before', 'after']) }).optional(),
+  }),
+  z.object({ type: z.literal('remove'), id: taskId }),
+]);
+
+// `key` tells a device its own changes apart. The server has no use for it.
+export const changeTasksInput = z.object({ id: z.string(), key: z.uuid(), change });
+
+// Tabs and stored copies of the app from before `changeTasks` still save this way.
 export const replaceTasksInput = z.object({
   id: z.string(),
   revision: z.number().int().nonnegative(),
@@ -53,6 +71,7 @@ export const setTimerInput = z.object({
 });
 
 export type SetTimerInput = z.infer<typeof setTimerInput>;
+export type ChangeTasksInput = z.infer<typeof changeTasksInput>;
 export type ReplaceTasksInput = z.infer<typeof replaceTasksInput>;
 export type ImportGuestInput = z.infer<typeof importGuestInput>;
 

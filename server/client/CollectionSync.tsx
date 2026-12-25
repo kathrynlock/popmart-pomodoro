@@ -3,6 +3,7 @@ import { useAppState } from '../../src/context/AppContext.tsx';
 import { type Collection, mergeBoxes } from '../../src/services/collection.ts';
 import { mergeSessions } from '../../src/services/history.ts';
 import { storage } from '../../src/services/storage.ts';
+import { forgetBoard } from './savedBoard.ts';
 
 type Saved = Pick<Collection, 'boxes' | 'sessions'> & { displayed: string[] | null };
 
@@ -19,6 +20,7 @@ export function GuestCollection() {
   useEffect(() => {
     if (account === null) return;
     storage.removeAccountCopies(account);
+    void forgetBoard(account);
     dispatch({
       type: 'USE_COLLECTION',
       payload: { ...storage.getGuestCollection(), account: null },
