@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { defineConfig } from '@playwright/test';
 
 const staticApp = 'http://127.0.0.1:5198';
@@ -13,10 +14,12 @@ const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
 const flags = process.argv.join(' ').match(/--project(=\S+|( (?!-)\S+)+)/g) ?? [];
 const only =
   flags.length === 1 ? /^--project[= ](static|preview|offline)$/.exec(flags[0])?.[1] : undefined;
+const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const testAuth = {
   AUTH_GOOGLE_CLIENT_ID: 'test-client-id',
   AUTH_GOOGLE_CLIENT_SECRET: 'test-client-secret',
   TEST_PASSWORD_SIGN_IN: '1',
+  VAPID_PRIVATE_KEY: JSON.stringify(privateKey.export({ format: 'jwk' })),
 };
 
 export default defineConfig({

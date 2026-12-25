@@ -1,5 +1,5 @@
 export { fateMutationReceipts } from 'void-fate/schema-d1';
-import { integer, primaryKey, sqliteTable, text } from 'void/schema-d1';
+import { index, integer, primaryKey, sqliteTable, text } from 'void/schema-d1';
 import type { SyncedTimer, Task } from '../../src/types/index.ts';
 
 // One ordered snapshot per account. `revision` guards every write; `guestImports` records
@@ -42,3 +42,18 @@ export const shelf = sqliteTable('shelf', {
   userId: text('user_id').primaryKey(),
   displayed: text('displayed', { mode: 'json' }).$type<string[]>().notNull(),
 });
+
+// The phones that get an alert when the account's timer ends. Each belongs to the sign-in it was
+// turned on with, so signing out stops its alerts.
+export const pushSubscription = sqliteTable(
+  'push_subscription',
+  {
+    endpoint: text('endpoint').primaryKey(),
+    auth: text('auth').notNull(),
+    p256dh: text('p256dh').notNull(),
+    savedAt: integer('saved_at').notNull(),
+    sessionId: text('session_id').notNull(),
+    userId: text('user_id').notNull(),
+  },
+  (table) => [index('push_subscription_user').on(table.userId)],
+);

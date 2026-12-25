@@ -1,7 +1,7 @@
 // Lets the app open when the connection is slow or gone. It answers only two kinds of request:
 // opening the page at "/" and the hashed files under /assets/. Everything else, including /api,
 // /fate, /fate-live, sign-in, /shelf, /privacy and /terms, goes to the network as if this file
-// weren't here.
+// weren't here. It also shows the alert the server sends a phone when the timer ends.
 //
 // Opening the page asks the network first, so a new deploy shows on the same visit. The copy stored
 // on this device is shown only if the network fails or takes longer than WAIT_MS; the visit then
@@ -105,3 +105,23 @@ async function store(response) {
     if (!needed.has(path) && !kept.has(path)) await files.delete(request);
   }
 }
+
+// iPhones stop delivering alerts to an app that gets one and doesn't show it, so this always does.
+self.addEventListener('push', (event) => {
+  const { title, body } = event.data.json();
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: '/icon-192.png',
+      tag: 'focus-friends-timer',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then(([open]) => open?.focus() ?? openApp()),
+  );
+});
+const openApp = () => self.clients.openWindow('/');

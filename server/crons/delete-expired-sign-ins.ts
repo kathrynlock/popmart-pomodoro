@@ -1,6 +1,7 @@
 import { sessionTable, verificationTable } from '@auth-schema';
 import { defineScheduled } from 'void';
-import { db, lt } from 'void/db';
+import { db, lt, notInArray } from 'void/db';
+import { pushSubscription } from '../db/schema.ts';
 
 export const cron = '17 9 * * *';
 
@@ -11,5 +12,14 @@ export default defineScheduled(async () => {
   await db.batch([
     db.delete(sessionTable).where(lt(sessionTable.expiresAt, now)),
     db.delete(verificationTable).where(lt(verificationTable.expiresAt, now)),
+    // Phones that were signed out.
+    db
+      .delete(pushSubscription)
+      .where(
+        notInArray(
+          pushSubscription.sessionId,
+          db.select({ id: sessionTable.id }).from(sessionTable),
+        ),
+      ),
   ]);
 });

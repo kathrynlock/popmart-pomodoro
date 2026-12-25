@@ -77,8 +77,8 @@ and the shelf stay in the browser either way.
 
 After signing in, a visitor can bring the browser's guest tasks into the account
 once. They are added after the account's tasks, and repeating the import changes
-nothing. Every save carries the board revision it started from, so a device with an
-out-of-date board reloads the latest version instead of overwriting it.
+nothing. Each task edit is sent as its own change and applied to the newest board, so edits from
+several devices combine.
 
 The Void tools need Node 24, so install dependencies with it:
 `npm exec --yes --package=node@24.22.3 -- npm ci`.
@@ -90,6 +90,10 @@ your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callba
 ```bash
 npx cf workers secrets update <name> --worker focus-friends --type secret_text --text "$(pbpaste)"
 ```
+
+Phone alerts are signed with `VAPID_PRIVATE_KEY`, which each deployed Worker needs too. Use
+`"$(node ../scripts/make-push-key.mjs)"` as the `--text`. Changing a key later stops alerts on every
+phone that has them on.
 
 Other commands:
 

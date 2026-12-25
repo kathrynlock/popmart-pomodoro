@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
-import { expect, test } from '@playwright/test';
+import { chromium, expect, test } from '@playwright/test';
 
 // The service worker (public/sw.js) against a production build: npx playwright test --project=offline
 // Playwright's routes see the worker's own requests, so they stand in for a slow network or a deploy.
@@ -43,13 +43,15 @@ const devices = [];
 test.afterEach(() => Promise.all(devices.splice(0).map((context) => context.close())));
 
 // Opens the app once online, and waits until this device has stored it.
-async function openDevice(browser, baseURL = test.info().project.use.baseURL) {
-  const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
+async function openDevice(browser, baseURL = test.info().project.use.baseURL, options, prepare) {
+  const context = await browser.newContext({ baseURL, reducedMotion: 'reduce', ...options });
   devices.push(context);
+  await prepare?.(context);
   const page = await context.newPage();
   await page.goto('/');
   await page.getByRole('button', { name: 'skip', exact: true }).click();
   await expect.poll(() => storedPage(page)).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   return page;
 }
 
@@ -363,4 +365,97 @@ test('/sw.js is always rechecked, and the switch-off removes the worker within o
     proxy.closeAllConnections();
     proxy.close();
   }
+});
+
+// Test browsers can't reach a push service, so this stands in for the one a phone would use.
+const usePushService = (context) =>
+  context.addInitScript(() => {
+    const read = () => JSON.parse(localStorage.getItem('test-push') ?? 'null');
+    const subscription = (saved) =>
+      saved && {
+        endpoint: saved.endpoint,
+        toJSON: () => saved,
+        unsubscribe: async () => localStorage.removeItem('test-push'),
+      };
+    PushManager.prototype.getSubscription = async () => subscription(read());
+    PushManager.prototype.subscribe = async ({ applicationServerKey, userVisibleOnly }) => {
+      if (applicationServerKey.length !== 87 || !userVisibleOnly) throw new Error('Refused');
+      const saved = {
+        endpoint: `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`,
+        keys: {
+          auth: 'BTBZMqHH6r4Tts7J_aSIgg',
+          p256dh:
+            'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',
+        },
+      };
+      localStorage.setItem('test-push', JSON.stringify(saved));
+      return subscription(saved);
+    };
+  });
+const android = {
+  hasTouch: true,
+  isMobile: true,
+  permissions: ['notifications'],
+  userAgent:
+    'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36',
+  viewport: { width: 390, height: 844 },
+};
+
+test('a signed-in phone can turn on alerts, and shows one the server sends', async () => {
+  // The smaller browser other tests use always blocks notifications.
+  const browser = await chromium.launch({ channel: 'chromium' });
+  const page = await openDevice(browser, undefined, android, usePushService);
+  const options = async () => {
+    await startButton(page).click();
+    return page.getByRole('button', { name: /notification (on|off)/ });
+  };
+  // The server times these alerts, so they need an account.
+  await expect(await options()).toHaveCount(0);
+  await page.reload();
+  await signUp(page, newEmail('phone-alerts'));
+
+  const sent = (method) =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/alerts') && response.request().method() === method,
+    );
+  const toggle = await options();
+  const [added] = await Promise.all([sent('POST'), toggle.click()]);
+  expect(added.status()).toBe(204);
+  await expect(toggle).toHaveText(/notification on/);
+  // Opening the app again says so again, because a browser can replace its subscription.
+  expect((await Promise.all([sent('POST'), page.reload()]))[0].status()).toBe(204);
+
+  const devtools = await page.context().newCDPSession(page);
+  const registration = new Promise((resolve) =>
+    devtools.on('ServiceWorker.workerRegistrationUpdated', ({ registrations: [first] }) =>
+      resolve(first.registrationId),
+    ),
+  );
+  await devtools.send('ServiceWorker.enable');
+  await devtools.send('ServiceWorker.deliverPushMessage', {
+    data: JSON.stringify({ title: "time's up!", body: 'your blind box is ready to open' }),
+    origin: new URL(page.url()).origin,
+    registrationId: await registration,
+  });
+  const shown = () =>
+    page.evaluate(async () =>
+      (await (await navigator.serviceWorker.ready).getNotifications()).map(({ title }) => title),
+    );
+  await expect.poll(shown).toEqual(["time's up!"]);
+
+  const [removed] = await Promise.all([sent('DELETE'), (await options()).click()]);
+  expect(removed.status()).toBe(204);
+  await browser.close();
+});
+
+test('alerts go only to real push services, for a signed-in person', async ({ browser }) => {
+  const page = await openDevice(browser);
+  const keys = { auth: 'a'.repeat(22), p256dh: 'b'.repeat(87) };
+  const add = async (endpoint) =>
+    (await page.request.post('/api/alerts', { data: { endpoint, keys } })).status();
+  expect(await add('https://fcm.googleapis.com/fcm/send/abc')).toBe(401);
+  await signUp(page, newEmail('alert-address'));
+  expect(await add('https://example.com/abc')).toBe(400);
+  expect(await add('https://fcm.googleapis.com/fcm/send/abc')).toBe(204);
 });

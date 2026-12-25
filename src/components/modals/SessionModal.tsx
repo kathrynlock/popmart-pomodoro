@@ -5,6 +5,7 @@ import { breakpoints } from '../../styles/breakpoints.stylex';
 import { useBoardLink } from '../../services/boardLink';
 import {
   canNotify,
+  needsHomeScreen,
   notifyAllowed,
   notifyBlocked,
   playChime,
@@ -219,7 +220,7 @@ export function SessionModal() {
             >
               {state.sound ? '🔔 sound on' : '🔕 sound off'}
             </button>
-            {canNotify && (
+            {canNotify(state.account !== null) && (
               <button
                 onClick={toggleNotify}
                 aria-pressed={notifying}
@@ -232,6 +233,12 @@ export function SessionModal() {
           {state.notify && notifyBlocked() && (
             <div {...stylex.props(styles.rewardNote)}>
               your browser is blocking notifications — you can allow them in its site settings
+            </div>
+          )}
+          {needsHomeScreen && state.account !== null && (
+            <div {...stylex.props(styles.rewardNote)}>
+              to get an alert when your phone is locked, add Focus Friends to your Home Screen (in
+              the share menu) and open it from there
             </div>
           )}
         </div>
