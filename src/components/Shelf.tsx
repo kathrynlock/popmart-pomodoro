@@ -197,6 +197,8 @@ const styles = stylex.create({
   },
   links: {
     display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     gap: {
       default: '20px',
       [breakpoints.mobile]: '10px',
