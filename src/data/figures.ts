@@ -15,7 +15,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Genesis',
         rarity: 'common',
         color: '#FDE7C4',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833937097____genesis____.png',
+        img: '/figures/nyota-seasons/genesis.png',
         weight: 12,
       },
       {
@@ -23,7 +23,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Spring Wisteria',
         rarity: 'common',
         color: '#F0DCF4',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833957975____spring-wisteria____.png',
+        img: '/figures/nyota-seasons/spring-wisteria.png',
         weight: 12,
       },
       {
@@ -31,7 +31,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Bamboo After Rain',
         rarity: 'common',
         color: '#DCEFD3',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833950353____bamboo-after-rain____.png',
+        img: '/figures/nyota-seasons/bamboo-after-rain.png',
         weight: 12,
       },
       {
@@ -39,7 +39,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Summer Murmurs',
         rarity: 'common',
         color: '#D3ECEF',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833976597____summer-murmurs____.png',
+        img: '/figures/nyota-seasons/summer-murmurs.png',
         weight: 12,
       },
       {
@@ -47,7 +47,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Blue Skies Ahead',
         rarity: 'common',
         color: '#D6E7F7',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833984745____blue-skies-ahead____.png',
+        img: '/figures/nyota-seasons/blue-skies-ahead.png',
         weight: 12,
       },
       {
@@ -55,7 +55,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Sunseeker',
         rarity: 'common',
         color: '#FCEFAE',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833966923____sun-seeker____.png',
+        img: '/figures/nyota-seasons/sun-seeker.png',
         weight: 12,
       },
       {
@@ -63,7 +63,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Autumn Glow',
         rarity: 'common',
         color: '#FBDCB0',
-        img: 'https://global-static.popmart.com/globalAdmin/1752834040863____autumn-glow____.png',
+        img: '/figures/nyota-seasons/autumn-glow.png',
         weight: 12,
       },
       {
@@ -71,7 +71,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Hidden In Autumn',
         rarity: 'common',
         color: '#F3CFAE',
-        img: 'https://global-static.popmart.com/globalAdmin/1752834001608____hidden-in-autumn____.png',
+        img: '/figures/nyota-seasons/hidden-in-autumn.png',
         weight: 12,
       },
       {
@@ -79,7 +79,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Forest Tapestry',
         rarity: 'common',
         color: '#CFE3C8',
-        img: 'https://global-static.popmart.com/globalAdmin/1752834013250____forest-tapestry____.png',
+        img: '/figures/nyota-seasons/forest-tapestry.png',
         weight: 12,
       },
       {
@@ -87,7 +87,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Snowfall Bliss',
         rarity: 'common',
         color: '#E4F1F8',
-        img: 'https://global-static.popmart.com/globalAdmin/1752834032524____snowfall-bliss____.png',
+        img: '/figures/nyota-seasons/snowfall-bliss.png',
         weight: 12,
       },
       {
@@ -95,7 +95,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Life Of Leisure',
         rarity: 'common',
         color: '#EFE8F5',
-        img: 'https://global-static.popmart.com/globalAdmin/1752833993401____life-of-leisure____.png',
+        img: '/figures/nyota-seasons/life-of-leisure.png',
         weight: 12,
       },
       {
@@ -103,7 +103,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Cloudwatcher',
         rarity: 'common',
         color: '#DCE3EE',
-        img: 'https://global-static.popmart.com/globalAdmin/1752834025856____cloudwatcher____.png',
+        img: '/figures/nyota-seasons/cloudwatcher.png',
         weight: 12,
       },
       {
@@ -111,7 +111,7 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
         name: 'Walking Into Spring',
         rarity: 'secret',
         color: '#FFE9F0',
-        img: 'https://global-static.popmart.com/globalAdmin/1752834050073____secret_waiking-into-spring____.png',
+        img: '/figures/nyota-seasons/walking-into-spring.png',
         weight: 1,
       },
     ],

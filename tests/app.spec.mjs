@@ -371,7 +371,7 @@ test('a blind box loads its figure while it shakes and shows it only at the reve
   const before = await readSave(page);
   const requested = [];
   const standIn = fileURLToPath(new URL('../public/boxes/nyota-seasons.png', import.meta.url));
-  await page.route(/\/figures\/|^https:\/\/global-static\.popmart\.com\//, (route) => {
+  await page.route(/\/figures\//, (route) => {
     requested.push(route.request().url());
     return route.fulfill({ path: standIn });
   });

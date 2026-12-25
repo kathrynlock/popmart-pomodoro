@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { FIGURE_SETS } from '../src/data/figures.ts';
 
 const figures = FIGURE_SETS.flatMap((set) => set.figures);
-const local = figures.filter((figure) => figure.img.startsWith('/'));
 
 test.describe('with every figure collected', () => {
   test.beforeEach(async ({ page }) => {
@@ -13,7 +12,7 @@ test.describe('with every figure collected', () => {
           localStorage.setItem('focus-friends-state', save);
         }
       },
-      JSON.stringify({ collection, pending: [] }),
+      JSON.stringify({ collection, displayed: [], pending: [] }),
     );
     await page.goto('/');
     await page.getByRole('button', { name: 'skip', exact: true }).click();
@@ -22,7 +21,7 @@ test.describe('with every figure collected', () => {
 
   test('the collection loads figures no larger than it draws them', async ({ page }) => {
     const images = page.locator('img[src^="/figures/"]');
-    await expect(images).toHaveCount(local.length);
+    await expect(images).toHaveCount(figures.length);
     const widths = await images.evaluateAll((all) =>
       Promise.all(all.map((img) => img.decode().then(() => img.naturalWidth))),
     );
@@ -38,7 +37,7 @@ test.describe('with every figure collected', () => {
       await held;
       await route.continue();
     });
-    const { name } = local.find((figure) => figure.img.endsWith('.jpg'));
+    const { name } = figures.find((figure) => figure.img.endsWith('.jpg'));
     const tile = page.getByRole('img', { name, exact: true });
     await tile.evaluate((img) => img.decode());
     await tile.click();

@@ -1,5 +1,5 @@
 // Figure and box images in public/ also ship as WebP at the sizes the app draws them, made by
-// scripts/make-image-variants.mjs. Remote images have none and load as they are.
+// scripts/make-image-variants.mjs.
 const LOCAL = /^(\/(?:figures|boxes)\/.+)\.(?:png|jpe?g|webp|avif)$/;
 
 /** At most 360 px: the shelf, collection, set-mates, box preview and share pages, up to 3x. */
