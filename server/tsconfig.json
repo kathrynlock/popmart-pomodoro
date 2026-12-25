@@ -19,6 +19,7 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
+    "alerts.ts",
     "auth.ts",
     "env.ts",
     ".fate/**/*.ts",
@@ -27,6 +28,8 @@
     "crons",
     "db",
     "fate",
+    "push.ts",
+    "queues",
     "routes",
     "shelf.ts"
   ]

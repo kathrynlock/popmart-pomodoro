@@ -13,6 +13,7 @@ import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
 import { sessionCheckFailed } from './sessionCheck.ts';
 import { boardPersistence, durableMutations, forgetBoard } from './savedBoard.ts';
+import { PhoneAlerts } from './PhoneAlerts.tsx';
 import { TimerSync } from './TimerSync.tsx';
 import { useBoardChanges } from './useBoardChanges.ts';
 
@@ -276,6 +277,13 @@ function SyncedBoard({
         }
         userId={userId}
       />
+      {!offline && (
+        <PhoneAlerts
+          onFail={() =>
+            setNotice("Couldn't turn on alerts for this phone. Reopen the app to try again.")
+          }
+        />
+      )}
       <LocalBoardProvider board={shown}>{children}</LocalBoardProvider>
     </>
   );

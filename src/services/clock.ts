@@ -17,3 +17,8 @@ export function tabTitle({ timer, showSessionComplete, completeKind }: AppState)
   if (!showSessionComplete) return APP_NAME;
   return `${completeKind === 'pomo-break' ? "break's over!" : "🎁 time's up!"} · ${APP_NAME}`;
 }
+
+export const endMessage = (phase: AppState['timer']['phase']) =>
+  phase === 'work'
+    ? { title: "time's up!", body: 'your blind box is ready to open' }
+    : { title: "break's over!", body: 'ready for one more focus block?' };

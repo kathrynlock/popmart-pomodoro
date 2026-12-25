@@ -4,7 +4,7 @@
     "server/client/main.tsx",
     "server/auth.ts",
     "server/env.ts",
-    "server/{routes,crons,fate}/**/*.ts",
+    "server/{routes,crons,fate,queues}/**/*.ts",
     "server/db/schema.ts",
     "server/{vite,void}.config.ts"
   ],

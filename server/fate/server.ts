@@ -5,9 +5,11 @@ import {
   createVoidMutationIdempotency,
   getVoidFatePersistenceKey,
 } from 'void-fate/server';
+import { waitUntil } from 'void';
 import { getSession } from 'void/auth';
 import { and, db, eq, sql } from 'void/db';
 import { applyChange } from '../../src/services/taskChanges.ts';
+import { scheduleAlert } from '../alerts.ts';
 import * as schema from '../db/schema.ts';
 import {
   appendGuestTasks,
@@ -180,7 +182,10 @@ export const fateServer = createFateServer({
             ),
           )
           .returning({ id: taskBoard.id });
-        if (saved.length > 0) fateLive.live.update('TaskBoard', userId);
+        if (saved.length > 0) {
+          fateLive.live.update('TaskBoard', userId);
+          waitUntil(scheduleAlert(userId, input.timer));
+        }
         return resolveBoard(ctx, userId, select);
       },
       type: 'TaskBoard',

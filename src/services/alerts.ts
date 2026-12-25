@@ -58,14 +58,23 @@ export async function playChime(): Promise<void> {
 // They also refuse `new Notification`. iPads call themselves Macs, but Macs have no touch screen.
 const isMobile =
   navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent);
-export const canNotify = 'Notification' in window && !isMobile;
+const canNotifyHere = 'Notification' in window && !isMobile;
 
-export const notifyBlocked = () => canNotify && Notification.permission === 'denied';
+// So on a phone the server sends the alert (server/alerts.ts), which reaches it locked or closed. That
+// needs an account. iPhones allow it only for an app opened from the Home Screen.
+const hasPush = 'Notification' in window && 'PushManager' in window;
+export const canPush = isMobile && hasPush && 'serviceWorker' in navigator;
+export const needsHomeScreen = isMobile && !hasPush && !/Android/.test(navigator.userAgent);
 
-export const notifyAllowed = () => canNotify && Notification.permission === 'granted';
+export const canNotify = (signedIn: boolean) => canNotifyHere || (canPush && signedIn);
+
+export const notifyBlocked = () => 'Notification' in window && Notification.permission === 'denied';
+
+export const notifyAllowed = () =>
+  'Notification' in window && Notification.permission === 'granted';
 
 function notify(title: string, body: string, silent: boolean): void {
-  if (!notifyAllowed()) return;
+  if (!canNotifyHere || !notifyAllowed()) return;
   const notification = new Notification(title, {
     body,
     icon: '/icon-192.png',

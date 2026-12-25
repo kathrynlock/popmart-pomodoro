@@ -18,7 +18,7 @@ import { SessionCompleteModal } from './components/modals/SessionCompleteModal';
 import { FigureDetailModal } from './components/modals/FigureDetailModal';
 import { useSharedTimer } from './hooks/useSharedTimer';
 import { alertOnce } from './services/alerts';
-import { tabTitle } from './services/clock';
+import { endMessage, tabTitle } from './services/clock';
 
 const NAME_KEY = 'focus-friends-user-name';
 
@@ -92,8 +92,7 @@ function AppContent({
     if (timer.left === 0 && timer.active && timer.running) {
       const working = timer.phase === 'work';
       void alertOnce(`${timer.id}-${timer.phase}`, {
-        title: working ? "time's up!" : "break's over!",
-        body: working ? 'your blind box is ready to open' : 'ready for one more focus block?',
+        ...endMessage(timer.phase),
         sound,
         notify,
       });
