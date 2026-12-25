@@ -1,5 +1,5 @@
 import { createContext, useReducer, type ReactNode } from 'react';
-import type { AppState, TaskStatus, Figure, SessionMode } from '../types';
+import type { AppState, SavedTimer, TaskStatus, Figure, SessionMode } from '../types';
 import React from 'react';
 import { storage } from '../services/storage';
 import {
@@ -16,12 +16,14 @@ type Action =
   | { type: 'TICK_TIMER'; now: number }
   | { type: 'PAUSE_TIMER'; now: number }
   | { type: 'RESUME_TIMER'; now: number }
+  | { type: 'RESTORE_TIMER'; payload: SavedTimer; now: number }
   | { type: 'RESET_TIMER' }
   | { type: 'SET_SESSION_MODE'; payload: SessionMode }
   | { type: 'SET_TIMER_MINS'; payload: number }
   | { type: 'SET_POMO_WORK'; payload: number }
   | { type: 'SET_POMO_BREAK'; payload: number }
   | { type: 'SET_SESSION_BOX'; payload: number }
+  | { type: 'SET_ALERTS'; payload: Partial<Pick<AppState, 'sound' | 'notify'>> }
   | { type: 'SET_MODAL'; payload: { key: string; value: boolean } }
   | { type: 'SET_ADD_TASK_MODAL'; payload: { visible: boolean; target?: TaskStatus } }
   | { type: 'UPDATE_NEW_TASK'; payload: { title?: string; desc?: string } }
@@ -31,7 +33,7 @@ type Action =
   | { type: 'TOGGLE_FIGURE_DETAIL'; payload?: string }
   | {
       type: 'COMPLETE_WORK_PHASE';
-      payload: { kind: 'timer-work' | 'pomo-work'; boxId: string; endedAt: number };
+      payload: { kind: 'timer-work' | 'pomo-work'; endedAt: number };
     }
   | { type: 'COMPLETE_BREAK_PHASE' }
   | { type: 'OPEN_BLINDBOX'; payload: number }
@@ -55,6 +57,7 @@ const initialState: AppState = {
   displayed: starterCollection.displayed,
   selectedFigureId: null,
   timer: {
+    id: '',
     mode: 'timer',
     phase: 'work',
     work: 45 * 60,
@@ -73,6 +76,8 @@ const initialState: AppState = {
   pomoWork: 25,
   pomoBreak: 5,
   sessionBox: 0,
+  sound: true,
+  notify: false,
   showSessionPopup: false,
   showSessionComplete: false,
   showCollection: false,
@@ -100,7 +105,11 @@ function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'SET_TIMER': {
       const timer = { ...state.timer, ...action.payload };
-      return { ...state, timer: { ...timer, endsAt: action.now + timer.left * 1000 } };
+      return {
+        ...state,
+        showSessionComplete: false,
+        timer: { ...timer, endsAt: action.now + timer.left * 1000 },
+      };
     }
 
     case 'TICK_TIMER': {
@@ -121,6 +130,15 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         timer: { ...state.timer, running: true, endsAt: action.now + state.timer.left * 1000 },
       };
+
+    case 'RESTORE_TIMER': {
+      const { timer, focusTask } = action.payload;
+      return {
+        ...state,
+        focusTask,
+        timer: { ...timer, left: secondsLeft(timer, action.now) },
+      };
+    }
 
     case 'RESET_TIMER':
       return {
@@ -148,6 +166,9 @@ function appReducer(state: AppState, action: Action): AppState {
 
     case 'SET_SESSION_BOX':
       return { ...state, sessionBox: action.payload };
+
+    case 'SET_ALERTS':
+      return { ...state, ...action.payload };
 
     case 'TOGGLE_SESSION_POPUP':
       return { ...state, showSessionPopup: !state.showSessionPopup };
@@ -191,21 +212,23 @@ function appReducer(state: AppState, action: Action): AppState {
         showFigureDetail: !!action.payload,
       };
 
-    case 'COMPLETE_WORK_PHASE':
+    case 'COMPLETE_WORK_PHASE': {
+      const { id } = state.timer;
+      // Already earned: the page closed after saving the box but before forgetting the timer.
+      const earned = state.boxes.some((box) => box.id === id);
       return {
         ...state,
-        ...countBoxes([
-          ...state.boxes,
-          { id: action.payload.boxId, color: state.timer.box, figure: null },
-        ]),
+        ...countBoxes(
+          earned ? state.boxes : [...state.boxes, { id, color: state.timer.box, figure: null }],
+        ),
         // The 10-second peek isn't worth recording.
         sessions:
-          state.timer.total < 60
+          earned || state.timer.total < 60
             ? state.sessions
             : [
                 ...state.sessions,
                 {
-                  id: action.payload.boxId,
+                  id,
                   endedAt: action.payload.endedAt,
                   seconds: state.timer.total,
                   task: state.focusTask && state.focusTask.title.slice(0, TITLE_LIMIT),
@@ -215,6 +238,7 @@ function appReducer(state: AppState, action: Action): AppState {
         completeKind: action.payload.kind,
         timer: { ...state.timer, running: false, active: false },
       };
+    }
 
     case 'COMPLETE_BREAK_PHASE':
       return {
@@ -238,6 +262,9 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         ...countBoxes(action.payload.boxes),
         account: action.payload.account,
+        // Its task was on the board of the account that just signed out.
+        focusTask:
+          state.account && state.account !== action.payload.account ? null : state.focusTask,
         displayed: action.payload.displayed,
         sessions: action.payload.sessions,
       };
@@ -360,6 +387,8 @@ export function useAppActions() {
     setPomoWork: (mins: number) => dispatch({ type: 'SET_POMO_WORK', payload: mins }),
     setPomoBreak: (mins: number) => dispatch({ type: 'SET_POMO_BREAK', payload: mins }),
     setSessionBox: (idx: number) => dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
+    setAlerts: (alerts: Partial<Pick<AppState, 'sound' | 'notify'>>) =>
+      dispatch({ type: 'SET_ALERTS', payload: alerts }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
     toggleHistory: () => dispatch({ type: 'TOGGLE_HISTORY' }),
@@ -373,7 +402,6 @@ export function useAppActions() {
         // When the timer ran out, not when the tab noticed: after sleep that can be hours later.
         payload: {
           kind,
-          boxId: crypto.randomUUID(),
           endedAt: Math.min(state.timer.endsAt, Date.now()),
         },
       }),
@@ -387,6 +415,7 @@ export function useAppActions() {
         type: 'SET_TIMER',
         now: Date.now(),
         payload: {
+          id: crypto.randomUUID(),
           mode: 'pomodoro',
           phase: 'work',
           total: t.work,
@@ -396,6 +425,18 @@ export function useAppActions() {
         },
       });
     },
+    startBreak: () =>
+      dispatch({
+        type: 'SET_TIMER',
+        now: Date.now(),
+        payload: {
+          phase: 'break',
+          total: state.timer.brk,
+          left: state.timer.brk,
+          running: true,
+          active: true,
+        },
+      }),
     startSession: () => {
       if (state.sessionMode === 'timer') {
         const secs = state.timerMins * 60;
@@ -403,6 +444,7 @@ export function useAppActions() {
           type: 'SET_TIMER',
           now: Date.now(),
           payload: {
+            id: crypto.randomUUID(),
             mode: 'timer',
             phase: 'work',
             total: secs,
@@ -420,6 +462,7 @@ export function useAppActions() {
           type: 'SET_TIMER',
           now: Date.now(),
           payload: {
+            id: crypto.randomUUID(),
             mode: 'pomodoro',
             phase: 'work',
             total: workSecs,
@@ -441,6 +484,7 @@ export function useAppActions() {
         type: 'SET_TIMER',
         now: Date.now(),
         payload: {
+          id: crypto.randomUUID(),
           mode: state.sessionMode,
           phase: 'work',
           total: workSecs,

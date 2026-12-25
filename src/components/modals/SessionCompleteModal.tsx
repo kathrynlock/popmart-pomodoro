@@ -2,12 +2,12 @@ import * as stylex from '@stylexjs/stylex';
 import { useEffect } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useBoardLink } from '../../services/boardLink';
+import { prepareSound } from '../../services/alerts';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
 
 export function SessionCompleteModal() {
   const { state } = useAppState();
-  const { toggleBlindbox, completeBreakPhase, startWork, closeComplete, setFocusTask } =
-    useAppActions();
+  const { toggleBlindbox, startBreak, startWork, closeComplete, setFocusTask } = useAppActions();
   const board = useBoardLink();
   const { confetti } = useParticleEffects();
 
@@ -41,6 +41,7 @@ export function SessionCompleteModal() {
     primaryLabel = 'start focus';
     primary = () => {
       if (board && (!task || task.status === 'done')) setFocusTask(null);
+      if (state.sound) prepareSound();
       startWork();
     };
     finishLabel = "i'm done for now";
@@ -48,7 +49,10 @@ export function SessionCompleteModal() {
     title = 'focus block done!';
     text = `lovely work -- your blind box is ready. take a ${bm}-min break?`;
     primaryLabel = `take a ${bm} min break`;
-    primary = completeBreakPhase;
+    primary = () => {
+      if (state.sound) prepareSound();
+      startBreak();
+    };
     showUnbox = true;
     finishLabel = 'finish for now';
   } else {

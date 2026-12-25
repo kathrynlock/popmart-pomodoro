@@ -16,6 +16,9 @@ import { HistoryModal } from './components/modals/HistoryModal';
 import { CollectionModal } from './components/modals/CollectionModal';
 import { SessionCompleteModal } from './components/modals/SessionCompleteModal';
 import { FigureDetailModal } from './components/modals/FigureDetailModal';
+import { useSavedTimer } from './hooks/useSavedTimer';
+import { notify, playChime } from './services/alerts';
+import { tabTitle } from './services/clock';
 
 const NAME_KEY = 'focus-friends-user-name';
 
@@ -60,6 +63,7 @@ function AppContent({
 
   const { state, dispatch } = useAppState();
   const { completeWorkPhase, completeBreakPhase } = useAppActions();
+  useSavedTimer();
 
   useEffect(() => {
     if (!state.timer.running) return;
@@ -68,18 +72,29 @@ function AppContent({
     const interval = setInterval(tick, 1000);
     // Hidden tabs get few timer callbacks: catch up as soon as the tab is shown again.
     document.addEventListener('visibilitychange', tick);
+    // Keeps the end on time, and the tab's countdown moving, while the tab is hidden.
+    const worker = new Worker(new URL('./services/ticker.worker.ts', import.meta.url), {
+      type: 'module',
+    });
+    worker.addEventListener('message', () => {
+      if (document.hidden) tick();
+    });
 
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', tick);
+      worker.terminate();
     };
   }, [state.timer.running, dispatch]);
 
   useEffect(() => {
     if (state.timer.left === 0 && state.timer.active && state.timer.running) {
+      if (state.sound) void playChime();
       if (state.timer.phase === 'work') {
+        if (state.notify) notify("time's up!", 'your blind box is ready to open', state.sound);
         completeWorkPhase(state.timer.mode === 'pomodoro' ? 'pomo-work' : 'timer-work');
       } else {
+        if (state.notify) notify("break's over!", 'ready for one more focus block?', state.sound);
         completeBreakPhase();
       }
     }
@@ -89,9 +104,16 @@ function AppContent({
     state.timer.running,
     state.timer.phase,
     state.timer.mode,
+    state.sound,
+    state.notify,
     completeWorkPhase,
     completeBreakPhase,
   ]);
+
+  const title = tabTitle(state);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 
   // A timer tick or a keystroke re-renders this component. Handing React the same board element
   // lets it skip the board, so only the parts that read the changed state render again.

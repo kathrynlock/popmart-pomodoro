@@ -1,0 +1,80 @@
+// The sound and notification for the end of a focus block or a break.
+
+let audio: AudioContext | undefined;
+let playing = 0;
+
+// Browsers only allow sound after a click, so call this from the button that starts the timer.
+export function prepareSound(): void {
+  try {
+    audio ??= new AudioContext();
+    const context = audio;
+    // An audio context uses power while it runs, so it sleeps until there is something to play.
+    void context.resume().then(() => sleep(context));
+  } catch {
+    // Without Web Audio the timer ends silently.
+  }
+}
+
+function sleep(context: AudioContext): void {
+  if (!playing) void context.suspend();
+}
+
+const NOTES = [
+  { hz: 659.25, at: 0 },
+  { hz: 783.99, at: 0.18 },
+  { hz: 1046.5, at: 0.36 },
+];
+
+export async function playChime(): Promise<void> {
+  const asked = Date.now();
+  try {
+    audio ??= new AudioContext();
+    await audio.resume();
+  } catch {
+    return;
+  }
+  const context = audio;
+  // A blocked context can wake up much later, on the next click.
+  if (Date.now() - asked > 2_000) return sleep(context);
+  for (const { hz, at } of NOTES) {
+    const start = context.currentTime + 0.05 + at;
+    const note = new OscillatorNode(context, { frequency: hz, type: 'sine' });
+    const volume = new GainNode(context, { gain: 0 });
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(0.25, start + 0.02);
+    volume.gain.exponentialRampToValueAtTime(0.001, start + 1.2);
+    note.connect(volume).connect(context.destination);
+    note.start(start);
+    note.stop(start + 1.2);
+    playing++;
+    note.addEventListener('ended', () => {
+      playing--;
+      sleep(context);
+    });
+  }
+}
+
+// Phones and tablets pause a page in the background, so it can't notify when the time is up.
+// They also refuse `new Notification`. iPads call themselves Macs, but Macs have no touch screen.
+const isMobile =
+  navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent);
+export const canNotify = 'Notification' in window && !isMobile;
+
+export const notifyBlocked = () => canNotify && Notification.permission === 'denied';
+
+export const notifyAllowed = () => canNotify && Notification.permission === 'granted';
+
+// Only when the app isn't the window in use, where the page itself already says so.
+export function notify(title: string, body: string, silent: boolean): void {
+  if (!notifyAllowed() || document.hasFocus()) return;
+  const notification = new Notification(title, {
+    body,
+    icon: '/icon-192.png',
+    silent,
+    tag: 'focus-friends-timer',
+  });
+  notification.addEventListener('click', () => {
+    window.focus();
+    notification.close();
+  });
+}

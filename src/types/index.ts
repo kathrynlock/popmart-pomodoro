@@ -37,6 +37,7 @@ export interface OwnedBox {
 }
 
 interface Session {
+  id: string; // becomes the id of the box it earns, so finishing it twice earns one
   mode: SessionMode;
   phase: SessionPhase;
   work: number; // seconds
@@ -57,6 +58,8 @@ export interface FocusSession {
   task: string | null; // the title, so it outlives the task
 }
 
+export type SavedTimer = Pick<AppState, 'timer' | 'focusTask'>;
+
 export interface AppState {
   account: string | null; // whose collection this is; null = this browser's own
   boxes: OwnedBox[]; // `collection` and `pending` are worked out from these
@@ -72,6 +75,8 @@ export interface AppState {
   pomoWork: number;
   pomoBreak: number;
   sessionBox: number;
+  sound: boolean; // play a chime when the time is up
+  notify: boolean; // wanted; the browser must allow it too
   showSessionPopup: boolean;
   showSessionComplete: boolean;
   showCollection: boolean;

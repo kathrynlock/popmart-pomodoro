@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { useAppState, useAppActions } from '../context/AppContext';
+import { formatClock } from '../services/clock';
 import { Greeting } from './Greeting';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
@@ -8,12 +9,6 @@ interface HeaderProps {
   userName: string;
   onRename?: (name: string) => Promise<void> | void;
   still: boolean;
-}
-
-function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 export function Header({ userName, onRename, still }: HeaderProps) {
@@ -94,8 +89,8 @@ export function Header({ userName, onRename, still }: HeaderProps) {
                     : 'paused'}
               </div>
               <div {...stylex.props(styles.clock)}>
-                {formatTime(Math.floor(timer.total - timer.left))}{' '}
-                <span {...stylex.props(styles.clockTotal)}>/ {formatTime(timer.total)}</span>
+                {formatClock(Math.floor(timer.total - timer.left))}{' '}
+                <span {...stylex.props(styles.clockTotal)}>/ {formatClock(timer.total)}</span>
               </div>
             </div>
             <div {...stylex.props(styles.timerButtons)}>
