@@ -13,6 +13,7 @@ import { useAppState, useAppActions } from '../context/AppContext';
 import { useFigures } from '../hooks/useFigures';
 import { ShareShelf } from './ShareShelf';
 import { ShelfItem } from './ShelfItem';
+import { smallImg } from '../data/imageSrc';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function Shelf({ canShare }: { canShare: boolean }) {
@@ -141,7 +142,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
                   <div {...stylex.props(styles.figure)}>
                     <div {...stylex.props(styles.figureClip)}>
                       <img
-                        src={draggedFigData.img}
+                        src={smallImg(draggedFigData.img)}
                         alt={draggedFigData.name}
                         {...stylex.props(styles.figureImage)}
                       />

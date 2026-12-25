@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { FIGURE_SETS } from '../../data/figures';
+import { smallImg } from '../../data/imageSrc';
 
 export function CollectionModal() {
   const { state } = useAppState();
@@ -63,7 +64,11 @@ export function CollectionModal() {
 
                         {isOwned ? (
                           <div {...stylex.props(styles.clip)}>
-                            <img src={f.img} alt={f.name} {...stylex.props(styles.image)} />
+                            <img
+                              src={smallImg(f.img)}
+                              alt={f.name}
+                              {...stylex.props(styles.image)}
+                            />
                           </div>
                         ) : (
                           <div {...stylex.props(styles.unknown)}>❔</div>
