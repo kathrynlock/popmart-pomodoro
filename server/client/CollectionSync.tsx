@@ -1,6 +1,8 @@
-import { useEffect, useEffectEvent, useRef } from 'react';
+import * as stylex from '@stylexjs/stylex';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAppState } from '../../src/context/AppContext.tsx';
-import { type Collection, mergeBoxes } from '../../src/services/collection.ts';
+import { useFigures } from '../../src/hooks/useFigures.ts';
+import { type Collection, mergeAccountBoxes, mergeBoxes } from '../../src/services/collection.ts';
 import { mergeSessions } from '../../src/services/history.ts';
 import { storage } from '../../src/services/storage.ts';
 
@@ -42,11 +44,20 @@ export function CollectionSync({
   // The shelf order last agreed with the account. A different one here is a change to send.
   const agreed = useRef<string[] | null>(null);
   const sentSessions = useRef(new Set<string>());
+  // Boxes opened before signing in. The starter box has the same id in every browser, so opening it
+  // here and on another device isn't opening one box twice.
+  const guestBoxes = useRef<ReadonlySet<string>>(new Set());
+  const [lost, setLost] = useState<string[]>([]);
+  const { findFigure } = useFigures();
   const syncing = useRef(false);
 
   const open = useEffectEvent(() => {
     const local = storage.getAccountCollection(userId);
     const guest = storage.claimGuestCollection(userId);
+    const known = new Set(local?.boxes.map(({ id }) => id));
+    guestBoxes.current = new Set(
+      guest?.boxes.filter(({ figure, id }) => figure && !known.has(id)).map(({ id }) => id),
+    );
     const start = {
       boxes: mergeBoxes(local?.boxes ?? [], guest?.boxes ?? []),
       displayed: local?.displayed ?? guest?.displayed ?? [],
@@ -70,6 +81,8 @@ export function CollectionSync({
       !sameOrder(displayed, sentDisplayed) || !sameOrder(displayed, agreed.current);
     const keepHere =
       next.displayed === null || (changedHere && !sameOrder(displayed, next.displayed));
+    const merged = mergeAccountBoxes(next.boxes, boxes, guestBoxes.current);
+    if (merged.lost.length) setLost((before) => [...before, ...merged.lost]);
     saved.current = next;
     agreed.current = next.displayed;
     storage.setAgreedShelf(userId, next.displayed);
@@ -83,7 +96,7 @@ export function CollectionSync({
               sentSessions.current.has(id) && endedAt < Date.now() - KEEP_SESSIONS_FOR,
           )
           .map(({ id }) => id),
-        boxes: next.boxes,
+        boxes: merged.boxes,
         sessions: next.sessions,
         ...(!keepHere && { displayed: next.displayed! }),
       },
@@ -150,5 +163,43 @@ export function CollectionSync({
     };
   }, []);
 
-  return null;
+  if (!lost.length) return null;
+  const names = lost.map((figure) => findFigure(figure)?.fig.name ?? 'A figure');
+  return (
+    <div role="status" {...stylex.props(styles.notice)}>
+      {names.join(' and ')} couldn't stay: you'd already opened that box on another device, so you
+      keep the figure from there.
+      <button onClick={() => setLost([])} title="dismiss" {...stylex.props(styles.dismiss)}>
+        ×
+      </button>
+    </div>
+  );
 }
+
+const styles = stylex.create({
+  notice: {
+    position: 'relative',
+    zIndex: 3,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    maxWidth: 'calc(100% - 32px)',
+    margin: '6px auto 0',
+    background: '#FFF8F0',
+    color: '#8F5626',
+    borderRadius: '14px',
+    padding: '7px 12px',
+    fontSize: '13px',
+    fontWeight: 800,
+    flexShrink: 0,
+  },
+  dismiss: {
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    color: 'inherit',
+    fontSize: '15px',
+    fontWeight: 900,
+    lineHeight: 1,
+  },
+});
