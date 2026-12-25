@@ -44,7 +44,8 @@ async function signIn(page, email, action = 'sign-in') {
   const popup = page.waitForEvent('popup');
   await googleButton(page).click();
   await popup;
-  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  // The pop-up loads the whole app again before it reports back, which is slow on a busy machine.
+  await expect(page.getByText(`synced as ${email}`)).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.context().pages().length).toBe(1);
 }
 
@@ -1373,4 +1374,104 @@ test('a session that ran out while the app was closed reaches the account, and s
   await expect(googleButton(page)).toBeVisible();
   await expect.poll(savedTimer).not.toContain('Closed-app task');
   await expect(page.locator('header')).toContainText('/ 45:00');
+});
+
+const startSession = async (page, name, task) => {
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  if (task) await page.getByLabel("what's it for?").selectOption({ label: task });
+  await page.getByRole('button', { name }).click();
+};
+const isIdle = (page) =>
+  expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+
+test('devices share one timer, which any of them can pause, end or finish', async ({ browser }) => {
+  test.slow();
+  const email = newEmail('shared-timer');
+  const laptop = await openDevice(browser);
+  await signUp(laptop, email);
+  await addTask(laptop, 'Shared task');
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+  await expect(task(phone, 'Shared task')).toBeVisible();
+  const { waiting } = await savedCollection(phone);
+
+  await startSession(laptop, /^start · 45 min/, 'Shared task');
+  await expect(phone.locator('header')).toContainText('focusing on: Shared task');
+  await phone.getByRole('button', { name: 'II' }).click();
+  await expect(laptop.locator('header')).toContainText('paused');
+  await laptop.getByRole('button', { name: '▶' }).click();
+  await expect(phone.locator('header')).toContainText('focusing…');
+  await phone.getByTitle('end session').click();
+  await isIdle(laptop);
+
+  await startSession(phone, 'or try a 10-second peek');
+  await expect(laptop.getByTitle('end session')).toBeVisible();
+  for (const device of [laptop, phone]) {
+    await expect(device.getByText('nice work!')).toBeVisible({ timeout: 15_000 });
+  }
+  await expect.poll(async () => (await savedCollection(phone)).waiting).toBe(waiting + 1);
+
+  // A third device shows what's running, not what already finished.
+  const tablet = await openDevice(browser);
+  await signIn(tablet, email);
+  await isIdle(tablet);
+  await laptop.getByRole('button', { name: 'save it for later' }).click();
+  await startSession(laptop, /^start · 45 min/);
+  await expect(tablet.getByTitle('end session')).toBeVisible();
+  // The new session closes the last one's window.
+  await expect(phone.getByText('nice work!')).toBeHidden();
+});
+
+test('a device that was offline follows the newest change, and its own reaches the others', async ({
+  browser,
+}) => {
+  test.slow();
+  const email = newEmail('offline-timer');
+  const laptop = await openDevice(browser);
+  await signUp(laptop, email);
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+  await startSession(laptop, /^start · 45 min/);
+  await expect(phone.getByTitle('end session')).toBeVisible();
+
+  // The laptop pauses offline, then the phone ends the session: the end is newer.
+  await laptop.context().setOffline(true);
+  await laptop.getByRole('button', { name: 'II' }).click();
+  await phone.getByTitle('end session').click();
+  await laptop.context().setOffline(false);
+  await comeBack(laptop);
+  await isIdle(laptop);
+  await isIdle(phone);
+
+  // Started offline, it reaches the phone once the laptop is back.
+  await laptop.context().setOffline(true);
+  await startSession(laptop, /^start · 45 min/);
+  await laptop.context().setOffline(false);
+  await comeBack(laptop);
+  await expect(phone.getByTitle('end session')).toBeVisible();
+});
+
+test('signing in keeps the session the account is running, or brings this browser’s along', async ({
+  browser,
+}) => {
+  test.slow();
+  const email = newEmail('timer-sign-in');
+  const laptop = await openDevice(browser);
+  await startSession(laptop, /^start · 45 min/);
+  await signUp(laptop, email);
+  await expect(laptop.getByTitle('end session')).toBeVisible();
+  const phone = await openDevice(browser);
+  // Ended here before signing in, which is newer but isn't the account's session.
+  await startSession(phone, /^start · 45 min/);
+  await phone.getByTitle('end session').click();
+  await signIn(phone, email);
+  await expect(phone.getByTitle('end session')).toBeVisible();
+  await expect(laptop.getByTitle('end session')).toBeVisible();
+
+  // Signing out leaves the account's session alone, whatever happens here next.
+  await phone.getByRole('button', { name: 'sign out' }).click();
+  await expect(googleButton(phone)).toBeVisible();
+  await phone.getByTitle('end session').click();
+  await comeBack(laptop);
+  await expect(laptop.getByTitle('end session')).toBeVisible();
 });

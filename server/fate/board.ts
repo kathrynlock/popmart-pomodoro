@@ -29,6 +29,30 @@ export const importGuestInput = z.object({
   tasks,
 });
 
+const seconds = z.number().min(0).max(86_400);
+
+export const setTimerInput = z.object({
+  id: z.string(),
+  timer: z.object({
+    focusTask: z.object({ id: z.number().int(), title: z.string().max(300) }).nullable(),
+    timer: z.object({
+      active: z.boolean(),
+      box: z.number().int().min(0).max(99),
+      brk: seconds,
+      changedAt: z.number().int().positive(),
+      endsAt: z.number().nonnegative(),
+      id: z.string().regex(/^[\w-]{1,64}$/),
+      left: seconds,
+      mode: z.enum(['timer', 'pomodoro']),
+      phase: z.enum(['work', 'break']),
+      running: z.boolean(),
+      total: seconds,
+      work: seconds,
+    }),
+  }),
+});
+
+export type SetTimerInput = z.infer<typeof setTimerInput>;
 export type ReplaceTasksInput = z.infer<typeof replaceTasksInput>;
 export type ImportGuestInput = z.infer<typeof importGuestInput>;
 
