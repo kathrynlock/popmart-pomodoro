@@ -42,8 +42,9 @@ export function Shelf({ canShare }: { canShare: boolean }) {
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
+      // A press that moves less than this is a click, which opens the figure's details.
       activationConstraint: {
-        distance: 0,
+        distance: 4,
       },
     }),
   );
