@@ -53,6 +53,24 @@ test('the confetti canvas is full-screen only while confetti falls', async ({ pa
   await expect.poll(canvas, { timeout: 10_000 }).toEqual({ width: 0, height: 0 });
 });
 
+test('a figure on the shelf opens its details on a click and moves on a drag', async ({ page }) => {
+  const shelf = page.locator('section').filter({ hasText: 'my shelf' });
+  const names = () => shelf.getByRole('img').evaluateAll((all) => all.map(({ alt }) => alt));
+  const [first, second] = await names();
+  const details = page.getByText(/^from Nyota/);
+  const source = await shelf.getByAltText(first).boundingBox();
+  const target = await shelf.getByAltText(second).boundingBox();
+  await page.mouse.move(source.x + 40, source.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 40, target.y + 40, { steps: 20 });
+  await page.mouse.up();
+  await expect.poll(names).toEqual([second, first]);
+  await expect(details).toBeHidden();
+
+  await shelf.getByRole('button', { name: first }).click();
+  await expect(details).toBeVisible();
+});
+
 test('dragging a task changes its column across reloads', async ({ page }) => {
   const title = 'Sketch the onboarding flow';
   const source = await page.getByText(title, { exact: true }).boundingBox();
@@ -189,6 +207,8 @@ test('a running timer survives a reload, a pause and a closed app, and earns one
   await page.goto('/privacy');
   await page.clock.setSystemTime(end + 3 * 60 * 60_000);
   await page.goto('/');
+  // The clock is still paused, and the app can need a timer to put the window up.
+  await page.clock.runFor(1_000);
   await expect(page.getByText('you focused on “Write the blog intro”')).toBeVisible();
   const finished = await readSave(page);
   expect(finished.pending).toHaveLength(before.pending.length + 1);

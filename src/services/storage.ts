@@ -26,7 +26,7 @@ function pickPersisted(state: Partial<AppState>): Partial<AppState> {
   return result as Partial<AppState>;
 }
 
-type Save = Partial<AppState> & { name?: unknown; tasks?: unknown };
+type Save = Partial<AppState> & { agreedShelf?: unknown; name?: unknown; tasks?: unknown };
 
 function readSave(key = STORAGE_KEY): Save | null {
   try {
@@ -155,6 +155,17 @@ export const storage = {
   },
 
   getAccountCollection: (account: string) => readCollection(accountKey(account)),
+
+  // The shelf order last agreed with the account, kept so a change that wasn't sent before a
+  // reload is still sent after it. Undefined when this browser never stored one.
+  getAgreedShelf(account: string): string[] | null | undefined {
+    const agreed = readSave(accountKey(account))?.agreedShelf;
+    return agreed === null || Array.isArray(agreed) ? agreed : undefined;
+  },
+
+  setAgreedShelf(account: string, displayed: string[] | null): void {
+    writeSave({ agreedShelf: displayed }, accountKey(account));
+  },
 
   removeAccountCollection(account: string): void {
     try {

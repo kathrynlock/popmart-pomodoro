@@ -524,6 +524,32 @@ test('figures earned offline are saved when the connection returns', async ({ br
   await expect.poll(async () => (await savedCollection(page)).waiting).toBe(0);
 });
 
+test('a shelf rearranged offline keeps its order through a reload and reaches the account', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('offline-shelf'));
+  await expect
+    .poll(async () => (await savedCollection(page)).displayed)
+    .toEqual(['ny-genesis', 'ny-wisteria']);
+  const [first, second] = await shelfNames(page);
+  await page.route('**/api/collection', (route) => route.abort());
+  const source = await page.getByAltText(first, { exact: true }).boundingBox();
+  const target = await page.getByAltText(second, { exact: true }).boundingBox();
+  await page.mouse.move(source.x + 40, source.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 40, target.y + 40, { steps: 20 });
+  await page.mouse.up();
+  await expect.poll(() => shelfNames(page)).toEqual([second, first]);
+  await page.reload();
+  await page.unroute('**/api/collection');
+  await comeBack(page);
+  await expect
+    .poll(async () => (await savedCollection(page)).displayed)
+    .toEqual(['ny-wisteria', 'ny-genesis']);
+  expect(await shelfNames(page)).toEqual([second, first]);
+});
+
 test('opening the app with everything already saved sends nothing back', async ({ browser }) => {
   const page = await openDevice(browser);
   await signUp(page, newEmail('first-sync'));

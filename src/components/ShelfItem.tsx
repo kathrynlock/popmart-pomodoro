@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useRef } from 'react';
 import { useAppActions } from '../context/AppContext';
 import { smallImg } from '../data/imageSrc';
 
@@ -12,9 +11,6 @@ interface ShelfItemProps {
 
 export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
   const { toggleFigureDetail } = useAppActions();
-  const dragRef = useRef<{ startX: number; startY: number } | null>(null);
-  const wasClickRef = useRef(false);
-
   const {
     attributes,
     listeners,
@@ -23,25 +19,6 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
     transition,
     isDragging: isSortableDragging,
   } = useSortable({ id: `shelf-${figure.id}` });
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    dragRef.current = { startX: e.clientX, startY: e.clientY };
-    wasClickRef.current = true;
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (dragRef.current && wasClickRef.current && !isSortableDragging) {
-      const dx = Math.abs(e.clientX - dragRef.current.startX);
-      const dy = Math.abs(e.clientY - dragRef.current.startY);
-
-      // If it was a click (minimal movement), open the detail view
-      if (dx < 4 && dy < 4) {
-        toggleFigureDetail(figure.id);
-      }
-    }
-    dragRef.current = null;
-    wasClickRef.current = false;
-  };
 
   return (
     <button
@@ -58,8 +35,7 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
         ),
         isDragging && styles.hidden,
       )}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
+      onClick={() => toggleFigureDetail(figure.id)}
       {...attributes}
       {...listeners}
     >

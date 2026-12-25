@@ -52,7 +52,8 @@ export function CollectionSync({
       displayed: local?.displayed ?? guest?.displayed ?? [],
       sessions: mergeSessions(local?.sessions ?? [], guest?.sessions ?? []),
     };
-    agreed.current = start.displayed;
+    const stored = local ? storage.getAgreedShelf(userId) : undefined;
+    agreed.current = stored === undefined ? start.displayed : stored;
     dispatch({ type: 'USE_COLLECTION', payload: { ...start, account: userId } });
   });
   useEffect(() => open(), [userId]);
@@ -71,6 +72,7 @@ export function CollectionSync({
       next.displayed === null || (changedHere && !sameOrder(displayed, next.displayed));
     saved.current = next;
     agreed.current = next.displayed;
+    storage.setAgreedShelf(userId, next.displayed);
     for (const { id } of next.sessions) sentSessions.current.add(id);
     dispatch({
       type: 'MERGE_COLLECTION',
