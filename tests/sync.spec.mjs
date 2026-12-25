@@ -583,3 +583,71 @@ test('the privacy policy and terms are linked from the app', async ({ browser })
     await page.getByRole('link', { name: 'Focus Friends' }).click();
   }
 });
+
+const accountSaves = (page) =>
+  page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('focus-friends-account:'))
+      .map((key) => localStorage.getItem(key))
+      .join(),
+  );
+
+test('a returning visit shows the last synced tasks before the account answers', async ({
+  browser,
+}) => {
+  const email = newEmail('return');
+  const laptop = await openDevice(browser);
+  await signUp(laptop, email);
+  await addTask(laptop, 'From last time');
+  await expect.poll(() => savedTitles(laptop)).toEqual(['From last time']);
+  await expect.poll(() => accountSaves(laptop)).toContain('From last time');
+  await laptop.goto('/privacy');
+
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+  await addTask(phone, 'Added elsewhere');
+  await expect.poll(() => savedTitles(phone)).toEqual(['From last time', 'Added elsewhere']);
+
+  let answer;
+  const held = new Promise((resolve) => (answer = resolve));
+  const hold = async (route) => {
+    await held;
+    await route.continue();
+  };
+  await laptop.route('**/api/auth/get-session', hold);
+  await laptop.goto('/');
+  await expect(task(laptop, 'From last time')).toBeVisible();
+  await expect(task(laptop, 'Added elsewhere')).toHaveCount(0);
+  await expect(laptop.getByRole('button', { name: 'add a task' })).toHaveCount(0);
+
+  answer();
+  await expect(task(laptop, 'Added elsewhere')).toBeVisible();
+  await expect(task(laptop, 'From last time')).toHaveCount(1);
+  await addTask(laptop, 'Editable again');
+});
+
+test('signing out removes the saved copy of the synced tasks', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('forget'));
+  await addTask(page, 'Private errand');
+  await expect.poll(() => accountSaves(page)).toContain('Private errand');
+  await expect.poll(() => savedTitles(page)).toEqual(['Private errand']);
+
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect(googleButton(page)).toBeVisible();
+  await expect.poll(() => accountSaves(page)).not.toContain('Private errand');
+  await signUp(page, newEmail('next'));
+  await expect(task(page, 'Private errand')).toHaveCount(0);
+});
+
+test('a session that ended while away removes the saved copy of the tasks', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('expired'));
+  await addTask(page, 'Private errand');
+  await expect.poll(() => accountSaves(page)).toContain('Private errand');
+  await page.context().clearCookies();
+  await page.reload();
+  await expect(googleButton(page)).toBeVisible();
+  await expect(task(page, 'Private errand')).toHaveCount(0);
+  await expect.poll(() => accountSaves(page)).not.toContain('Private errand');
+});

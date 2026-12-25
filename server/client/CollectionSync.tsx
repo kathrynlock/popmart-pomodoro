@@ -14,6 +14,7 @@ export function GuestCollection() {
   const { account } = state;
   useEffect(() => {
     if (account === null) return;
+    storage.removeAccountTasks(account);
     dispatch({
       type: 'USE_COLLECTION',
       payload: { ...storage.getGuestCollection(), account: null },
