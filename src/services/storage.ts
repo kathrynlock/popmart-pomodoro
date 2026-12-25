@@ -155,6 +155,12 @@ export const storage = {
     writeSave({ tasks }, accountKey(account));
   },
 
+  // The account this browser was signed in to when it last saved.
+  getLastAccount(): string | null {
+    const { account } = readSave() ?? {};
+    return typeof account === 'string' ? account : null;
+  },
+
   getAccountName(): string | null {
     const { account } = readSave() ?? {};
     const name = typeof account === 'string' ? readSave(accountKey(account))?.name : null;
