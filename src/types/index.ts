@@ -72,6 +72,8 @@ export interface AppState {
   pomoWork: number;
   pomoBreak: number;
   sessionBox: number;
+  sound: boolean; // play a chime when the time is up
+  notify: boolean; // wanted; the browser must allow it too
   showSessionPopup: boolean;
   showSessionComplete: boolean;
   showCollection: boolean;

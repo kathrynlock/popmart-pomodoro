@@ -22,6 +22,7 @@ type Action =
   | { type: 'SET_POMO_WORK'; payload: number }
   | { type: 'SET_POMO_BREAK'; payload: number }
   | { type: 'SET_SESSION_BOX'; payload: number }
+  | { type: 'SET_ALERTS'; payload: Partial<Pick<AppState, 'sound' | 'notify'>> }
   | { type: 'SET_MODAL'; payload: { key: string; value: boolean } }
   | { type: 'SET_ADD_TASK_MODAL'; payload: { visible: boolean; target?: TaskStatus } }
   | { type: 'UPDATE_NEW_TASK'; payload: { title?: string; desc?: string } }
@@ -73,6 +74,8 @@ const initialState: AppState = {
   pomoWork: 25,
   pomoBreak: 5,
   sessionBox: 0,
+  sound: true,
+  notify: false,
   showSessionPopup: false,
   showSessionComplete: false,
   showCollection: false,
@@ -100,7 +103,11 @@ function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'SET_TIMER': {
       const timer = { ...state.timer, ...action.payload };
-      return { ...state, timer: { ...timer, endsAt: action.now + timer.left * 1000 } };
+      return {
+        ...state,
+        showSessionComplete: false,
+        timer: { ...timer, endsAt: action.now + timer.left * 1000 },
+      };
     }
 
     case 'TICK_TIMER': {
@@ -148,6 +155,9 @@ function appReducer(state: AppState, action: Action): AppState {
 
     case 'SET_SESSION_BOX':
       return { ...state, sessionBox: action.payload };
+
+    case 'SET_ALERTS':
+      return { ...state, ...action.payload };
 
     case 'TOGGLE_SESSION_POPUP':
       return { ...state, showSessionPopup: !state.showSessionPopup };
@@ -360,6 +370,8 @@ export function useAppActions() {
     setPomoWork: (mins: number) => dispatch({ type: 'SET_POMO_WORK', payload: mins }),
     setPomoBreak: (mins: number) => dispatch({ type: 'SET_POMO_BREAK', payload: mins }),
     setSessionBox: (idx: number) => dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
+    setAlerts: (alerts: Partial<Pick<AppState, 'sound' | 'notify'>>) =>
+      dispatch({ type: 'SET_ALERTS', payload: alerts }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
     toggleHistory: () => dispatch({ type: 'TOGGLE_HISTORY' }),
@@ -396,6 +408,18 @@ export function useAppActions() {
         },
       });
     },
+    startBreak: () =>
+      dispatch({
+        type: 'SET_TIMER',
+        now: Date.now(),
+        payload: {
+          phase: 'break',
+          total: state.timer.brk,
+          left: state.timer.brk,
+          running: true,
+          active: true,
+        },
+      }),
     startSession: () => {
       if (state.sessionMode === 'timer') {
         const secs = state.timerMins * 60;

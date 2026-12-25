@@ -12,6 +12,8 @@ const PERSISTED_KEYS = [
   'pomoWork',
   'pomoBreak',
   'sessionBox',
+  'sound',
+  'notify',
 ] as const satisfies readonly (keyof AppState)[];
 
 function pickPersisted(state: Partial<AppState>): Partial<AppState> {
