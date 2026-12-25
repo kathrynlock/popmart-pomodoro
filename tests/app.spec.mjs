@@ -158,6 +158,74 @@ test('a pomodoro block that ends in a hidden tab completes once, at its own end 
   expect((await readSave(page)).pending).toHaveLength(before.pending.length + 1);
 });
 
+// The old page can hold the timer for a moment, and the retry needs the stopped clock to move.
+const stepUntilVisible = (page, locator) =>
+  expect(async () => {
+    await page.clock.runFor(100);
+    await expect(locator).toBeVisible({ timeout: 200 });
+  }).toPass();
+
+test('a running timer survives a reload, a pause and a closed app, and earns one box', async ({
+  page,
+}) => {
+  const header = page.locator('header');
+  const before = await readSave(page);
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByLabel("what's it for?").selectOption({ label: 'Write the blog intro' });
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  await page.clock.runFor(60_000);
+  await page.reload();
+  await stepUntilVisible(page, page.getByTitle('end session'));
+  await expect(header).toContainText(/1:0\d \/ 45:00/);
+  await expect(header).toContainText('focusing on: Write the blog intro');
+
+  await page.getByRole('button', { name: 'II' }).click();
+  await page.reload();
+  await stepUntilVisible(page, page.getByTitle('end session'));
+  await page.clock.runFor(60_000);
+  await expect(header).toContainText('paused');
+  await expect(header).toContainText(/1:0\d \/ 45:00/);
+  await page.getByRole('button', { name: '▶' }).click();
+
+  // A second tab doesn't run a copy.
+  const second = await page.context().newPage();
+  await second.goto('/');
+  await second.clock.runFor(3_000);
+  await expect(second.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+  await second.close();
+
+  // The time runs out while the app is closed.
+  const end = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('focus-friends-timer')).timer.endsAt,
+  );
+  await page.goto('/privacy');
+  await page.clock.setSystemTime(end + 3 * 60 * 60_000);
+  await page.goto('/');
+  await stepUntilVisible(page, page.getByText('you focused on “Write the blog intro”'));
+  const finished = await readSave(page);
+  expect(finished.pending).toHaveLength(before.pending.length + 1);
+  expect(finished.sessions).toMatchObject([
+    { endedAt: end, seconds: 45 * 60, task: 'Write the blog intro' },
+  ]);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+  await page.clock.runFor(3_000);
+  expect((await readSave(page)).pending).toEqual(finished.pending);
+});
+
+test('an ended session stays ended after a reload', async ({ page }) => {
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  const saved = () => page.evaluate(() => localStorage.getItem('focus-friends-timer'));
+  await expect.poll(saved).not.toBeNull();
+  await page.getByTitle('end session').click();
+  await expect.poll(saved).toBeNull();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+});
+
 // Stands in for the browser's sound and notifications, and records what the app asks for.
 async function recordAlerts(page, permission) {
   await page.addInitScript((granted) => {

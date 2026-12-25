@@ -1,5 +1,5 @@
 import { createContext, useReducer, type ReactNode } from 'react';
-import type { AppState, TaskStatus, Figure, SessionMode } from '../types';
+import type { AppState, SavedTimer, TaskStatus, Figure, SessionMode } from '../types';
 import React from 'react';
 import { storage } from '../services/storage';
 import {
@@ -16,6 +16,7 @@ type Action =
   | { type: 'TICK_TIMER'; now: number }
   | { type: 'PAUSE_TIMER'; now: number }
   | { type: 'RESUME_TIMER'; now: number }
+  | { type: 'RESTORE_TIMER'; payload: SavedTimer; now: number }
   | { type: 'RESET_TIMER' }
   | { type: 'SET_SESSION_MODE'; payload: SessionMode }
   | { type: 'SET_TIMER_MINS'; payload: number }
@@ -32,7 +33,7 @@ type Action =
   | { type: 'TOGGLE_FIGURE_DETAIL'; payload?: string }
   | {
       type: 'COMPLETE_WORK_PHASE';
-      payload: { kind: 'timer-work' | 'pomo-work'; boxId: string; endedAt: number };
+      payload: { kind: 'timer-work' | 'pomo-work'; endedAt: number };
     }
   | { type: 'COMPLETE_BREAK_PHASE' }
   | { type: 'OPEN_BLINDBOX'; payload: number }
@@ -56,6 +57,7 @@ const initialState: AppState = {
   displayed: starterCollection.displayed,
   selectedFigureId: null,
   timer: {
+    id: '',
     mode: 'timer',
     phase: 'work',
     work: 45 * 60,
@@ -129,6 +131,15 @@ function appReducer(state: AppState, action: Action): AppState {
         timer: { ...state.timer, running: true, endsAt: action.now + state.timer.left * 1000 },
       };
 
+    case 'RESTORE_TIMER': {
+      const { timer, focusTask } = action.payload;
+      return {
+        ...state,
+        focusTask,
+        timer: { ...timer, left: secondsLeft(timer, action.now) },
+      };
+    }
+
     case 'RESET_TIMER':
       return {
         ...state,
@@ -201,21 +212,23 @@ function appReducer(state: AppState, action: Action): AppState {
         showFigureDetail: !!action.payload,
       };
 
-    case 'COMPLETE_WORK_PHASE':
+    case 'COMPLETE_WORK_PHASE': {
+      const { id } = state.timer;
+      // Already earned: the page closed after saving the box but before forgetting the timer.
+      const earned = state.boxes.some((box) => box.id === id);
       return {
         ...state,
-        ...countBoxes([
-          ...state.boxes,
-          { id: action.payload.boxId, color: state.timer.box, figure: null },
-        ]),
+        ...countBoxes(
+          earned ? state.boxes : [...state.boxes, { id, color: state.timer.box, figure: null }],
+        ),
         // The 10-second peek isn't worth recording.
         sessions:
-          state.timer.total < 60
+          earned || state.timer.total < 60
             ? state.sessions
             : [
                 ...state.sessions,
                 {
-                  id: action.payload.boxId,
+                  id,
                   endedAt: action.payload.endedAt,
                   seconds: state.timer.total,
                   task: state.focusTask && state.focusTask.title.slice(0, TITLE_LIMIT),
@@ -225,6 +238,7 @@ function appReducer(state: AppState, action: Action): AppState {
         completeKind: action.payload.kind,
         timer: { ...state.timer, running: false, active: false },
       };
+    }
 
     case 'COMPLETE_BREAK_PHASE':
       return {
@@ -248,6 +262,9 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         ...countBoxes(action.payload.boxes),
         account: action.payload.account,
+        // Its task was on the board of the account that just signed out.
+        focusTask:
+          state.account && state.account !== action.payload.account ? null : state.focusTask,
         displayed: action.payload.displayed,
         sessions: action.payload.sessions,
       };
@@ -385,7 +402,6 @@ export function useAppActions() {
         // When the timer ran out, not when the tab noticed: after sleep that can be hours later.
         payload: {
           kind,
-          boxId: crypto.randomUUID(),
           endedAt: Math.min(state.timer.endsAt, Date.now()),
         },
       }),
@@ -399,6 +415,7 @@ export function useAppActions() {
         type: 'SET_TIMER',
         now: Date.now(),
         payload: {
+          id: crypto.randomUUID(),
           mode: 'pomodoro',
           phase: 'work',
           total: t.work,
@@ -427,6 +444,7 @@ export function useAppActions() {
           type: 'SET_TIMER',
           now: Date.now(),
           payload: {
+            id: crypto.randomUUID(),
             mode: 'timer',
             phase: 'work',
             total: secs,
@@ -444,6 +462,7 @@ export function useAppActions() {
           type: 'SET_TIMER',
           now: Date.now(),
           payload: {
+            id: crypto.randomUUID(),
             mode: 'pomodoro',
             phase: 'work',
             total: workSecs,
@@ -465,6 +484,7 @@ export function useAppActions() {
         type: 'SET_TIMER',
         now: Date.now(),
         payload: {
+          id: crypto.randomUUID(),
           mode: state.sessionMode,
           phase: 'work',
           total: workSecs,

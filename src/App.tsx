@@ -16,6 +16,7 @@ import { HistoryModal } from './components/modals/HistoryModal';
 import { CollectionModal } from './components/modals/CollectionModal';
 import { SessionCompleteModal } from './components/modals/SessionCompleteModal';
 import { FigureDetailModal } from './components/modals/FigureDetailModal';
+import { useSavedTimer } from './hooks/useSavedTimer';
 import { notify, playChime } from './services/alerts';
 import { tabTitle } from './services/clock';
 
@@ -62,6 +63,7 @@ function AppContent({
 
   const { state, dispatch } = useAppState();
   const { completeWorkPhase, completeBreakPhase } = useAppActions();
+  useSavedTimer();
 
   useEffect(() => {
     if (!state.timer.running) return;
