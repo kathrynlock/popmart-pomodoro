@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { formatDuration, summarize } from '../../services/history';
 import type { FocusSession } from '../../types';
+import { Modal } from './Modal';
 
 export function HistoryModal() {
   const { state } = useAppState();
@@ -11,15 +12,15 @@ export function HistoryModal() {
 
   const scroll = stylex.props(styles.scroll);
   return (
-    <div onClick={toggleHistory} {...stylex.props(styles.backdrop)}>
-      <div
-        aria-label="focus history"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        {...stylex.props(styles.card)}
-      >
+    <Modal label="focus history" onClose={toggleHistory}>
+      <div {...stylex.props(styles.card)}>
         <div {...scroll} className={`ff-scroll ${scroll.className}`}>
-          <button onClick={toggleHistory} title="close" {...stylex.props(styles.close)}>
+          <button
+            onClick={toggleHistory}
+            aria-label="close"
+            title="close"
+            {...stylex.props(styles.close)}
+          >
             ×
           </button>
           <div {...stylex.props(styles.eyebrow)}>focus history</div>
@@ -27,7 +28,7 @@ export function HistoryModal() {
           <History sessions={state.sessions} />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -107,18 +108,6 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 70,
-    background: 'rgba(74, 59, 82, 0.36)',
-    backdropFilter: 'blur(3px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    animation: 'ffFade 0.2s ease',
-  },
   card: {
     background: '#fff',
     borderRadius: '32px',

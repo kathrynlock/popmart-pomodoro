@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
+import { Modal } from './Modal';
 
 interface NamePromptProps {
   onSubmit: (name: string) => void;
@@ -11,7 +12,7 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
   const trimmed = name.trim();
 
   return (
-    <div {...stylex.props(styles.backdrop)}>
+    <Modal label="welcome">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -55,21 +56,11 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
           </a>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'absolute',
-    inset: 0,
-    zIndex: 100,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    background: 'rgba(74, 59, 82, 0.35)',
-    backdropFilter: 'blur(4px)',
-  },
   card: {
     background: '#fff',
     borderRadius: '26px',
