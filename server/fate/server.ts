@@ -74,7 +74,7 @@ const ensureBoard = (userId: string) =>
     .onConflictDoNothing();
 
 // Compare-and-swap: the write lands only if nobody saved since `revision` was read. A saved write
-// tells the account's other devices to reload the board.
+// tells the account's other devices to load what changed.
 const saveBoard = async (
   userId: string,
   revision: number,
@@ -86,7 +86,7 @@ const saveBoard = async (
     .where(and(eq(taskBoard.id, userId), eq(taskBoard.revision, revision)))
     .returning({ id: taskBoard.id });
   if (saved.length === 0) return false;
-  fateLive.live.update('TaskBoard', userId);
+  fateLive.live.update('TaskBoard', userId, { changed: ['guestImports', 'revision', 'tasks'] });
   return true;
 };
 
@@ -183,7 +183,7 @@ export const fateServer = createFateServer({
           )
           .returning({ id: taskBoard.id });
         if (saved.length > 0) {
-          fateLive.live.update('TaskBoard', userId);
+          fateLive.live.update('TaskBoard', userId, { changed: ['timer'] });
           waitUntil(scheduleAlert(userId, input.timer));
         }
         return resolveBoard(ctx, userId, select);
