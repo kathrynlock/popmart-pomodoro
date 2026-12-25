@@ -505,6 +505,55 @@ test('a box opened on one device is opened on the other, and the shelf follows',
   expect(await savedCollection(second)).toEqual(await savedCollection(first));
 });
 
+// Opens the next waiting box with a fixed roll of the dice, and closes the window.
+async function openBox(page, roll) {
+  await page.evaluate((value) => (Math.random = () => value), roll);
+  await page.getByText('🎁').click();
+  await page.getByTitle('open a Nyota — I Am the Seasons box').click();
+  await expect(page.getByText(/everyday little friend|shimmers!|lucky you!/).first()).toBeVisible();
+  await page.locator('button:not([title])', { hasText: /^×$/ }).click();
+}
+
+for (const waiting of [1, 2]) {
+  test(`one box opened on two devices before they sync, with ${waiting} waiting`, async ({
+    browser,
+  }) => {
+    const email = newEmail('same-box');
+    const first = await openDevice(browser, {
+      collection: starters,
+      displayed: ['ny-genesis'],
+      pending: waiting === 2 ? [2, 1] : [2],
+    });
+    await signUp(first, email);
+    await expect.poll(async () => (await savedCollection(first)).waiting).toBe(waiting);
+    const second = await openDevice(browser);
+    await signIn(second, email);
+    await expect(second.getByText(`×${waiting}`, { exact: true })).toBeVisible();
+
+    await second.route('**/api/collection', (route) => route.abort());
+    await openBox(first, 0.5);
+    await expect.poll(async () => (await savedCollection(first)).waiting).toBe(waiting - 1);
+    const firstFigures = (await savedCollection(first)).figures;
+    await openBox(second, 0.9999);
+    // A second tab on that device holds the same unsent figure.
+    const tab = await second.context().newPage();
+    await tab.route('**/api/collection', (route) => route.abort());
+    await tab.goto('/');
+    await expect(tab.getByText(/synced as/)).toBeVisible();
+
+    for (const page of [second, tab]) {
+      await page.unroute('**/api/collection');
+      await comeBack(page);
+      const notice = page.getByText(/Walking Into Spring couldn't stay/);
+      if (waiting === 1) await expect(notice).toBeVisible();
+      await expect.poll(async () => (await savedCollection(page)).waiting).toBe(0);
+      if (waiting === 2) await expect(notice).toBeHidden();
+    }
+    const both = waiting === 2 ? { ...firstFigures, 'ny-secret': 1 } : firstFigures;
+    expect(await savedCollection(second)).toMatchObject({ figures: both, waiting: 0 });
+  });
+}
+
 test('figures earned offline are saved when the connection returns', async ({ browser }) => {
   const email = newEmail('offline-box');
   const page = await openDevice(browser);

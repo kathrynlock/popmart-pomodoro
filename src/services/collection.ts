@@ -41,6 +41,36 @@ export function mergeBoxes(first: OwnedBox[], second: OwnedBox[]): OwnedBox[] {
   return [...boxes.values()];
 }
 
+// The account's boxes with this device's added. The account says which figure is in a box two
+// devices opened. This device's figure then goes into a box that's still waiting, and is `lost` if
+// there is none. Boxes in `ignore` just take the account's figure.
+//
+// Another tab may have moved the figure already. Then the account has it in a box this list still
+// shows as waiting, so it isn't moved twice.
+export function mergeAccountBoxes(
+  account: OwnedBox[],
+  local: OwnedBox[],
+  ignore: ReadonlySet<string>,
+): { boxes: OwnedBox[]; lost: string[] } {
+  const accountFigures = new Map(account.map(({ figure, id }) => [id, figure]));
+  const localFigures = new Map(local.map(({ figure, id }) => [id, figure]));
+  const openedElsewhere = account.flatMap(({ figure, id }) =>
+    figure && !localFigures.get(id) ? [figure] : [],
+  );
+  const homeless = local.flatMap(({ figure, id }) => {
+    const kept = accountFigures.get(id);
+    if (!figure || !kept || kept === figure || ignore.has(id)) return [];
+    const moved = openedElsewhere.indexOf(figure);
+    if (moved < 0) return [figure];
+    openedElsewhere.splice(moved, 1);
+    return [];
+  });
+  const boxes = mergeBoxes(account, local).map((box) =>
+    box.figure === null && homeless.length ? { ...box, figure: homeless.shift()! } : box,
+  );
+  return { boxes, lost: homeless };
+}
+
 // Saves from before boxes had ids hold only counts.
 export function boxesFromCounts(collection: AppState['collection'], pending: number[]): OwnedBox[] {
   const figures = Object.entries(collection).flatMap(([figure, count]) =>
