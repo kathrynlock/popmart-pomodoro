@@ -241,3 +241,19 @@ test('the focus history adds up the last seven days', async ({ page }) => {
     '25 min',
   );
 });
+
+test('shows the board and its fonts when Google Fonts never answers', async ({ page }) => {
+  // A network that blocks Google holds these requests open. The app must not wait for them.
+  const fontHostRequests = [];
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+    fontHostRequests.push(route.request().url()),
+  );
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+  const loaded = await page.evaluate(async () => [
+    (await document.fonts.load('900 16px Nunito')).length,
+    (await document.fonts.load('600 16px Fredoka')).length,
+  ]);
+  expect(loaded).toEqual([1, 1]);
+  expect(fontHostRequests).toEqual([]);
+});
