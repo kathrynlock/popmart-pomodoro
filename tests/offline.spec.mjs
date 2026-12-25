@@ -159,6 +159,52 @@ test('signed in and offline, the board can be changed, and the changes sync when
   expect(await guestSave()).toBe(before);
 });
 
+const storedPictures = async (page) =>
+  (await storedPaths(page)).filter((path) => path.startsWith('/figures/')).toSorted();
+const picturesOf = (...names) =>
+  names.flatMap((name) => [`${name}.lg.webp`, `${name}.sm.webp`]).toSorted();
+const starterPictures = (page) =>
+  page
+    .locator('section')
+    .filter({ hasText: 'my shelf' })
+    .getByRole('img')
+    .evaluateAll((images) =>
+      images.map(({ src }) => new URL(src).pathname.replace('.sm.webp', '')),
+    );
+
+test('the figures you own show their pictures offline', async ({ browser }) => {
+  const page = await openDevice(browser);
+  const starters = await starterPictures(page);
+  expect(starters).toHaveLength(2);
+  await expect.poll(() => storedPictures(page)).toEqual(picturesOf(...starters));
+
+  await page.context().setOffline(true);
+  await page.reload();
+  const loaded = (images) =>
+    images.evaluateAll((all) => all.every((image) => image.complete && image.naturalWidth > 0));
+  const shelf = page.locator('section').filter({ hasText: 'my shelf' });
+  await expect(shelf.getByRole('img')).toHaveCount(2);
+  await expect.poll(() => loaded(shelf.getByRole('img'))).toBe(true);
+  await shelf.getByRole('button', { name: 'Genesis' }).click();
+  const hero = page.locator(`img[src="${starters[0]}.lg.webp"]`);
+  await expect(hero.first()).toBeVisible();
+  await expect.poll(() => loaded(hero)).toBe(true);
+});
+
+test('signing out removes the pictures of the account’s figures', async ({ browser }) => {
+  const page = await openDevice(browser);
+  const starters = await starterPictures(page);
+  await signUp(page, newEmail('pictures'));
+  const added = await page.request.post('/api/collection', {
+    data: { boxes: [{ color: 0, figure: 'ny-bamboo', id: crypto.randomUUID() }] },
+  });
+  expect(added.ok()).toBe(true);
+  await page.reload();
+  await expect.poll(async () => (await storedPictures(page)).length).toBe(6);
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect.poll(() => storedPictures(page)).toEqual(picturesOf(...starters));
+});
+
 test('after signing out, opening offline shows nothing from the account', async ({ browser }) => {
   const page = await openDevice(browser);
   await signUp(page, newEmail('signed-out'));
@@ -235,7 +281,7 @@ test('a tab still on the last version keeps its files, and a half-stored deploy 
   await expect(startButton(page)).toBeVisible();
 });
 
-test('only the page at / and /assets/ go through the worker', async ({ browser }) => {
+test('only the page at /, /assets/ and /figures/ go through the worker', async ({ browser }) => {
   const page = await openDevice(browser);
   const fromWorker = [];
   page.on('response', (response) => {
@@ -258,9 +304,9 @@ test('only the page at / and /assets/ go through the worker', async ({ browser }
   await page.evaluate(() =>
     Promise.all(['/api/auth/get-session', '/fate-live'].map((path) => fetch(path))),
   );
-  expect(fromWorker.filter((path) => path !== '/' && !path.startsWith('/assets/'))).toEqual([]);
+  expect(fromWorker.filter((path) => !/^\/$|^\/(assets|figures)\//.test(path))).toEqual([]);
   expect(fromWorker).toContain('/');
-  for (const path of await storedPaths(page)) expect(path).toMatch(/^\/$|^\/assets\//);
+  for (const path of await storedPaths(page)) expect(path).toMatch(/^\/$|^\/(assets|figures)\//);
 });
 
 test('an error page or redirect is never stored, and a full cache falls back to the network', async ({

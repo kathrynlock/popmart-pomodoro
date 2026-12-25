@@ -1,7 +1,7 @@
-// Lets the app open when the connection is slow or gone. It answers only two kinds of request:
-// opening the page at "/" and the hashed files under /assets/. Everything else, including /api,
-// /fate, /fate-live, sign-in, /shelf, /privacy and /terms, goes to the network as if this file
-// weren't here. It also shows the alert the server sends a phone when the timer ends.
+// Lets the app open when the connection is slow or gone. It answers only three kinds of
+// request: opening the page at "/", the hashed files under /assets/, and the pictures under /figures/
+// that the page stored. Everything else, including /api, /fate, /fate-live, sign-in, /shelf, /privacy
+// and /terms, goes to the network as if this file weren't here. It also shows the alert the server sends a phone when the timer ends.
 //
 // Opening the page asks the network first, so a new deploy shows on the same visit. The copy stored
 // on this device is shown only if the network fails or takes longer than WAIT_MS; the visit then
@@ -9,6 +9,8 @@
 // so a stored page always opens. To switch this off, deploy scripts/sw-off.js as public/sw.js.
 const PAGE = 'page';
 const FILES = 'files';
+// Filled and emptied by server/client/useOfflinePictures.ts.
+const PICTURES = 'pictures';
 // Long enough for the page's one round trip on a normal connection, short enough that a slow one
 // still opens at once.
 const WAIT_MS = 300;
@@ -32,6 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== location.origin) return;
   if (request.mode === 'navigate' && url.pathname === '/') event.respondWith(openPage(event));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(file(request));
+  else if (url.pathname.startsWith('/figures/')) event.respondWith(picture(event));
 });
 
 async function openPage(event) {
@@ -55,6 +58,23 @@ const isFile = (response) =>
 async function file(request) {
   const stored = await caches.match(request, { cacheName: FILES }).catch(() => undefined);
   return stored ?? fetch(request);
+}
+
+// A picture can change without a new name, so showing a stored one also checks for a newer one.
+async function picture(event) {
+  const { request } = event;
+  const stored = await caches.match(request, { cacheName: PICTURES }).catch(() => undefined);
+  if (!stored) return fetch(request);
+  const etag = stored.headers.get('etag');
+  event.waitUntil(
+    fetch(request)
+      .then(async (fresh) => {
+        if (!isFile(fresh) || fresh.headers.get('etag') === etag) return;
+        await (await caches.open(PICTURES)).put(request, fresh);
+      })
+      .catch(() => undefined),
+  );
+  return stored;
 }
 
 // The page names its script and styles, and those name the fonts, images and scripts loaded later.

@@ -16,6 +16,7 @@ import { boardPersistence, durableMutations, forgetBoard } from './savedBoard.ts
 import { PhoneAlerts } from './PhoneAlerts.tsx';
 import { TimerSync } from './TimerSync.tsx';
 import { useBoardChanges } from './useBoardChanges.ts';
+import { useOfflinePictures } from './useOfflinePictures.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 
@@ -89,6 +90,7 @@ const lastBoard = (() => {
 })();
 
 export function AccountBoard({ children }: { children: ReactNode }) {
+  useOfflinePictures();
   const session = auth.useSession();
   const user = session.data?.user;
   const checkFailed = sessionCheckFailed(session);
