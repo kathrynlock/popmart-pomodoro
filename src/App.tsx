@@ -30,7 +30,12 @@ function loadName(): string | null {
 
 type BoardProvider = ComponentType<{ children: ReactNode }>;
 
-function AppContent({ BoardProvider }: { BoardProvider: BoardProvider }) {
+interface AppProps {
+  BoardProvider?: BoardProvider;
+  canShareShelf?: boolean; // the server has the /shelf page that links open
+}
+
+function AppContent({ BoardProvider = GuestBoard, canShareShelf = false }: AppProps) {
   const [storedName, setStoredName] = useState<string | null>(loadName);
   const userName = storedName || undefined;
 
@@ -83,7 +88,7 @@ function AppContent({ BoardProvider }: { BoardProvider: BoardProvider }) {
           <TaskBoard />
           <AddTaskModal />
         </BoardProvider>
-        <Shelf />
+        <Shelf canShare={canShareShelf} />
 
         <SessionModal />
         <BlindBoxModal />
@@ -96,12 +101,12 @@ function AppContent({ BoardProvider }: { BoardProvider: BoardProvider }) {
   );
 }
 
-function App({ BoardProvider = GuestBoard }: { BoardProvider?: BoardProvider }) {
+function App(props: AppProps) {
   return (
     <Suspense>
       <AppProvider>
         <DragProvider>
-          <AppContent BoardProvider={BoardProvider} />
+          <AppContent {...props} />
           <DragGhost />
         </DragProvider>
       </AppProvider>
