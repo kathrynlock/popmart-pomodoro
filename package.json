@@ -12,6 +12,7 @@
     "test": "playwright test",
     "dev:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp dev",
     "build:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp build",
+    "deploy": "DEPLOY_TARGET=production npm run void:preview -- deploy --platform cloudflare",
     "deploy:void-preview": "npm run void:preview -- deploy --platform cloudflare",
     "void:preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/void"
   },

@@ -3,6 +3,31 @@ import { defineConfig } from 'void/config';
 // The browser tests can't sign in to Google, so their dev server also accepts passwords.
 const testing = process.env.TEST_PASSWORD_SIGN_IN === '1';
 
+// Each target is its own Worker and database. Without DEPLOY_TARGET, commands use the preview.
+const targets = {
+  preview: {
+    name: 'popmart-pomodoro-void-preview',
+    database_name: 'popmart-pomodoro-void-preview-db',
+    database_id: '1f06b613-fd2c-4bd2-85ff-62e52f007d31',
+    routes: [],
+  },
+  production: {
+    name: 'focus-friends',
+    database_name: 'focus-friends-db',
+    database_id: 'a0c72e64-88fb-4323-9a43-e16dd8d26cf4',
+    routes: [{ pattern: 'focus.katelock.com', custom_domain: true }],
+  },
+};
+
+const targetName = process.env.DEPLOY_TARGET ?? 'preview';
+if (targetName !== 'preview' && targetName !== 'production') {
+  throw new Error(`DEPLOY_TARGET must be preview or production, not ${targetName}.`);
+}
+if (testing && process.env.DEPLOY_TARGET) {
+  throw new Error('TEST_PASSWORD_SIGN_IN is only for the test dev server.');
+}
+const { name, routes, ...database } = targets[targetName];
+
 export default defineConfig({
   auth: { providers: testing ? ['google', 'email'] : ['google'] },
   database: { readReplication: false },
@@ -16,11 +41,14 @@ export default defineConfig({
     compatibility_date: '2026-07-10',
     compatibility_flags: ['nodejs_compat'],
   },
+  // Every ID is listed here, so switching targets needs no void.lock.json.
   cloudflare: {
-    name: 'popmart-pomodoro-void-preview',
+    name,
+    account_id: '6ed02e8b146c413d6fc0340c232e5489',
+    d1_databases: [{ binding: 'DB', migrations_dir: './db/migrations', ...database }],
     workers_dev: true,
     preview_urls: true,
-    routes: [],
+    routes,
     observability: { enabled: true },
   },
 });
