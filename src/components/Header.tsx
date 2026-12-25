@@ -94,7 +94,7 @@ export function Header({ userName, onRename, still }: HeaderProps) {
                     : 'paused'}
               </div>
               <div {...stylex.props(styles.clock)}>
-                {formatTime(timer.total - timer.left)}{' '}
+                {formatTime(Math.floor(timer.total - timer.left))}{' '}
                 <span {...stylex.props(styles.clockTotal)}>/ {formatTime(timer.total)}</span>
               </div>
             </div>

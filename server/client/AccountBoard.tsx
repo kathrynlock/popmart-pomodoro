@@ -11,6 +11,7 @@ import type { TaskBoard } from '../fate/server.ts';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
+import { sessionCheckFailed } from './sessionCheck.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 type MutationResponse = Promise<{ error?: Error }>;
@@ -67,7 +68,9 @@ function createBoardConnection(attempt: number) {
   return { attempt, fetch: serialFetch, firstLive };
 }
 
-// Read before React renders, so the last synced tasks are in the first paint.
+// Read before React renders, so the last synced tasks are in the first paint. Neither is shown again
+// once a session check says this page is signed out.
+const lastAccount = storage.getLastAccount();
 const lastBoard = (() => {
   const saved = storage.getAccountBoard();
   return saved && { account: saved.account, ...createReadOnlyBoard(saved.tasks) };
@@ -76,13 +79,26 @@ const lastBoard = (() => {
 export function AccountBoard({ children }: { children: ReactNode }) {
   const session = auth.useSession();
   const user = session.data?.user;
+  const checkFailed = sessionCheckFailed(session);
+  const [signedOut, setSignedOut] = useState(false);
+  if (!signedOut && !session.isPending && !user && !checkFailed) setSignedOut(true);
 
-  if (session.isPending) {
+  // While signed out, the auth client is pending again on every check. That isn't a new visit.
+  if (session.isPending && !signedOut) {
     if (!lastBoard) return <BoardSpace />;
     return (
       <>
         <AccountBar loading />
         <LastBoard userId={lastBoard.account}>{children}</LastBoard>
+      </>
+    );
+  }
+  // Not a sign-out: keep the account's collection and last board, read-only, until a check works.
+  if (!user && checkFailed && lastAccount && !signedOut) {
+    return (
+      <>
+        <SessionRetry onRetry={() => void session.refetch()} />
+        <LastBoard userId={lastAccount}>{children}</LastBoard>
       </>
     );
   }
@@ -396,6 +412,26 @@ function AboutLinks() {
         terms
       </a>
     </span>
+  );
+}
+
+// The auth client checks again on visibilitychange and `online`. This adds window focus and a button.
+function SessionRetry({ onRetry }: { onRetry: () => void }) {
+  const retry = useEffectEvent(onRetry);
+  useEffect(() => {
+    const onFocus = () => retry();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+  return (
+    <AccountBar
+      loading
+      notice="Couldn't reach the sync server, so your board is read-only for now."
+    >
+      <button onClick={onRetry} {...stylex.props(styles.pillButton)}>
+        try again
+      </button>
+    </AccountBar>
   );
 }
 
