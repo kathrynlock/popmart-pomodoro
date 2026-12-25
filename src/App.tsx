@@ -133,6 +133,10 @@ export default App;
 const styles = stylex.create({
   app: {
     height: '100dvh',
+    // The page covers the whole phone screen, so keep clear of the notch. Shelf handles the bottom.
+    paddingTop: 'env(safe-area-inset-top)',
+    paddingLeft: 'env(safe-area-inset-left)',
+    paddingRight: 'env(safe-area-inset-right)',
     position: 'relative',
     overflow: 'hidden',
     display: 'flex',

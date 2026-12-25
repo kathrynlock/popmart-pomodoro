@@ -120,6 +120,32 @@ test('the name in the greeting can be changed, cancelled and removed', async ({ 
   await expect(page.getByText('hey there!')).toBeVisible();
 });
 
+test('can be installed as an app with its own icon', async ({ page }) => {
+  const href = (rel) => page.locator(`link[rel="${rel}"]`).getAttribute('href');
+  const manifest = await (await page.request.get(await href('manifest'))).json();
+  expect(manifest).toMatchObject({ name: 'Focus Friends', start_url: '/', display: 'standalone' });
+
+  const icons = [
+    ...manifest.icons,
+    { src: await href('apple-touch-icon'), sizes: '180x180' },
+    { src: await href('icon'), sizes: '64x64' },
+  ];
+  // Decoding catches a missing file, because the server answers those with the page itself.
+  const sizes = await page.evaluate(
+    (sources) =>
+      Promise.all(
+        sources.map(async (src) => {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+          return `${image.naturalWidth}x${image.naturalHeight}`;
+        }),
+      ),
+    icons.map((icon) => icon.src),
+  );
+  expect(sizes).toEqual(icons.map((icon) => icon.sizes));
+});
+
 const historyWindow = (page) => page.getByRole('dialog', { name: 'focus history' });
 const days = (page) =>
   historyWindow(page).getByRole('list', { name: 'focus time each day' }).getByRole('listitem');

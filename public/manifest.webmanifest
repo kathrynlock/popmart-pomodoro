@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Focus Friends",
+  "short_name": "Focus Friends",
+  "description": "A cozy focus timer and task board. Finish a session to open a blind box and grow your shelf.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F0",
+  "theme_color": "#FBF7F0",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

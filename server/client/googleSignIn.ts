@@ -1,7 +1,8 @@
 import { auth } from 'void/client/react';
 
 // Google opens in a popup, because leaving the page would lose a running timer. Google sends the
-// popup back to `returnURL`, which tells the page that opened it and closes itself.
+// popup back to `returnURL`, which tells the page that opened it and closes itself. An iPhone Home
+// Screen app isn't sure to get a popup that can report back, so there Google opens on the same page.
 const RETURN_PARAM = 'google-sign-in';
 const returnURL = `/?${RETURN_PARAM}`;
 const channel = new BroadcastChannel('focus-friends-sign-in');
@@ -29,9 +30,14 @@ export function onSignInReturn(listener: (result: SignInResult) => void) {
   return () => channel.removeEventListener('message', handle);
 }
 
+// Only Safari on iPhone and iPad sets this. It's true when the app was opened from the Home Screen.
+const isHomeScreenApp = (navigator as { standalone?: boolean }).standalone === true;
+
 export async function signInWithGoogle() {
   // Browsers only allow a popup during the click, so it opens before its address is known.
-  const popup = window.open('', 'google-sign-in', 'popup,width=480,height=640');
+  const popup = isHomeScreenApp
+    ? null
+    : window.open('', 'google-sign-in', 'popup,width=480,height=640');
   const { data, error } = await auth.signIn.social({
     provider: 'google',
     additionalParams: { prompt: 'select_account' },
