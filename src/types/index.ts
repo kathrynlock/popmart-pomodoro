@@ -42,7 +42,8 @@ interface Session {
   work: number; // seconds
   brk: number; // seconds
   total: number; // seconds
-  left: number; // seconds
+  left: number; // seconds, to the ms, as of the last tick or pause
+  endsAt: number; // wall-clock ms when a running timer reaches 0
   running: boolean;
   active: boolean;
   box: number; // index into BOX array

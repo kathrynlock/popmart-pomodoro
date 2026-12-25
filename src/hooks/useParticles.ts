@@ -29,13 +29,15 @@ export function useParticles() {
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
 
-  const initCanvas = useCallback(() => {
+  // The canvas holds a full-screen backing store only while particles are alive. Idle, it is 0x0,
+  // which frees that memory.
+  const sizeCanvas = useCallback((active: boolean) => {
     const cv = canvasRef.current;
     if (!cv) return;
 
     const dpr = window.devicePixelRatio || 1;
-    cv.width = innerWidth * dpr;
-    cv.height = innerHeight * dpr;
+    cv.width = active ? innerWidth * dpr : 0;
+    cv.height = active ? innerHeight * dpr : 0;
     const ctx = cv.getContext('2d');
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -45,9 +47,12 @@ export function useParticles() {
     vhRef.current = innerHeight;
   }, []);
 
+  const initCanvas = useCallback(() => sizeCanvas(rafRef.current !== null), [sizeCanvas]);
+
   // Runs only while particles are alive, so an idle page schedules no frames.
   const startLoop = useCallback(() => {
     if (rafRef.current !== null) return;
+    sizeCanvas(true);
 
     const loop = () => {
       rafRef.current = null;
@@ -93,10 +98,11 @@ export function useParticles() {
       }
 
       if (particlesRef.current.length > 0) rafRef.current = requestAnimationFrame(loop);
+      else sizeCanvas(false);
     };
 
     rafRef.current = requestAnimationFrame(loop);
-  }, []);
+  }, [sizeCanvas]);
 
   const confetti = useCallback(
     (
