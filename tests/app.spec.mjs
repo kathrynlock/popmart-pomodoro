@@ -119,3 +119,99 @@ test('the name in the greeting can be changed, cancelled and removed', async ({ 
   await input.press('Enter');
   await expect(page.getByText('hey there!')).toBeVisible();
 });
+
+const historyWindow = (page) => page.getByRole('dialog', { name: 'focus history' });
+const days = (page) =>
+  historyWindow(page).getByRole('list', { name: 'focus time each day' }).getByRole('listitem');
+
+async function finishSession(page, minutes) {
+  await page.getByRole('button', { name: `${minutes} min`, exact: true }).click();
+  await page.getByRole('button', { name: `start · ${minutes} min` }).click();
+  await page.clock.runFor(minutes * 60_000 + 1_000);
+  await expect(page.getByText('nice work!')).toBeVisible();
+}
+
+test('a session for a task moves it along and shows up in the focus history', async ({ page }) => {
+  await page.clock.install();
+  await page.getByRole('button', { name: 'focus history' }).click();
+  await expect(historyWindow(page)).toContainText("finish a focus session and it'll show up here");
+  await page.getByTitle('close').click();
+
+  const column = (name) => page.locator('main section').filter({ hasText: name });
+  await expect(column('backlog').getByText("Reply to Mia's email")).toBeVisible();
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  const picker = page.getByLabel("what's it for?");
+  await expect(picker.locator('option', { hasText: 'Morning pages' })).toHaveCount(0);
+  await picker.selectOption({ label: "Reply to Mia's email" });
+  await finishSession(page, 15);
+  await expect(column('in progress').getByText("Reply to Mia's email")).toBeVisible();
+  await page.getByRole('button', { name: 'mark it done' }).click();
+  await expect(page.getByText("“Reply to Mia's email” is done!")).toBeVisible();
+  await expect(column('done').getByText("Reply to Mia's email")).toBeVisible();
+  await page.getByRole('button', { name: 'save it for later' }).click();
+
+  // Too short to record.
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await expect(picker).toHaveValue('');
+  await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+  await page.clock.runFor(11_000);
+  await page.getByRole('button', { name: 'save it for later' }).click();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'focus history' }).click();
+  await expect(days(page).last()).toHaveAccessibleName(/: 15 min in 1 session$/);
+  await expect(historyWindow(page).getByText("Reply to Mia's email")).toBeVisible();
+});
+
+test('the timer shows its task, and deleting the task leaves the session alone', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByLabel("what's it for?").selectOption({ label: 'Water the plants' });
+  await page.getByRole('button', { name: '15 min', exact: true }).click();
+  await page.getByRole('button', { name: 'start · 15 min' }).click();
+  await expect(page.getByText('focusing on: Water the plants')).toBeVisible();
+  await card(page, 'Water the plants').getByTitle('remove').click();
+  await page.clock.runFor(15 * 60_000 + 1_000);
+  await expect(page.getByText('nice work!')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'mark it done' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'save it for later' }).click();
+  await page.getByRole('button', { name: 'focus history' }).click();
+  await expect(historyWindow(page).getByText('Water the plants')).toBeVisible();
+});
+
+test('the focus history adds up the last seven days', async ({ page }) => {
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+    const session = (id, daysAgo, minutes, task) => {
+      const day = new Date();
+      day.setDate(day.getDate() - daysAgo);
+      return { id, endedAt: day.setHours(0, 5), seconds: minutes * 60, task };
+    };
+    save.sessions = [
+      session('a', 7, 60, 'Too old'),
+      session('b', 6, 50, 'Write'),
+      session('c', 1, 25, null),
+      session('d', 1, 25, 'Write'),
+      { id: 'broken' },
+    ];
+    localStorage.setItem('focus-friends-state', JSON.stringify(save));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'focus history' }).click();
+  const history = historyWindow(page);
+  await expect(history).toContainText('not yet');
+  await expect(history).toContainText('1 h 40 min');
+  await expect(days(page)).toHaveCount(7);
+  await expect(days(page).first()).toHaveAccessibleName(/: 50 min in 1 session$/);
+  await expect(days(page).nth(5)).toHaveAccessibleName(/: 50 min in 2 sessions$/);
+  await expect(days(page).last()).toHaveAccessibleName(/: no sessions$/);
+  await expect(history.getByText('Too old')).toHaveCount(0);
+  await expect(history.getByRole('listitem').filter({ hasText: 'Write' })).toContainText(
+    '1 h 15 min',
+  );
+  await expect(history.getByRole('listitem').filter({ hasText: 'no task picked' })).toContainText(
+    '25 min',
+  );
+});

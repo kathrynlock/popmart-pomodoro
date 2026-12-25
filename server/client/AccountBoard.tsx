@@ -366,7 +366,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       <span role="alert" {...stylex.props(styles.notice)}>
         {failed
           ? "That didn't work, so your account is still here. Please try again."
-          : "Delete your account, synced tasks and synced figures? This can't be undone."}
+          : "Delete your account, synced tasks, figures and focus history? This can't be undone."}
       </span>
       <button disabled={busy} onClick={onCancel} {...stylex.props(styles.pillButton)}>
         keep it

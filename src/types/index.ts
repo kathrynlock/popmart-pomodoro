@@ -48,6 +48,14 @@ interface Session {
   box: number; // index into BOX array
 }
 
+// A finished focus session. It has the id of the box it earned.
+export interface FocusSession {
+  id: string;
+  endedAt: number; // milliseconds since 1970
+  seconds: number;
+  task: string | null; // the title, so it outlives the task
+}
+
 export interface AppState {
   account: string | null; // whose collection this is; null = this browser's own
   boxes: OwnedBox[]; // `collection` and `pending` are worked out from these
@@ -56,6 +64,8 @@ export interface AppState {
   selectedFigureId: string | null;
   pending: number[]; // colors of the boxes still to open
   timer: Session;
+  sessions: FocusSession[]; // finished ones, oldest first
+  focusTask: Pick<Task, 'id' | 'title'> | null; // what the timer is for
   sessionMode: SessionMode;
   timerMins: number;
   pomoWork: number;
@@ -64,6 +74,7 @@ export interface AppState {
   showSessionPopup: boolean;
   showSessionComplete: boolean;
   showCollection: boolean;
+  showHistory: boolean;
   showAddTask: boolean;
   showBlindbox: boolean;
   showFigureDetail: boolean;

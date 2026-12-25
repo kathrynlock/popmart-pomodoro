@@ -1,6 +1,6 @@
-import type { AppState, OwnedBox } from '../types';
+import type { AppState, FocusSession, OwnedBox } from '../types';
 
-export type Collection = { boxes: OwnedBox[]; displayed: string[] };
+export type Collection = { boxes: OwnedBox[]; displayed: string[]; sessions: FocusSession[] };
 
 // Everyone starts with these. The ids are the same in every browser, so signing in on a second
 // device doesn't add them again.
@@ -11,6 +11,7 @@ const starterFigures: OwnedBox[] = [
 export const starterCollection: Collection = {
   boxes: [...starterFigures, { id: 'starter-3', color: 2, figure: null }],
   displayed: ['ny-genesis', 'ny-wisteria'],
+  sessions: [],
 };
 
 // The counts the rest of the app reads, worked out from the boxes.

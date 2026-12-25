@@ -1,11 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
+import { useBoardLink } from '../../services/boardLink';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
 
 export function SessionCompleteModal() {
   const { state } = useAppState();
-  const { toggleBlindbox, completeBreakPhase, startWork, closeComplete } = useAppActions();
+  const { toggleBlindbox, completeBreakPhase, startWork, closeComplete, setFocusTask } =
+    useAppActions();
+  const board = useBoardLink();
   const { confetti } = useParticleEffects();
 
   useEffect(() => {
@@ -19,6 +22,10 @@ export function SessionCompleteModal() {
   if (!state.showSessionComplete) return null;
 
   const ck = state.completeKind;
+  const { focusTask } = state;
+  const task = board?.tasks.find(
+    ({ id, title }) => id === focusTask?.id && title === focusTask.title,
+  );
   const bm = Math.round((state.timer.brk || 0) / 60);
 
   let title = 'nice work!';
@@ -32,7 +39,10 @@ export function SessionCompleteModal() {
     title = "break's over!";
     text = "feeling refreshed? let's do one more focus block.";
     primaryLabel = 'start focus';
-    primary = startWork;
+    primary = () => {
+      if (board && (!task || task.status === 'done')) setFocusTask(null);
+      startWork();
+    };
     finishLabel = "i'm done for now";
   } else if (ck === 'pomo-work') {
     title = 'focus block done!';
@@ -52,11 +62,24 @@ export function SessionCompleteModal() {
     finishLabel = 'save it for later';
   }
 
+  if (task && ck !== 'pomo-break') {
+    text = task.status === 'done' ? `“${task.title}” is done!` : `you focused on “${task.title}”`;
+  }
+
   return (
     <div onClick={closeComplete} {...stylex.props(styles.backdrop)}>
       <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.title)}>{title}</div>
         <div {...stylex.props(styles.text)}>{text}</div>
+
+        {task && task.status !== 'done' && ck !== 'pomo-break' && (
+          <button
+            onClick={() => board?.moveTask(task.id, 'done')}
+            {...stylex.props(styles.button, styles.finishTask)}
+          >
+            ✓ mark it done
+          </button>
+        )}
 
         <button onClick={primary} {...stylex.props(styles.button, styles.primary)}>
           {primaryLabel}
@@ -110,6 +133,7 @@ const styles = stylex.create({
     fontWeight: 700,
     marginTop: '6px',
     lineHeight: '1.45',
+    overflowWrap: 'anywhere',
   },
   button: {
     width: '100%',
@@ -133,6 +157,13 @@ const styles = stylex.create({
       default: null,
       ':active': 'translateY(4px)',
     },
+  },
+  finishTask: {
+    marginTop: '16px',
+    background: '#DBF0BA',
+    color: '#5E7A2E',
+    padding: '14px',
+    fontSize: '15px',
   },
   unbox: {
     marginTop: '12px',
