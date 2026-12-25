@@ -18,7 +18,7 @@ import { breakpoints } from '../styles/breakpoints.stylex';
 export function Shelf({ canShare }: { canShare: boolean }) {
   const { state } = useAppState();
   const { toggleCollection, reorderShelf } = useAppActions();
-  const { findFigure } = useFigures();
+  const { findFigure, allSets } = useFigures();
   const [draggedFigId, setDraggedFigId] = useState<string | null>(null);
   const [draggedFigData, setDraggedFigData] = useState<any>(null);
 
@@ -33,6 +33,11 @@ export function Shelf({ canShare }: { canShare: boolean }) {
     .filter((f): f is any => f !== null);
 
   const isEmpty = shelfFigures.length === 0;
+  const offShelf = allSets.flatMap((set) =>
+    set.figures
+      .filter((f) => state.collection[f.id] > 0 && !state.displayed.includes(f.id))
+      .map((f) => f.id),
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -94,7 +99,9 @@ export function Shelf({ canShare }: { canShare: boolean }) {
         <div {...stylex.props(styles.top)}>
           <div {...stylex.props(styles.label)}>my shelf</div>
           <div {...stylex.props(styles.links)}>
-            {canShare && !isEmpty && <ShareShelf ids={shelfFigures.map((f) => f.id)} />}
+            {canShare && (!isEmpty || offShelf.length > 0) && (
+              <ShareShelf ids={shelfFigures.map((f) => f.id)} offShelf={offShelf} />
+            )}
             <button onClick={toggleCollection} {...stylex.props(styles.collectionLink)}>
               view my collection <span>→</span>
             </button>

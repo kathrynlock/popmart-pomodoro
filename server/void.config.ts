@@ -38,7 +38,10 @@ export default defineConfig({
     scanDirs: ['routes', 'fate'],
   },
   // Keep each drawn shelf image, so sharing the same shelf again doesn't draw it again.
-  routing: { revalidate: { '/shelf-image/*': 2592000, '*': 0 } },
+  routing: {
+    revalidate: { '/shelf-image/*': 2592000, '*': 0 },
+    revalidateQueryAllowlist: { '/shelf-image/*': ['v'] },
+  },
   worker: {
     compatibility_date: '2026-07-10',
     compatibility_flags: ['nodejs_compat'],

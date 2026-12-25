@@ -531,6 +531,7 @@ test('a first visit says what the app is and links its policies', async ({ page 
 test('a shared link has a preview image', async ({ page, request }) => {
   await page.goto('/');
   const url = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(new URL(url).pathname).toBe('/collection-preview.png');
   const image = await request.get(new URL(url).pathname);
   expect(image.headers()['content-type']).toBe('image/png');
 });
@@ -560,14 +561,72 @@ test('sharing a shelf copies a link that shows it to anyone', async ({ browser }
   expect(await visitor.content()).not.toContain('Private Name');
 
   const imageUrl = await visitor.locator('meta[property="og:image"]').getAttribute('content');
-  const image = await visitor.request.get(imageUrl);
+  await expect(visitor.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+    'content',
+    /Walking Into Spring, Genesis/,
+  );
+  const image = await visitor.request.get(imageUrl, { maxRedirects: 0 });
+  expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/png');
+});
+
+test('sharing the full collection is optional and keeps displayed figures first', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser, {
+    collection: { 'ny-genesis': 1, 'nfl-home': 2, 'nas-wishing': 1 },
+    displayed: ['nfl-home'],
+  });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const share = page.getByRole('button', { name: 'share my shelf' });
+  await share.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'shelf only (1)' }).click();
+  await expect(page.getByText('link copied!')).toBeVisible();
+  const shelf = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(shelf).pathname).toBe('/shelf/nfl-home');
+  const visitor = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  await visitor.goto(shelf);
+  await expect(visitor.getByRole('listitem')).toHaveText([/Home/]);
+  await expect(share).toBeVisible();
+  await share.click();
+  await dialog.getByRole('button', { name: 'shelf + full collection (3)' }).click();
+  await expect(page.getByText('link copied!')).toBeVisible();
+  const full = await page.evaluate(() => navigator.clipboard.readText());
+  await visitor.goto(full);
+  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('a collection of 3 friends');
+  await expect(visitor.getByRole('listitem')).toHaveText([/Home/, /Genesis/, /Wishing Star/]);
+  await expect(visitor.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+    'content',
+    /Home, Genesis, Wishing Star/,
+  );
+  await expect(visitor.locator('li img')).toHaveCount(3);
+  expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    375,
+  );
+  await visitor.close();
+});
+
+test('a collection can be shared without displaying any figures', async ({ browser }) => {
+  const page = await openDevice(browser, { collection: { 'nas-wishing': 1 }, displayed: [] });
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'share my collection' }).click();
+  await expect(page.getByText('link copied!')).toBeVisible();
+  await page.goto(await page.evaluate(() => navigator.clipboard.readText()));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('a collection of 1 friend');
+  await expect(page.getByRole('listitem')).toHaveText([/Wishing Star/]);
 });
 
 test('a shelf link shows only figures the app knows', async ({ page }) => {
   await page.goto('/shelf/ny-genesis_buy-my-stuff_ny-genesis');
   await expect(page.getByRole('heading', { name: 'a shelf of 1 friend' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText('buy');
+  await page.goto('/shelf/ny-genesis~ny-genesis_buy-my-stuff_nfl-home');
+  await expect(page.getByRole('listitem')).toHaveText([/Genesis/, /Home/]);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    /shelf-image\/ny-genesis~nfl-home\?/,
+  );
   await page.goto('/shelf/buy-my-stuff');
   await expect(page).toHaveURL('/');
 });

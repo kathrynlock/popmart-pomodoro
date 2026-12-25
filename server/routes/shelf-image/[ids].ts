@@ -1,9 +1,8 @@
 import { defineHandler } from 'void';
 import { html } from 'void/html';
 import { renderOgImage } from 'void/image';
-import { friendCount, readShelf, type SharedFigure } from '../../shelf.ts';
+import { readShelf, type SharedShelf } from '../../shelf.ts';
 
-const SHOWN = 5;
 const fredoka = {
   name: 'Fredoka',
   data: {
@@ -11,72 +10,123 @@ const fredoka = {
   },
 };
 
-// Figures are drawn as boxes in their colors. Social apps keep copies of this image that can't be
-// taken back, so it holds no product photos.
-const box = ({ color, rarity }: SharedFigure) =>
-  html`<div style="width: 196px; text-align: center">
-    <div
-      style="height: 40px; border-radius: 16px; background: ${color}; filter: brightness(0.93)"
-    ></div>
-    <div
-      style="width: 172px; height: 132px; margin: -10px auto 0; padding-top: 22px; box-sizing: border-box; border-radius: 0 0 20px 20px; background: ${color}; box-shadow: inset 0 -16px 0 rgba(74, 59, 82, 0.08)"
-    >
-      <div
-        style="width: 76px; margin: auto; border-radius: 50%; background: white; font-size: 46px; line-height: 76px; color: ${
-          rarity === 'secret' ? '#f0a040' : '#e27fab'
-        }"
-      >
-        ${rarity === 'secret' ? '★' : '♥'}
-      </div>
-    </div>
-  </div>`;
-
-const card = (shelf: SharedFigure[]) => {
-  const shown = shelf.slice(0, SHOWN);
-  const more = shelf.length - shown.length;
-  return html`<div
-    style="position: relative; width: 1200px; height: 630px; box-sizing: border-box; padding: 64px 72px 0; background: #fbf7f0; color: #4a3b52"
-  >
-    <div style="font-size: 76px; line-height: 1.1">a shelf of ${friendCount(shelf)}</div>
-    <div style="margin-top: 12px; font-size: 34px; color: #6e5a78">
-      Focus Friends · collected one focus session at a time
-    </div>
-    <div
-      style="position: absolute; left: 0; right: 0; bottom: 0; height: 348px; background: #fdf0de"
-    ></div>
-    <div
-      style="position: absolute; left: 36px; right: 36px; bottom: 122px; display: flex; justify-content: center; gap: 32px"
-    >
-      ${shown.map(box)}
-    </div>
-    <div
-      style="position: absolute; left: 0; right: 0; bottom: 0; height: 122px; background: #e2c59b"
-    ></div>
-    <div
-      style="position: absolute; left: 36px; right: 36px; bottom: 0; height: 110px; display: flex; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 26px; line-height: 1.1"
-    >
-      ${shown.map(({ name }) => html`<div style="width: 212px">${name}</div>`)}
-    </div>
-    ${
-      more
-        ? html`<div
-            style="position: absolute; top: 72px; right: 72px; padding: 12px 26px; border-radius: 40px; background: #ffcbe1; font-size: 34px"
-          >
-            +${more} more
-          </div>`
-        : ''
-    }
-  </div>`;
-};
+function card({ shown, title, more }: SharedShelf, origin: string) {
+  const size = Math.min(304, Math.floor(1100 / shown.length) - 24);
+  return html`<style>
+      main {
+        width: 1200px;
+        height: 630px;
+        padding: 50px 60px;
+        background: radial-gradient(#eadfeb 2px, transparent 2px) 0 0 / 36px 36px #fbf7f0;
+        color: #4a3b52;
+        text-align: center;
+        font-weight: 600;
+      }
+      header {
+        font-size: 36px;
+        color: #97557d;
+      }
+      h1 {
+        font-size: 70px;
+        margin: 0;
+        line-height: 1.15;
+      }
+      section {
+        position: absolute;
+        bottom: 110px;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 24px;
+      }
+      article {
+        width: ${size}px;
+        position: relative;
+        padding: 10px;
+        border-radius: 28px;
+        background: #fff;
+        box-shadow: 0 7px 16px #6546681c;
+      }
+      img {
+        display: block;
+        border-radius: 20px;
+        width: 100%;
+        height: ${Math.min(232, size - 20)}px;
+        object-fit: contain;
+      }
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 72px;
+        padding-top: 6px;
+        font-size: 24px;
+        line-height: 1.05;
+      }
+      strong,
+      aside {
+        position: absolute;
+        padding: 5px 16px;
+        border-radius: 40px;
+      }
+      strong {
+        top: -14px;
+        right: -6px;
+        background: #ffe09b;
+        color: #704323;
+        font-size: 22px;
+      }
+      aside {
+        right: 60px;
+        top: 50px;
+        background: #ffcbe1;
+        font-size: 30px;
+      }
+      .plank {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: 78px;
+        height: 32px;
+        background: #f7ddba;
+        border-radius: 20px;
+        box-shadow:
+          0 12px #e2bd95,
+          0 20px 24px #65466815;
+      }
+    </style>
+    <main>
+      <header>Focus Friends</header>
+      <h1>${title}</h1>
+      ${more ? html`<aside>+${more} more</aside>` : ''}
+      <section>
+        ${shown.map(
+          (f) =>
+            html`<article>
+              <img
+                src="${new URL(f.img, origin).href}"
+                style="background:${f.color}"
+                alt="${f.name}"
+              />
+              ${f.rarity === 'secret' ? html`<strong>★ secret</strong>` : ''}
+              <footer>${f.name}</footer>
+            </article>`,
+        )}
+      </section>
+      <div class="plank"></div>
+    </main>`;
+}
 
 export const GET = defineHandler(async (c) => {
   const shelf = readShelf(c.req.param('ids'));
-  // Each new image uses browser time, which Cloudflare limits, so one count covers everyone.
+  if (!shelf.shown.length) return c.redirect('/collection-preview.png');
   const { success } = await c.env.SHELF_IMAGE_LIMITER.limit({ key: 'all' });
-  if (!shelf.length || !success) return c.redirect('/link-preview.png');
+  if (!success) return c.redirect('/collection-preview.png');
 
   try {
-    const image = await renderOgImage(card(shelf), {
+    const image = await renderOgImage(card(shelf, new URL(c.req.url).origin), {
       fonts: [fredoka],
       font: ['Fredoka', 'sans-serif'],
     });
@@ -86,6 +136,6 @@ export const GET = defineHandler(async (c) => {
     });
   } catch (error) {
     console.error('Shelf image failed', error);
-    return c.redirect('/link-preview.png');
+    return c.redirect('/collection-preview.png');
   }
 });
