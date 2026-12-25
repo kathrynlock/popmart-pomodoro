@@ -1,7 +1,10 @@
 import { defineConfig } from 'void/config';
 
+// The browser tests can't sign in to Google, so their dev server also accepts passwords.
+const testing = process.env.TEST_PASSWORD_SIGN_IN === '1';
+
 export default defineConfig({
-  auth: { providers: ['email'] },
+  auth: { providers: testing ? ['google', 'email'] : ['google'] },
   database: { readReplication: false },
   inference: {
     appType: 'void',

@@ -40,9 +40,9 @@ Production stays a static app: every board lives in the browser.
 
 The `popmart-pomodoro-void-preview` Worker runs the full-stack Void app in
 [`server/`](server/). Signed-out visitors keep the browser's guest board. Signing in
-with an email and password syncs that account's task board across devices through
+with Google syncs that account's task board across devices through
 Fate at `/fate`, stored in D1. Open devices show each other's changes right away through a live
-stream at `/fate-live`. Preview accounts send no email. Timers, blind boxes
+stream at `/fate-live`. The app stores no passwords and sends no email. Timers, blind boxes
 and the shelf stay in the browser either way.
 
 After signing in, a visitor can bring the browser's guest tasks into the account
@@ -51,7 +51,17 @@ nothing. Every save carries the board revision it started from, so a device with
 out-of-date board reloads the latest version instead of overwriting it.
 
 The Void tools need Node 24, so install dependencies with it:
-`npm exec --yes --package=node@24.22.3 -- npm ci`. Then:
+`npm exec --yes --package=node@24.22.3 -- npm ci`.
+
+Google sign-in needs `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`. For the dev server, put
+them in `server/.env`. For the preview, copy each value, then run this command, which keeps it out of
+your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callback/google`.
+
+```bash
+npx cf workers secrets update <name> --worker popmart-pomodoro-void-preview --type secret_text --text "$(pbpaste)"
+```
+
+The preview's other commands:
 
 ```bash
 npm run dev:void-preview     # local Void dev server with a local D1 database

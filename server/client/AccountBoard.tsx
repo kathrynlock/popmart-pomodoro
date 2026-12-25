@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
@@ -9,6 +9,7 @@ import { GuestBoard } from '../../src/services/GuestBoard.tsx';
 import { BoardWriter, type TaskChange } from '../../src/services/tasks.ts';
 import type { TaskBoard } from '../fate/server.ts';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
+import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 type MutationResponse = Promise<{ error?: Error }>;
@@ -73,7 +74,7 @@ export function AccountBoard({ children }: { children: ReactNode }) {
   if (!user) {
     return (
       <>
-        <SignInBar />
+        <SignInBar onSignedIn={() => void session.refetch()} />
         <GuestBoard>{children}</GuestBoard>
       </>
     );
@@ -288,88 +289,68 @@ function AccountBar({
   );
 }
 
-function SignInBar() {
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
+  const [failed, setFailed] = useState(signInReturn?.failed ?? false);
   const [busy, setBusy] = useState(false);
+  const signedIn = useEffectEvent(onSignedIn);
 
-  const submit = async (mode: 'sign-in' | 'sign-up') => {
+  useEffect(
+    () =>
+      onSignInReturn((result) => {
+        setFailed(result.failed);
+        if (!result.failed) signedIn();
+      }),
+    [],
+  );
+
+  const start = async () => {
     setBusy(true);
-    setError(null);
-    const { error } =
-      mode === 'sign-in'
-        ? await auth.signIn.email({ email, password })
-        : await auth.signUp.email({ email, name: email.split('@')[0], password });
+    setFailed(false);
+    const result = await signInWithGoogle().catch(() => ({ failed: true }));
     setBusy(false);
-    if (error) setError(error.message ?? 'That did not work. Please try again.');
+    setFailed(result.failed);
   };
 
-  if (!open) {
-    return (
-      <div {...stylex.props(styles.bar)}>
-        <button onClick={() => setOpen(true)} {...stylex.props(styles.pillButton)}>
-          ☁ sign in to sync
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <form
-      {...stylex.props(styles.bar)}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit('sign-in');
-      }}
-    >
-      <span {...stylex.props(styles.label)}>preview accounts · no emails are sent</span>
-      <input
-        aria-label="email"
-        autoComplete="email"
-        onChange={(event) => setEmail(event.target.value)}
-        placeholder="email"
-        required
-        {...stylex.props(styles.field)}
-        type="email"
-        value={email}
-      />
-      <input
-        aria-label="password"
-        autoComplete="current-password"
-        minLength={8}
-        onChange={(event) => setPassword(event.target.value)}
-        placeholder="password"
-        required
-        {...stylex.props(styles.field)}
-        type="password"
-        value={password}
-      />
-      <button
-        disabled={busy}
-        {...stylex.props(styles.pillButton, styles.primaryButton)}
-        type="submit"
-      >
-        sign in
-      </button>
-      <button
-        disabled={busy}
-        onClick={(event) => {
-          if (!event.currentTarget.form?.reportValidity()) return;
-          void submit('sign-up');
-        }}
-        {...stylex.props(styles.pillButton)}
-        type="button"
-      >
-        create account
-      </button>
-      {error && (
+    <div {...stylex.props(styles.bar)}>
+      {failed && (
         <span role="alert" {...stylex.props(styles.notice)}>
-          {error}
+          Google sign-in didn't finish. Please try again.
         </span>
       )}
-    </form>
+      <span {...stylex.props(styles.label)}>☁ sync your tasks</span>
+      <button
+        disabled={busy}
+        onClick={() => void start()}
+        {...stylex.props(styles.pillButton, styles.googleButton)}
+      >
+        <GoogleLogo />
+        Continue with Google
+      </button>
+    </div>
+  );
+}
+
+function GoogleLogo() {
+  return (
+    <svg aria-hidden height="16" viewBox="0 0 48 48" width="16">
+      <path
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+        fill="#EA4335"
+      />
+      <path
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+        fill="#4285F4"
+      />
+      <path
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+        fill="#FBBC05"
+      />
+      <path
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+        fill="#34A853"
+      />
+    </svg>
   );
 }
 
@@ -411,20 +392,11 @@ const styles = stylex.create({
     fontWeight: 900,
     boxShadow: '0 3px 8px rgba(74, 59, 82, 0.08)',
   },
-  primaryButton: {
-    background: '#F5A0C4',
-    color: '#fff',
-  },
-  field: {
-    border: '2px solid #EEE4F2',
-    borderRadius: '14px',
-    padding: '7px 12px',
-    fontSize: '13px',
-    fontWeight: 700,
+  googleButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '8px',
     color: '#4A3B52',
-    background: '#FCFAFE',
-    outline: 'none',
-    width: '190px',
   },
   notice: {
     display: 'inline-flex',

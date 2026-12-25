@@ -21,15 +21,35 @@ async function openDevice(browser) {
   return page;
 }
 
-async function signIn(page, email, action = 'sign in') {
-  await page.getByRole('button', { name: /sign in to sync/ }).click();
-  await page.getByLabel('email').fill(email);
-  await page.getByLabel('password').fill(password);
-  await page.getByRole('button', { name: action, exact: true }).click();
+// Stands in for Google's page: signs the browser in, then returns to the app the way Google does.
+async function signIn(page, email, action = 'sign-in') {
+  await page.context().route('https://accounts.google.com/**', async (route) => {
+    const google = new URL(route.request().url());
+    const { origin } = new URL(page.url());
+    expect(google.searchParams.get('client_id')).toBe('test-client-id');
+    expect(google.searchParams.get('redirect_uri')).toBe(`${origin}/api/auth/callback/google`);
+    const response = await page.request.post(`/api/auth/${action}/email`, {
+      headers: { origin },
+      data: { email, name: 'Test', password },
+    });
+    expect(response.ok()).toBe(true);
+    await returnFromGoogle(route, origin);
+  });
+  const popup = page.waitForEvent('popup');
+  await googleButton(page).click();
+  await popup;
   await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  await expect.poll(() => page.context().pages().length).toBe(1);
 }
 
-const signUp = (page, email) => signIn(page, email, 'create account');
+const googleButton = (page) => page.getByRole('button', { name: 'Continue with Google' });
+const returnFromGoogle = (route, origin, result = '') =>
+  route.fulfill({
+    contentType: 'text/html',
+    body: `<script>location.replace('${origin}/?google-sign-in${result}')</script>`,
+  });
+
+const signUp = (page, email) => signIn(page, email, 'sign-up');
 
 async function addTask(page, title) {
   await page.getByTitle('add a task').first().click();
@@ -251,7 +271,7 @@ test('signing in keeps the running timer, and signing out returns to the guest b
   await page.getByRole('button', { name: 'save it for later' }).click();
 
   await page.getByRole('button', { name: 'sign out' }).click();
-  await expect(page.getByRole('button', { name: /sign in to sync/ })).toBeVisible();
+  await expect(googleButton(page)).toBeVisible();
   await expect(task(page, 'Guest chore')).toBeVisible();
   await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
   const pending = await page.evaluate(
@@ -312,4 +332,36 @@ test('importing a guest board appends it once, however often it is retried', asy
   await phone.getByRole('button', { name: 'sign out' }).click();
   await expect(phone.getByText(/^Guest (one|two)$/)).toHaveText(['Guest one', 'Guest two']);
   await expect(task(phone, 'Already synced')).toHaveCount(0);
+});
+
+test('cancelling Google sign-in keeps the guest board and says what happened', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser);
+  await page
+    .context()
+    .route('https://accounts.google.com/**', (route) =>
+      returnFromGoogle(route, new URL(page.url()).origin, '&error=access_denied'),
+    );
+  await googleButton(page).click();
+  await expect(page.getByRole('alert')).toHaveText(/Google sign-in didn't finish/);
+  await expect.poll(() => page.context().pages().length).toBe(1);
+  await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
+});
+
+test('a browser that blocks popups signs in on the same page', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await page.evaluate(() => (window.open = () => null));
+  const { origin } = new URL(page.url());
+  const email = newEmail('redirect');
+  await page.context().route('https://accounts.google.com/**', async (route) => {
+    await page.request.post('/api/auth/sign-up/email', {
+      headers: { origin },
+      data: { email, name: 'Test', password },
+    });
+    await returnFromGoogle(route, origin);
+  });
+  await googleButton(page).click();
+  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  expect(page.url()).toBe(`${origin}/`);
 });
