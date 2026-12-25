@@ -12,10 +12,10 @@ import {
 import { mergeSessions, TITLE_LIMIT } from '../services/history';
 
 type Action =
-  | { type: 'SET_TIMER'; payload: Partial<AppState['timer']> }
-  | { type: 'TICK_TIMER' }
-  | { type: 'PAUSE_TIMER' }
-  | { type: 'RESUME_TIMER' }
+  | { type: 'SET_TIMER'; payload: Partial<AppState['timer']>; now: number }
+  | { type: 'TICK_TIMER'; now: number }
+  | { type: 'PAUSE_TIMER'; now: number }
+  | { type: 'RESUME_TIMER'; now: number }
   | { type: 'RESET_TIMER' }
   | { type: 'SET_SESSION_MODE'; payload: SessionMode }
   | { type: 'SET_TIMER_MINS'; payload: number }
@@ -61,6 +61,7 @@ const initialState: AppState = {
     brk: 5 * 60,
     total: 45 * 60,
     left: 45 * 60,
+    endsAt: 0,
     running: false,
     active: false,
     box: 0,
@@ -88,22 +89,38 @@ const initialState: AppState = {
   completeKind: null,
 };
 
+// Seconds left at `now`, read from the end time. Hidden tabs and sleep delay or skip timer callbacks,
+// so counting them loses time. Never more than the last reading: setting the clock back adds no time.
+function secondsLeft(timer: AppState['timer'], now: number): number {
+  if (!timer.running) return timer.left;
+  return Math.min(timer.left, Math.max(0, (timer.endsAt - now) / 1000));
+}
+
 function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
-    case 'SET_TIMER':
-      return { ...state, timer: { ...state.timer, ...action.payload } };
+    case 'SET_TIMER': {
+      const timer = { ...state.timer, ...action.payload };
+      return { ...state, timer: { ...timer, endsAt: action.now + timer.left * 1000 } };
+    }
 
-    case 'TICK_TIMER':
-      return {
-        ...state,
-        timer: { ...state.timer, left: Math.max(0, state.timer.left - 1) },
-      };
+    case 'TICK_TIMER': {
+      const left = secondsLeft(state.timer, action.now);
+      // A clock set back moves the end back too, so the timer never stalls; past the end, endsAt stays put.
+      const endsAt = Math.min(state.timer.endsAt, action.now + left * 1000);
+      return { ...state, timer: { ...state.timer, left, endsAt } };
+    }
 
     case 'PAUSE_TIMER':
-      return { ...state, timer: { ...state.timer, running: false } };
+      return {
+        ...state,
+        timer: { ...state.timer, running: false, left: secondsLeft(state.timer, action.now) },
+      };
 
     case 'RESUME_TIMER':
-      return { ...state, timer: { ...state.timer, running: true } };
+      return {
+        ...state,
+        timer: { ...state.timer, running: true, endsAt: action.now + state.timer.left * 1000 },
+      };
 
     case 'RESET_TIMER':
       return {
@@ -314,13 +331,12 @@ export function useAppActions() {
     closeAddTask: () => dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
     updateNewTask: (title?: string, desc?: string) =>
       dispatch({ type: 'UPDATE_NEW_TASK', payload: { title, desc } }),
-    tickTimer: () => dispatch({ type: 'TICK_TIMER' }),
     toggleTimer: () => {
       if (state.timer.active) {
         if (state.timer.running) {
-          dispatch({ type: 'PAUSE_TIMER' });
+          dispatch({ type: 'PAUSE_TIMER', now: Date.now() });
         } else {
-          dispatch({ type: 'RESUME_TIMER' });
+          dispatch({ type: 'RESUME_TIMER', now: Date.now() });
         }
       } else {
         dispatch({ type: 'TOGGLE_SESSION_POPUP' });
@@ -342,7 +358,12 @@ export function useAppActions() {
     completeWorkPhase: (kind: 'timer-work' | 'pomo-work') =>
       dispatch({
         type: 'COMPLETE_WORK_PHASE',
-        payload: { kind, boxId: crypto.randomUUID(), endedAt: Date.now() },
+        // When the timer ran out, not when the tab noticed: after sleep that can be hours later.
+        payload: {
+          kind,
+          boxId: crypto.randomUUID(),
+          endedAt: Math.min(state.timer.endsAt, Date.now()),
+        },
       }),
     completeBreakPhase: () => dispatch({ type: 'COMPLETE_BREAK_PHASE' }),
     openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX', payload: 0 }),
@@ -352,6 +373,7 @@ export function useAppActions() {
       const t = state.timer;
       dispatch({
         type: 'SET_TIMER',
+        now: Date.now(),
         payload: {
           mode: 'pomodoro',
           phase: 'work',
@@ -367,6 +389,7 @@ export function useAppActions() {
         const secs = state.timerMins * 60;
         dispatch({
           type: 'SET_TIMER',
+          now: Date.now(),
           payload: {
             mode: 'timer',
             phase: 'work',
@@ -383,6 +406,7 @@ export function useAppActions() {
         const workSecs = state.pomoWork * 60;
         dispatch({
           type: 'SET_TIMER',
+          now: Date.now(),
           payload: {
             mode: 'pomodoro',
             phase: 'work',
@@ -403,6 +427,7 @@ export function useAppActions() {
       const breakSecs = state.sessionMode === 'pomodoro' ? state.pomoBreak * 60 : 0;
       dispatch({
         type: 'SET_TIMER',
+        now: Date.now(),
         payload: {
           mode: state.sessionMode,
           phase: 'work',

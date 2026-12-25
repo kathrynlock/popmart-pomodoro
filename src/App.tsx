@@ -58,18 +58,22 @@ function AppContent({
     }
   };
 
-  const { state } = useAppState();
-  const { tickTimer, completeWorkPhase, completeBreakPhase } = useAppActions();
+  const { state, dispatch } = useAppState();
+  const { completeWorkPhase, completeBreakPhase } = useAppActions();
 
   useEffect(() => {
     if (!state.timer.running) return;
 
-    const interval = setInterval(() => {
-      tickTimer();
-    }, 1000);
+    const tick = () => dispatch({ type: 'TICK_TIMER', now: Date.now() });
+    const interval = setInterval(tick, 1000);
+    // Hidden tabs get few timer callbacks: catch up as soon as the tab is shown again.
+    document.addEventListener('visibilitychange', tick);
 
-    return () => clearInterval(interval);
-  }, [state.timer.running, tickTimer]);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [state.timer.running, dispatch]);
 
   useEffect(() => {
     if (state.timer.left === 0 && state.timer.active && state.timer.running) {
