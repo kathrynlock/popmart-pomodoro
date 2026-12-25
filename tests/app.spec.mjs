@@ -128,7 +128,7 @@ test('can be installed as an app with its own icon', async ({ page }) => {
   const icons = [
     ...manifest.icons,
     { src: await href('apple-touch-icon'), sizes: '180x180' },
-    { src: await href('icon'), sizes: '96x96' },
+    { src: await href('icon'), sizes: '64x64' },
   ];
   // Decoding catches a missing file, because the server answers those with the page itself.
   const sizes = await page.evaluate(
