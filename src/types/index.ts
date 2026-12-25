@@ -1,8 +1,8 @@
 export type TaskStatus = 'backlog' | 'progress' | 'done';
-export type Rarity = 'common' | 'rare' | 'secret';
+type Rarity = 'common' | 'rare' | 'secret';
 export type SessionMode = 'timer' | 'pomodoro';
 type SessionPhase = 'work' | 'break';
-export type BlindBoxPhase = 'ready' | 'shake' | 'reveal' | 'empty';
+type BlindBoxPhase = 'ready' | 'shake' | 'reveal' | 'empty';
 
 export interface Task {
   id: number;
@@ -36,7 +36,7 @@ export interface OwnedBox {
   figure: string | null;
 }
 
-export interface Session {
+interface Session {
   mode: SessionMode;
   phase: SessionPhase;
   work: number; // seconds
