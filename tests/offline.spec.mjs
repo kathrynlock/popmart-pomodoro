@@ -459,3 +459,14 @@ test('alerts go only to real push services, for a signed-in person', async ({ br
   expect(await add('https://example.com/abc')).toBe(400);
   expect(await add('https://fcm.googleapis.com/fcm/send/abc')).toBe(204);
 });
+
+test('browsers keep the app’s files, but never the answer for a missing one', async ({
+  request,
+}) => {
+  const [script] = (await (await request.get('/')).text()).match(/\/assets\/index-[^"]+\.js/);
+  expect((await request.get(script)).headers()['cache-control']).toContain('immutable');
+  // During a deploy, a new page can ask for its files a moment before they're there.
+  const missing = await request.get('/assets/index-missing1.js');
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()['cache-control'] ?? 'no-store').toBe('no-store');
+});

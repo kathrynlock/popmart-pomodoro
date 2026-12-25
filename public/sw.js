@@ -74,8 +74,7 @@ async function filesOf(page, files, fetchMissing) {
     needed.add(path);
     let stored = await files.match(path);
     if (!stored && fetchMissing) {
-      // A hashed file never changes, so any copy the browser holds will do, however old.
-      const fetched = await fetch(path, { cache: 'force-cache' });
+      const fetched = await fetch(path);
       if (!isFile(fetched)) return undefined;
       await files.put(path, fetched.clone());
       stored = fetched;
