@@ -3,7 +3,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { TaskStatus } from '../types';
 import { TaskCard, type Landing } from './TaskCard';
-import { useAppActions } from '../context/AppContext';
+import { useAppDispatch } from '../context/AppContext';
 import { useTasks } from '../services/tasks';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
@@ -43,7 +43,7 @@ export function TaskColumn({
   onMove,
 }: TaskColumnProps) {
   const boardTasks = useTasks();
-  const { openAddTask } = useAppActions();
+  const dispatch = useAppDispatch();
   const col = COLS[status];
   const tasks = boardTasks.filter((t) => t.status === status);
   const draggedTask = draggedTaskId ? boardTasks.find((t) => t.id === draggedTaskId) : null;
@@ -75,7 +75,9 @@ export function TaskColumn({
           <span {...stylex.props(styles.count)}>{tasks.length}</span>
           {status === 'backlog' && (
             <button
-              onClick={() => openAddTask(status)}
+              onClick={() =>
+                dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: true, target: status } })
+              }
               title="add a task"
               {...stylex.props(styles.addButton)}
             >

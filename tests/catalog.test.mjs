@@ -6,6 +6,7 @@ import test from 'node:test';
 import sharp from 'sharp';
 import { preview, syncCatalog } from '../scripts/sync-popmart.mjs';
 import { FIGURE_SETS } from '../src/data/figures.ts';
+import { largeImg, smallImg } from '../src/data/imageSrc.ts';
 
 const catalog = 'src/data/popmartSets.generated.json';
 const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'pink' } })
@@ -72,6 +73,9 @@ await test('a dry run previews only new sets and a repeat import never touches s
   for (const img of [set.box, ...set.figures.map((f) => f.img)]) {
     assert.deepEqual(await readFile(path.join(root, 'public', img)), image);
     assert.ok(body.includes('https://example.org/public' + img));
+    for (const copy of [smallImg(img), largeImg(img)]) {
+      assert.equal((await sharp(path.join(root, 'public', copy)).metadata()).format, 'webp');
+    }
   }
   const urls = [];
   const renamed = store({
@@ -153,6 +157,21 @@ await test('the bundled catalog uses unique, shareable figure IDs and real local
     for (const img of [set.box, ...set.figures.map((f) => f.img)]) {
       if (img.startsWith('https://') && set.productId) continue;
       await sharp(path.join('public', img)).raw().toBuffer();
+    }
+  }
+});
+
+// `npm run images` makes these, and a catalog sync makes them for new art.
+await test('every local figure and box image has its WebP copies at the drawn size', async () => {
+  for (const img of FIGURE_SETS.flatMap((set) => [set.box, ...set.figures.map((f) => f.img)])) {
+    if (!img?.startsWith('/')) continue;
+    for (const [copy, size] of [
+      [smallImg(img), 360],
+      [largeImg(img), 1200],
+    ]) {
+      assert.notEqual(copy, img);
+      const { width, height } = await sharp(path.join('public', copy)).metadata();
+      assert.ok(Math.max(width, height) <= size, `${copy} is ${width}x${height}`);
     }
   }
 });

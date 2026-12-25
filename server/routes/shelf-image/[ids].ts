@@ -1,6 +1,7 @@
 import { defineHandler } from 'void';
 import { html } from 'void/html';
 import { renderOgImage } from 'void/image';
+import { smallImg } from '../../../src/data/imageSrc.ts';
 import { readShelf, type SharedShelf } from '../../shelf.ts';
 
 const fredoka = {
@@ -106,7 +107,7 @@ function card({ shown, title, more }: SharedShelf, origin: string) {
           (f) =>
             html`<article>
               <img
-                src="${new URL(f.img, origin).href}"
+                src="${new URL(smallImg(f.img), origin).href}"
                 style="background:${f.color}"
                 alt="${f.name}"
               />

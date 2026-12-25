@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useRef } from 'react';
 import { useAppActions } from '../context/AppContext';
+import { smallImg } from '../data/imageSrc';
 
 interface ShelfItemProps {
   figure: any;
@@ -64,7 +65,7 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
     >
       <div {...stylex.props(styles.figure)}>
         <div {...stylex.props(styles.clip)}>
-          <img src={figure.img} alt={figure.name} {...stylex.props(styles.image)} />
+          <img src={smallImg(figure.img)} alt={figure.name} {...stylex.props(styles.image)} />
         </div>
       </div>
       <div {...stylex.props(styles.name)}>{figure.name}</div>

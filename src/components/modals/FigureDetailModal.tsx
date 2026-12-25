@@ -1,11 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useFigures } from '../../hooks/useFigures';
+import { largeImg, smallImg } from '../../data/imageSrc';
 
 export function FigureDetailModal() {
   const { state } = useAppState();
   const { toggleFigureDetail, toggleShelf } = useAppActions();
   const { findFigure } = useFigures();
+  const [heroDone, setHeroDone] = useState<{ src: string; ok: boolean }>();
 
   if (!state.showFigureDetail || !state.selectedFigureId) return null;
 
@@ -16,6 +19,9 @@ export function FigureDetailModal() {
   const count = state.collection[fig.id] || 0;
   const inShelf = state.displayed.includes(fig.id);
   const isSecret = fig.rarity === 'secret';
+  const hero = largeImg(fig.img);
+  const heroLoaded = heroDone?.src === hero && heroDone.ok;
+  const heroFailed = heroDone?.src === hero && !heroDone.ok;
 
   const setmates = set.figures
     .filter((x) => x.id !== fig.id)
@@ -25,7 +31,7 @@ export function FigureDetailModal() {
       return {
         id: x.id,
         name: x.name,
-        img: x.img,
+        img: smallImg(x.img),
         owned: xOwned,
         count: c,
         color: x.color,
@@ -39,8 +45,25 @@ export function FigureDetailModal() {
           ×
         </button>
 
-        <div {...stylex.props(styles.hero)}>
-          <img src={fig.img} alt={fig.name} {...stylex.props(styles.heroImage)} />
+        <div key={fig.id} {...stylex.props(styles.hero)}>
+          {/* The shelf or collection already loaded the small copy, so it shows at once and stays
+              until the large one arrives. */}
+          {!heroLoaded && (
+            <img
+              src={smallImg(fig.img)}
+              alt=""
+              {...stylex.props(styles.heroImage, styles.heroStandIn)}
+            />
+          )}
+          {!heroFailed && (
+            <img
+              src={hero}
+              alt={fig.name}
+              onLoad={() => setHeroDone({ src: hero, ok: true })}
+              onError={() => setHeroDone({ src: hero, ok: false })}
+              {...stylex.props(styles.heroImage)}
+            />
+          )}
         </div>
 
         <div {...stylex.props(styles.body)}>
@@ -149,6 +172,7 @@ const styles = stylex.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    position: 'relative',
   },
   heroImage: {
     width: '78%',
@@ -156,6 +180,9 @@ const styles = stylex.create({
     objectFit: 'contain',
     transform: 'scale(1.35)',
     filter: 'drop-shadow(0 14px 18px rgba(74, 59, 82, 0.16))',
+  },
+  heroStandIn: {
+    position: 'absolute',
   },
   body: {
     padding: '22px 32px 28px',
