@@ -1202,7 +1202,7 @@ test.describe('on a phone', () => {
     expect((await items.first().boundingBox()).x).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
-    // A swipe scrolls it and moves nothing; a hold picks a figure up.
+    // A hold picks a figure up; a swipe scrolls the shelf and moves nothing.
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, x, y) =>
       cdp.send('Input.dispatchTouchEvent', {
@@ -1221,13 +1221,16 @@ test.describe('on a phone', () => {
       await touch('touchEnd');
     };
     const row = items.first().locator('..');
-    await drag(0);
-    await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBeGreaterThan(20);
-    expect((await readSave(page)).displayed).toEqual(figures);
-    await row.evaluate((element) => (element.scrollLeft = 0));
+    // The hold comes first. After a swipe the shelf coasts, and a scripted jump back to the start
+    // doesn't always stop that, as a finger does.
     await drag(400);
     await expect.poll(async () => (await readSave(page)).displayed).not.toEqual(figures);
-    expect((await readSave(page)).displayed.toSorted()).toEqual(figures.toSorted());
+    const { displayed } = await readSave(page);
+    expect(displayed.toSorted()).toEqual(figures.toSorted());
+    await row.evaluate((element) => (element.scrollLeft = 0));
+    await drag(0);
+    await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBeGreaterThan(20);
+    expect((await readSave(page)).displayed).toEqual(displayed);
   });
 
   test('the close button stays in reach and covers nothing', async ({ page }) => {
