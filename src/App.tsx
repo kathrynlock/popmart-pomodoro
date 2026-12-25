@@ -16,8 +16,8 @@ import { HistoryModal } from './components/modals/HistoryModal';
 import { CollectionModal } from './components/modals/CollectionModal';
 import { SessionCompleteModal } from './components/modals/SessionCompleteModal';
 import { FigureDetailModal } from './components/modals/FigureDetailModal';
-import { useSavedTimer } from './hooks/useSavedTimer';
-import { notify, playChime } from './services/alerts';
+import { useSharedTimer } from './hooks/useSharedTimer';
+import { alertOnce } from './services/alerts';
 import { tabTitle } from './services/clock';
 
 const NAME_KEY = 'focus-friends-user-name';
@@ -62,8 +62,9 @@ function AppContent({
   };
 
   const { state, dispatch } = useAppState();
+  const { timer, sound, notify } = state;
   const { completeWorkPhase, completeBreakPhase } = useAppActions();
-  useSavedTimer();
+  useSharedTimer();
 
   useEffect(() => {
     if (!state.timer.running) return;
@@ -88,27 +89,18 @@ function AppContent({
   }, [state.timer.running, dispatch]);
 
   useEffect(() => {
-    if (state.timer.left === 0 && state.timer.active && state.timer.running) {
-      if (state.sound) void playChime();
-      if (state.timer.phase === 'work') {
-        if (state.notify) notify("time's up!", 'your blind box is ready to open', state.sound);
-        completeWorkPhase(state.timer.mode === 'pomodoro' ? 'pomo-work' : 'timer-work');
-      } else {
-        if (state.notify) notify("break's over!", 'ready for one more focus block?', state.sound);
-        completeBreakPhase();
-      }
+    if (timer.left === 0 && timer.active && timer.running) {
+      const working = timer.phase === 'work';
+      void alertOnce(`${timer.id}-${timer.phase}`, {
+        title: working ? "time's up!" : "break's over!",
+        body: working ? 'your blind box is ready to open' : 'ready for one more focus block?',
+        sound,
+        notify,
+      });
+      if (working) completeWorkPhase(timer.mode === 'pomodoro' ? 'pomo-work' : 'timer-work');
+      else completeBreakPhase();
     }
-  }, [
-    state.timer.left,
-    state.timer.active,
-    state.timer.running,
-    state.timer.phase,
-    state.timer.mode,
-    state.sound,
-    state.notify,
-    completeWorkPhase,
-    completeBreakPhase,
-  ]);
+  }, [timer, sound, notify, completeWorkPhase, completeBreakPhase]);
 
   const title = tabTitle(state);
   useEffect(() => {

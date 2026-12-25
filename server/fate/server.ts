@@ -10,6 +10,8 @@ import {
   importGuestInput,
   type ReplaceTasksInput,
   replaceTasksInput,
+  type SetTimerInput,
+  setTimerInput,
   TASK_LIMIT,
 } from './board.ts';
 
@@ -22,6 +24,7 @@ export const taskBoardView = dataView<BoardRow>('TaskBoard')({
   id: true,
   revision: true,
   tasks: true,
+  timer: true,
 });
 
 export type TaskBoard = Entity<typeof taskBoardView, 'TaskBoard'>;
@@ -118,6 +121,27 @@ export const fateServer = createFateServer({
         const userId = requireUser(ctx);
         if (input.id !== userId) throw new FateRequestError('FORBIDDEN', 'That is not your board.');
         if (!(await saveBoard(userId, input.revision, { tasks: input.tasks }))) throw staleBoard();
+        return resolveBoard(ctx, userId, select);
+      },
+      type: 'TaskBoard',
+    },
+    // The newest change wins. An older one is dropped, and its device gets the newer one back.
+    'board.setTimer': {
+      input: setTimerInput,
+      resolve: async ({ ctx, input, select }: Resolve<SetTimerInput>) => {
+        const userId = requireUser(ctx);
+        if (input.id !== userId) throw new FateRequestError('FORBIDDEN', 'That is not your timer.');
+        const saved = await db
+          .update(taskBoard)
+          .set({ timer: input.timer })
+          .where(
+            and(
+              eq(taskBoard.id, userId),
+              sql`coalesce(${taskBoard.timer} ->> '$.timer.changedAt', 0) < ${input.timer.timer.changedAt}`,
+            ),
+          )
+          .returning({ id: taskBoard.id });
+        if (saved.length > 0) fateLive.live.update('TaskBoard', userId);
         return resolveBoard(ctx, userId, select);
       },
       type: 'TaskBoard',

@@ -1,5 +1,5 @@
 import { integer, primaryKey, sqliteTable, text } from 'void/schema-d1';
-import type { Task } from '../../src/types/index.ts';
+import type { SyncedTimer, Task } from '../../src/types/index.ts';
 
 // One ordered snapshot per account. `revision` guards every write; `guestImports` records
 // which browser boards were already imported so a retried import is a no-op.
@@ -8,6 +8,8 @@ export const taskBoard = sqliteTable('task_board', {
   tasks: text('tasks', { mode: 'json' }).$type<Task[]>().notNull(),
   revision: integer('revision').notNull(),
   guestImports: text('guest_imports', { mode: 'json' }).$type<string[]>().notNull(),
+  // The focus timer as it was last changed on any device. It has its own stamp, not `revision`.
+  timer: text('timer', { mode: 'json' }).$type<SyncedTimer>(),
 });
 
 // Every blind box an account has earned. `figure` stays null until the box is opened.
