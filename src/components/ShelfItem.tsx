@@ -95,7 +95,7 @@ const styles = stylex.create({
   name: {
     fontSize: '11px',
     fontWeight: 800,
-    color: '#9A7550',
+    color: '#855425',
     maxWidth: '88px',
     textAlign: 'center',
     lineHeight: '1.1',
@@ -113,7 +113,7 @@ const styles = stylex.create({
     padding: '0 5px',
     fontWeight: 900,
     fontSize: '10px',
-    color: '#8C74A0',
+    color: '#765F80',
     boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
   },
 });

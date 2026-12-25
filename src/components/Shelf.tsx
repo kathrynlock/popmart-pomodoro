@@ -193,7 +193,7 @@ const styles = stylex.create({
     fontWeight: 900,
     letterSpacing: '1.6px',
     textTransform: 'uppercase',
-    color: '#CBA478',
+    color: '#855425',
   },
   links: {
     display: 'flex',
@@ -207,8 +207,8 @@ const styles = stylex.create({
     border: 'none',
     background: 'transparent',
     color: {
-      default: '#B47F4C',
-      ':hover': '#E09A5C',
+      default: '#855425',
+      ':hover': '#5F3A16',
     },
     fontWeight: 900,
     fontSize: '14px',
@@ -226,14 +226,14 @@ const styles = stylex.create({
   emptyText: {
     fontSize: '13px',
     fontWeight: 700,
-    color: '#B7936A',
+    color: '#855425',
   },
   chooseButton: {
     marginTop: '12px',
     cursor: 'pointer',
     border: 'none',
     background: '#fff',
-    color: '#B47F4C',
+    color: '#855425',
     borderRadius: '14px',
     padding: '9px 18px',
     fontWeight: 900,
@@ -276,7 +276,7 @@ const styles = stylex.create({
   figureName: {
     fontSize: '11px',
     fontWeight: 800,
-    color: '#9A7550',
+    color: '#855425',
     maxWidth: '88px',
     textAlign: 'center',
     lineHeight: '1.1',
@@ -294,7 +294,7 @@ const styles = stylex.create({
     padding: '0 5px',
     fontWeight: 900,
     fontSize: '10px',
-    color: '#8C74A0',
+    color: '#765F80',
     boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
   },
   plank: {

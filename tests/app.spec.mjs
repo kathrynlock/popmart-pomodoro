@@ -688,6 +688,89 @@ test('Enter in the title adds the task', async ({ page }) => {
   await expect(card(page, 'Typed quickly')).toBeVisible();
 });
 
+// The lowest contrast between text and what's behind it, with the text that has it.
+const faintest = (scope) =>
+  scope.evaluate((root) => {
+    const rgba = (color) => {
+      const [r, g, b, a = 1] = color.match(/[\d.]+/g).map(Number);
+      return { rgb: [r, g, b], a };
+    };
+    const over = (top, below) => top.rgb.map((c, i) => c * top.a + below[i] * (1 - top.a));
+    const light = (rgb) => {
+      const [r, g, b] = rgb.map((c) =>
+        c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    let worst = { ratio: 21, text: '' };
+    for (const element of root.querySelectorAll('*')) {
+      const text = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.data)
+        .join('');
+      if (!/[a-z0-9]/i.test(text) || !element.checkVisibility() || element.matches(':disabled')) {
+        continue;
+      }
+      const layers = [];
+      for (let e = element; e; e = e.parentElement) {
+        const style = getComputedStyle(e);
+        const stops = style.backgroundImage.startsWith('linear')
+          ? style.backgroundImage.match(/rgba?\([^)]*\)/g).map(rgba)
+          : [rgba(style.backgroundColor)];
+        // Behind dark text, the darkest part of a gradient is the hardest to read on.
+        layers.push(stops.sort((a, b) => light(a.rgb) - light(b.rgb))[0]);
+        if (layers.at(-1).a === 1) break;
+      }
+      const behind = layers.reduceRight((below, layer) => over(layer, below), [251, 247, 240]);
+      const [low, high] = [
+        light(over(rgba(getComputedStyle(element).color), behind)),
+        light(behind),
+      ].sort((a, b) => a - b);
+      const ratio = (high + 0.05) / (low + 0.05);
+      if (ratio < worst.ratio) worst = { ratio, text };
+    }
+    return worst;
+  });
+
+test('text stands out from what is behind it', async ({ page }) => {
+  const check = async (scope) => {
+    const { ratio, text } = await faintest(scope);
+    expect(ratio, text).toBeGreaterThanOrEqual(4.5);
+  };
+  const button = (name) => page.getByRole('button', { name });
+  const dialog = page.getByRole('dialog');
+
+  await check(page.locator('body'));
+  for (const opener of [
+    button('add a task'),
+    button('focus history'),
+    button(/view my collection/),
+    page.locator('section').getByRole('button', { name: 'Genesis' }),
+    button('start session'),
+  ]) {
+    await opener.click();
+    await check(dialog);
+    await page.keyboard.press('Escape');
+  }
+
+  await button(/^open your blind boxes/).click();
+  await check(dialog);
+  await dialog
+    .getByTitle(/^open a/)
+    .first()
+    .click();
+  await check(dialog);
+  await expect(dialog.getByRole('button', { name: 'see my shelf' })).toBeVisible();
+  await check(dialog);
+  await page.keyboard.press('Escape');
+
+  await button('start session').click();
+  await dialog.getByRole('button', { name: /pomodoro/ }).click();
+  await check(dialog);
+  await dialog.getByRole('button', { name: /^start ·/ }).click();
+  await check(page.locator('header'));
+});
+
 const focusIn = (locator) =>
   locator.evaluate((element) => element.contains(document.activeElement));
 

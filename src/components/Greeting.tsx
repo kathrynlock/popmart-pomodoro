@@ -87,7 +87,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: 'transparent',
-    color: { default: '#B29BB8', ':hover': '#F5A0C4' },
+    color: { default: '#765F80', ':hover': '#B83D78' },
     fontFamily: 'inherit',
     fontSize: '20px',
     lineHeight: 1,
@@ -122,7 +122,7 @@ const styles = stylex.create({
     height: { default: '40px', [breakpoints.mobile]: '30px' },
     borderRadius: '12px',
     background: '#fff',
-    color: '#9B84A6',
+    color: '#765F80',
     fontFamily: 'Nunito, sans-serif',
     fontSize: '13px',
     fontWeight: 900,
@@ -130,7 +130,7 @@ const styles = stylex.create({
   },
   save: {
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
   },
   error: {
     color: '#B8395B',

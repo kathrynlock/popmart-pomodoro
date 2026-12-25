@@ -321,7 +321,7 @@ const styles = stylex.create({
   },
   subtitle: {
     fontSize: '14px',
-    color: '#A695AE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '2px',
   },
@@ -342,7 +342,7 @@ const styles = stylex.create({
     fontWeight: 900,
     fontSize: '14px',
     background: 'transparent',
-    color: '#A695AE',
+    color: '#765F80',
     boxShadow: 'none',
     transition: 'all 0.14s ease',
   },
@@ -359,7 +359,7 @@ const styles = stylex.create({
     fontWeight: 900,
     letterSpacing: '1.4px',
     textTransform: 'uppercase',
-    color: '#C6AECD',
+    color: '#765F80',
   },
   stepper: {
     display: 'flex',
@@ -385,11 +385,11 @@ const styles = stylex.create({
   },
   minus: {
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
   },
   plus: {
     background: '#FFE0BE',
-    color: '#B8763A',
+    color: '#855425',
   },
   minutes: {
     fontFamily: 'Nunito, sans-serif',
@@ -478,10 +478,10 @@ const styles = stylex.create({
     },
   },
   focusStep: {
-    color: '#B8763A',
+    color: '#855425',
   },
   breakStep: {
-    color: '#4E86B8',
+    color: '#3A6E9C',
   },
   pomoValue: {
     fontWeight: 900,
@@ -533,7 +533,7 @@ const styles = stylex.create({
   },
   rewardNote: {
     fontSize: '12px',
-    color: '#B7A6BE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '3px',
   },
@@ -591,7 +591,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
     borderRadius: '18px',
     padding: '16px',
     fontWeight: 900,
@@ -621,15 +621,15 @@ const styles = stylex.create({
   },
   peek: {
     color: {
-      default: '#C3B1CB',
-      ':hover': '#9B84A6',
+      default: '#765F80',
+      ':hover': '#4A3B52',
     },
     fontSize: '13px',
   },
   later: {
     color: {
-      default: '#B7A6BE',
-      ':hover': '#9B84A6',
+      default: '#765F80',
+      ':hover': '#4A3B52',
     },
     fontSize: '14px',
   },

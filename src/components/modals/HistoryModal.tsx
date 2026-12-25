@@ -131,7 +131,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
     width: '34px',
     height: '34px',
     borderRadius: '12px',
@@ -143,7 +143,7 @@ const styles = stylex.create({
     fontWeight: 900,
     letterSpacing: '1.6px',
     textTransform: 'uppercase',
-    color: '#8D7596',
+    color: '#765F80',
   },
   heading: {
     fontFamily: 'Fredoka, sans-serif',
@@ -152,7 +152,7 @@ const styles = stylex.create({
   },
   empty: {
     margin: '22px 0 8px',
-    color: '#8D7596',
+    color: '#765F80',
     fontSize: '15px',
     fontWeight: 700,
     lineHeight: 1.45,
@@ -169,7 +169,7 @@ const styles = stylex.create({
     padding: '12px 16px',
   },
   totalLabel: {
-    color: '#8D7596',
+    color: '#765F80',
     fontSize: '13px',
     fontWeight: 800,
   },
@@ -210,7 +210,7 @@ const styles = stylex.create({
     display: 'block',
     marginTop: '6px',
     textAlign: 'center',
-    color: '#8D7596',
+    color: '#765F80',
     fontSize: '12px',
     fontWeight: 700,
   },
@@ -221,7 +221,7 @@ const styles = stylex.create({
   unit: {
     marginTop: '4px',
     textAlign: 'center',
-    color: '#8D7596',
+    color: '#765F80',
     fontSize: '11px',
     fontWeight: 700,
   },
@@ -246,12 +246,12 @@ const styles = stylex.create({
     fontWeight: 800,
   },
   noTask: {
-    color: '#8D7596',
+    color: '#765F80',
     fontWeight: 700,
   },
   taskTime: {
     flex: 'none',
-    color: '#8D7596',
+    color: '#765F80',
     fontWeight: 800,
   },
 });

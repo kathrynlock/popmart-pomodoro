@@ -102,8 +102,8 @@ const styles = stylex.create({
     border: 'none',
     background: 'transparent',
     color: {
-      default: '#B47F4C',
-      ':hover': '#E09A5C',
+      default: '#855425',
+      ':hover': '#5F3A16',
     },
     fontWeight: 900,
     fontSize: '14px',
