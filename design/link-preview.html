@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Source of public/link-preview.png. After an edit, from the repo root:
+     npx playwright screenshot --viewport-size=1200,630 --wait-for-timeout=1500 "file://$PWD/design/link-preview.html" public/link-preview.png -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Focus Friends link preview</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap"
+    />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        overflow: hidden;
+        background: radial-gradient(rgba(211, 182, 240, 0.4) 2px, transparent 2px) 0 0 / 36px 36px
+          #fbf7f0;
+        color: #4a3b52;
+        font-family: Nunito, sans-serif;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        font-family: Fredoka, sans-serif;
+      }
+      main {
+        position: absolute;
+        top: 142px;
+        left: 80px;
+        width: 560px;
+      }
+      h1 {
+        margin: 0;
+        font:
+          700 112px/0.98 Fredoka,
+          sans-serif;
+      }
+      p {
+        margin: 30px 0 0;
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: #6e5a78;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 1200 630" aria-hidden="true">
+      <ellipse cx="40" cy="60" rx="190" ry="150" fill="#ffcbe1" opacity="0.5" />
+      <ellipse cx="930" cy="330" rx="310" ry="270" fill="#d0e6f7" opacity="0.6" />
+      <ellipse cx="420" cy="660" rx="230" ry="110" fill="#dbf0ba" opacity="0.6" />
+      <ellipse cx="925" cy="528" rx="270" ry="26" fill="#4a3b52" opacity="0.1" />
+      <g transform="translate(925 330) rotate(0)">
+        <rect x="-88.0" y="-150" width="176" height="150" rx="26" fill="#d8c2f2" />
+        <rect x="-88.0" y="-34" width="176" height="34" rx="17" fill="#b99be0" opacity="0.5" />
+        <rect x="-102.0" y="-170" width="204" height="58" rx="20" fill="#e5d8f2" />
+        <circle cx="0" cy="-51.0" r="44" fill="#fff" opacity="0.92" />
+        <path
+          transform="translate(0 -51.0) scale(1.25)"
+          d="M0-22 6-8 21-7 10 3 13 18 0 10-13 18-10 3-21-7-6-8Z"
+          fill="#ffc58a"
+          stroke="#ffc58a"
+          stroke-width="5"
+          stroke-linejoin="round"
+        />
+      </g>
+      <g transform="translate(805 526) rotate(-3)">
+        <rect x="-103.0" y="-178" width="206" height="178" rx="26" fill="#ffb8d6" />
+        <rect x="-103.0" y="-34" width="206" height="34" rx="17" fill="#e27fab" opacity="0.5" />
+        <rect x="-117.0" y="-198" width="234" height="58" rx="20" fill="#ffd3e5" />
+        <circle cx="0" cy="-65.0" r="44" fill="#fff" opacity="0.92" />
+        <path
+          transform="translate(0 -65.0)"
+          d="M0 24C-34 2-26-22-11-22-4-22 0-15 0-12 0-15 4-22 11-22 26-22 34 2 0 24Z"
+          fill="#f5a0c4"
+        />
+      </g>
+      <g transform="translate(1046 526) rotate(3)">
+        <rect x="-103.0" y="-178" width="206" height="178" rx="26" fill="#ffbc7e" />
+        <rect x="-103.0" y="-34" width="206" height="34" rx="17" fill="#e89a55" opacity="0.5" />
+        <rect x="-117.0" y="-198" width="234" height="58" rx="20" fill="#ffdab5" />
+        <circle cx="0" cy="-65.0" r="44" fill="#fff" opacity="0.92" />
+        <text
+          x="0"
+          y="-65.0"
+          dy="21"
+          text-anchor="middle"
+          font-size="60"
+          font-weight="700"
+          fill="#4a3b52"
+        >
+          ?
+        </text>
+      </g>
+      <g fill="none" stroke-width="9" stroke-linecap="round">
+        <path d="M925 92v-34" stroke="#f5a0c4" />
+        <path d="M862 104l-20-28" stroke="#ffc58a" />
+        <path d="M988 104l20-28" stroke="#a4d1f2" />
+      </g>
+      <circle cx="800" cy="112" r="9" fill="#bee887" />
+      <circle cx="1052" cy="120" r="9" fill="#d3b6f0" />
+    </svg>
+    <main>
+      <h1>Focus Friends</h1>
+      <p>Finish a focus session, open a blind box, grow your shelf.</p>
+    </main>
+  </body>
+</html>
