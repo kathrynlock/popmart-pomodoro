@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useState, useContext } from 'react';
+import { useContext, useRef, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -23,10 +23,8 @@ export function TaskBoard() {
   const [draggedTaskData, setDraggedTaskData] = useState<any>(null);
   const [landing, setLanding] = useState<Landing | null>(null);
   const [hoveredColumn, setHoveredColumn] = useState<TaskStatus | null>(null);
-  const [dropTarget, setDropTarget] = useState<{
-    status: TaskStatus;
-    taskId: number | null;
-  } | null>(null);
+  // Only the drop reads this, so it stays out of state: a pointer move doesn't re-render the board.
+  const dropTargetRef = useRef<{ status: TaskStatus; taskId: number | null } | null>(null);
   const tasks = useTasks();
   const { moveTask, reorderTasks } = useTaskActions();
   const { boardRef, moveByButton } = useTaskMove(tasks, moveTask);
@@ -54,7 +52,7 @@ export function TaskBoard() {
   const handleDragMove = ({ active, over }: any) => {
     if (!over) {
       setHoveredColumn(null);
-      setDropTarget(null);
+      dropTargetRef.current = null;
       return;
     }
 
@@ -82,11 +80,12 @@ export function TaskBoard() {
     }
 
     if (targetStatus) {
-      setDropTarget({ status: targetStatus, taskId: targetTaskId });
+      dropTargetRef.current = { status: targetStatus, taskId: targetTaskId };
     }
   };
 
   const handleDragEnd = ({ active }: DragEndEvent) => {
+    const dropTarget = dropTargetRef.current;
     const releasedAt: ClientRect | null = active.rect.current.translated;
     if (draggedTaskId !== null && releasedAt) {
       setLanding({ taskId: draggedTaskId, from: releasedAt });
@@ -154,7 +153,7 @@ export function TaskBoard() {
     setHoveredColumn(null);
     setDraggedTaskId(null);
     setDraggedTaskData(null);
-    setDropTarget(null);
+    dropTargetRef.current = null;
   };
 
   return (

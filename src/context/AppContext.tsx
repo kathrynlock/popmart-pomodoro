@@ -282,6 +282,8 @@ interface AppContextType {
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+// Dispatch never changes, so a component that only sends actions skips every state change.
+const AppDispatchContext = createContext<React.Dispatch<Action> | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState, (defaults) => ({
@@ -294,7 +296,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     storage.setState(state);
   }, [state]);
 
-  return <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>;
+  return (
+    <AppDispatchContext.Provider value={dispatch}>
+      <AppContext.Provider value={{ state, dispatch }}>{children}</AppContext.Provider>
+    </AppDispatchContext.Provider>
+  );
 }
 
 export function useAppState() {
@@ -305,12 +311,18 @@ export function useAppState() {
   return context;
 }
 
+export function useAppDispatch() {
+  const dispatch = React.useContext(AppDispatchContext);
+  if (!dispatch) {
+    throw new Error('useAppDispatch must be used within AppProvider');
+  }
+  return dispatch;
+}
+
 export function useAppActions() {
   const { dispatch, state } = useAppState();
 
   return {
-    openAddTask: (target: TaskStatus) =>
-      dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: true, target } }),
     closeAddTask: () => dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
     updateNewTask: (title?: string, desc?: string) =>
       dispatch({ type: 'UPDATE_NEW_TASK', payload: { title, desc } }),

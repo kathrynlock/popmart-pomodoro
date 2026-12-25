@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { GuestBoard } from './services/GuestBoard';
 import { NamePrompt } from './components/modals/NamePrompt';
 import { ShareBoard } from './components/ShareBoard';
@@ -89,6 +89,19 @@ function AppContent({
     completeBreakPhase,
   ]);
 
+  // A timer tick or a keystroke re-renders this component. Handing React the same board element
+  // lets it skip the board, so only the parts that read the changed state render again.
+  const board = useMemo(
+    () => (
+      <BoardProvider>
+        <TaskBoard />
+        <AddTaskModal />
+        <ShareBoard />
+      </BoardProvider>
+    ),
+    [BoardProvider],
+  );
+
   return (
     <ParticleCanvas>
       <div {...stylex.props(styles.app)}>
@@ -97,11 +110,7 @@ function AppContent({
           onRename={accountName ? accountName.save : saveName}
           userName={accountName?.name ?? storedName ?? ''}
         />
-        <BoardProvider>
-          <TaskBoard />
-          <AddTaskModal />
-          <ShareBoard />
-        </BoardProvider>
+        {board}
         <Shelf canShare={canShareShelf} />
 
         <SessionModal />
