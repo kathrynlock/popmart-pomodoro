@@ -11,6 +11,7 @@
     "knip": "knip",
     "preview": "npm run build && vp preview",
     "sync:popmart": "node scripts/sync-popmart.mjs",
+    "images": "node scripts/make-image-variants.mjs",
     "test": "playwright test",
     "test:catalog": "node --test tests/catalog.test.mjs",
     "dev:void-preview": "cd server && npm exec --yes --package=node@24.22.3 -- ../node_modules/.bin/vp dev",

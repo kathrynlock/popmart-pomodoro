@@ -5,6 +5,7 @@ import { useFigures } from '../../hooks/useFigures';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
 import { BLIND_BOXES } from '../../data/figures';
 import type { Figure } from '../../types';
+import { largeImg, smallImg } from '../../data/imageSrc';
 
 export function BlindBoxModal() {
   const { state } = useAppState();
@@ -122,7 +123,11 @@ export function BlindBoxModal() {
                   onBlur={() => setHoveredSetId(null)}
                 >
                   {set.box ? (
-                    <img src={set.box} alt={set.name} {...stylex.props(styles.setImage)} />
+                    <img
+                      src={largeImg(set.box)}
+                      alt={set.name}
+                      {...stylex.props(styles.setImage)}
+                    />
                   ) : (
                     <div {...stylex.props(styles.setFallback)}>
                       <div {...stylex.props(styles.setFallbackBox, boxColor)}>
@@ -157,7 +162,11 @@ export function BlindBoxModal() {
                         {f.rarity === 'secret' ? (
                           '?'
                         ) : (
-                          <img src={f.img} alt={f.name} {...stylex.props(styles.previewImage)} />
+                          <img
+                            src={smallImg(f.img)}
+                            alt={f.name}
+                            {...stylex.props(styles.previewImage)}
+                          />
                         )}
                       </div>
                     ))}
@@ -257,7 +266,7 @@ export function BlindBoxModal() {
 function RevealImage({ fig, hidden = false }: { fig: Figure; hidden?: boolean }) {
   return (
     <img
-      src={fig.img}
+      src={largeImg(fig.img)}
       alt={hidden ? '' : fig.name}
       hidden={hidden}
       {...stylex.props(styles.revealImage)}

@@ -1,5 +1,6 @@
 import { defineHandler } from 'void';
 import { html } from 'void/html';
+import { smallImg } from '../../../src/data/imageSrc.ts';
 import { readShelf, type SharedShelf } from '../../shelf.ts';
 
 function gallery(figures: SharedShelf['shelf']) {
@@ -7,7 +8,12 @@ function gallery(figures: SharedShelf['shelf']) {
     ${figures.map(
       (figure) =>
         html`<li>
-          <img src="${figure.img}" alt="" style="background:${figure.color}" loading="lazy" />
+          <img
+            src="${smallImg(figure.img)}"
+            alt=""
+            style="background:${figure.color}"
+            loading="lazy"
+          />
           <b>${figure.name}</b>
           ${figure.rarity === 'secret' ? html`<strong>★ secret</strong>` : ''}
           <small>${figure.set}</small>

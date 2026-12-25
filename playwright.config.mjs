@@ -17,7 +17,7 @@ export default defineConfig({
   outputDir: './node_modules/.cache/playwright',
   use: { reducedMotion: 'reduce' },
   projects: [
-    { name: 'static', testMatch: 'app.spec.mjs', use: { baseURL: staticApp } },
+    { name: 'static', testMatch: ['app.spec.mjs', 'images.spec.mjs'], use: { baseURL: staticApp } },
     {
       name: 'preview',
       testMatch: ['app.spec.mjs', 'sync.spec.mjs'],
