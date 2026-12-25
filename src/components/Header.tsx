@@ -13,7 +13,7 @@ interface HeaderProps {
 
 export function Header({ userName, onRename, still }: HeaderProps) {
   const { state } = useAppState();
-  const { toggleSessionPopup, toggleTimer, resetTimer, openBlindbox, toggleHistory } =
+  const { toggleSessionPopup, toggleTimer, endSession, openBlindbox, toggleHistory } =
     useAppActions();
   const timer = state.timer;
   const pendingCount = state.pending.length;
@@ -128,12 +128,12 @@ export function Header({ userName, onRename, still }: HeaderProps) {
                 {timer.running ? 'II' : '▶'}
               </button>
               <button
-                onClick={resetTimer}
+                onClick={endSession}
                 aria-label="end session"
                 title="end session"
-                {...stylex.props(styles.timerButton, styles.resetButton)}
+                {...stylex.props(styles.timerButton, styles.endButton)}
               >
-                ↺
+                end
               </button>
             </div>
           </div>
@@ -182,6 +182,8 @@ const styles = stylex.create({
     lineHeight: 1,
     color: '#4A3B52',
     letterSpacing: '0.3px',
+    // On a phone, a signed-in person's account button is in this corner.
+    marginRight: { default: null, [breakpoints.mobile]: '48px' },
   },
   greetingSub: {
     fontSize: '15px',
@@ -219,14 +221,14 @@ const styles = stylex.create({
     position: 'relative',
     cursor: 'pointer',
     border: 'none',
-    width: '60px',
-    height: '60px',
-    borderRadius: '20px',
+    width: { default: '60px', [breakpoints.mobile]: '48px' },
+    height: { default: '60px', [breakpoints.mobile]: '48px' },
+    borderRadius: { default: '20px', [breakpoints.mobile]: '16px' },
     background: 'linear-gradient(160deg, #FFE7C6, #FFD1A0)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '30px',
+    fontSize: { default: '30px', [breakpoints.mobile]: '24px' },
     boxShadow: '0 8px 20px rgba(255, 197, 138, 0.45)',
     transform: 'rotate(-3deg)',
   },
@@ -306,10 +308,12 @@ const styles = stylex.create({
     fontSize: '17px',
     boxShadow: '0 5px 0 #C4E29A',
   },
-  resetButton: {
+  endButton: {
     background: '#F1E9F6',
     color: '#765F80',
     fontSize: '15px',
+    width: 'auto',
+    padding: '0 14px',
   },
   startButton: {
     cursor: 'pointer',
@@ -317,7 +321,7 @@ const styles = stylex.create({
     background: '#F5A0C4',
     color: '#5B2340',
     borderRadius: '20px',
-    padding: '15px 26px',
+    padding: { default: '15px 26px', [breakpoints.mobile]: '11px 24px' },
     fontWeight: 900,
     fontSize: '16px',
     boxShadow: '0 8px 0 #E27FAB, 0 14px 26px rgba(245, 160, 196, 0.5)',

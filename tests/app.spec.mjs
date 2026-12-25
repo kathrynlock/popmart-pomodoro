@@ -155,7 +155,7 @@ test('finishing a focus session earns one box and opening it saves one figure', 
     .toBe(before.pending.length + 1);
   await page.getByRole('button', { name: 'open my blind box' }).click();
   await page.locator('button[title^="open a "]').first().click();
-  await expect(page.getByRole('button', { name: 'see my shelf' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'see my collection' })).toBeVisible();
   await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
   const revealed = await readSave(page);
   expect(revealed.pending).toHaveLength(before.pending.length);
@@ -387,7 +387,7 @@ test('tabs share one timer, which earns one box and alerts once', async ({ page 
   await page.getByRole('button', { name: 'open my blind box' }).click();
   await page.locator('button[title^="open a "]').first().click();
   await page.clock.runFor(3_000);
-  await expect(page.getByRole('button', { name: 'see my shelf' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'see my collection' })).toBeVisible();
   await second.getByRole('button', { name: 'save it for later' }).click();
   await second.getByRole('button', { name: 'start session', exact: true }).click();
   await second.getByRole('button', { name: '25 min', exact: true }).click();
@@ -621,13 +621,15 @@ test('every button and field has its own name, a heading above it and room to ta
 }) => {
   const check = async (scope, where) => {
     const controls = await scope.evaluate((root) =>
-      [...root.querySelectorAll('button, a, input, textarea, select')].map((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        const words = (element.ariaLabel ?? element.labels?.[0]?.textContent ?? element.innerText)
-          .replace(/\s+/g, ' ')
-          .trim();
-        return { words, size: Math.min(width, height), off: element.disabled };
-      }),
+      [...root.querySelectorAll('button, a, input, textarea, select')]
+        .filter((element) => element.checkVisibility())
+        .map((element) => {
+          const { width, height } = element.getBoundingClientRect();
+          const words = (element.ariaLabel ?? element.labels?.[0]?.textContent ?? element.innerText)
+            .replace(/\s+/g, ' ')
+            .trim();
+          return { words, size: Math.min(width, height), off: element.disabled };
+        }),
     );
     expect(controls.length, where).toBeGreaterThan(0);
     for (const { words, size } of controls) {
@@ -760,7 +762,7 @@ test('text stands out from what is behind it', async ({ page }) => {
     .first()
     .click();
   await check(dialog);
-  await expect(dialog.getByRole('button', { name: 'see my shelf' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'see my collection' })).toBeVisible();
   await check(dialog);
   await page.keyboard.press('Escape');
 
@@ -843,7 +845,7 @@ test('the keyboard keeps its place when what it pressed goes away', async ({ pag
   await press(button(/^open your blind boxes/));
   await press(page.getByTitle(/^open a/).first());
   await expect(page.getByRole('heading', { name: 'ooh… what could it be?' })).toBeFocused();
-  const next = button('all done!');
+  const next = button('back to my board');
   await expect(next).toBeFocused();
   const figure = await page.getByRole('dialog').getByRole('heading').innerText();
   await expect(next).toHaveAccessibleDescription(new RegExp(`^${figure} .+`));
@@ -925,7 +927,7 @@ test('Escape can’t skip the welcome or an opening box, and confetti falls in f
   await expect(box.getByText('ooh… what could it be?')).toBeVisible();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.clock.runFor(2_000);
-  const button = box.getByRole('button', { name: 'all done!' });
+  const button = box.getByRole('button', { name: 'back to my board' });
   await expect(button).toBeVisible();
 
   // The button sits on the opaque card, so only a canvas in front of it can change how it looks.
@@ -1003,4 +1005,260 @@ test('shows the board and its fonts when Google Fonts never answers', async ({ p
   ]);
   expect(loaded).toEqual([1, 1]);
   expect(fontHostRequests).toEqual([]);
+});
+
+test('a removed task can be put back where it was, by button or keyboard', async ({ page }) => {
+  const titles = () => page.locator('main section').first().getByRole('group');
+  await expect(titles()).toHaveCount(2);
+  const undo = page.getByRole('button', { name: 'undo' });
+  const first = page.getByRole('group', { name: 'Sketch the onboarding flow' });
+
+  await page.getByRole('button', { name: 'remove Sketch the onboarding flow' }).click();
+  await expect(titles()).toHaveCount(1);
+  await undo.click();
+  await expect(titles().first()).toHaveAccessibleName('Sketch the onboarding flow');
+  await expect(first).toBeFocused();
+  await expect(undo).toHaveCount(0);
+
+  // The last of its column goes back after the one before it.
+  await page.getByRole('button', { name: 'remove Reply to Mia' }).click();
+  await expect(titles()).toHaveCount(1);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(titles().last()).toHaveAccessibleName(/Reply to Mia/);
+  await page.reload();
+  await expect(titles().first()).toHaveAccessibleName('Sketch the onboarding flow');
+  await expect(titles()).toHaveCount(2);
+
+  // The offer goes away, but not while someone is about to take it.
+  await page.clock.install();
+  await page.getByRole('button', { name: 'remove Sketch the onboarding flow' }).click();
+  await undo.hover();
+  await page.clock.runFor(20_000);
+  await expect(undo).toBeVisible();
+  await page.mouse.move(5, 5);
+  await page.clock.runFor(9_000);
+  await expect(undo).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(titles()).toHaveCount(1);
+});
+
+test('an ended session can be picked up again, without the time in between', async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const timer = page.getByRole('group', { name: 'session timer' });
+  const undo = page.getByRole('button', { name: 'undo' });
+  await page.getByRole('button', { name: 'start Sketch the onboarding flow' }).click();
+  await page.getByRole('button', { name: 'start session' }).click();
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  await page.clock.runFor(60_000);
+  await expect(timer).toContainText('1:00');
+
+  await page.getByRole('button', { name: 'end session' }).click();
+  await expect(timer).toHaveCount(0);
+  await page.clock.runFor(5_000);
+  await undo.click();
+  await expect(timer).toContainText('focusing…');
+  await expect(timer).toContainText('1:00');
+  await page.clock.runFor(1_000);
+  await expect(timer).toContainText('1:01');
+  await expect(page.locator('header')).toContainText('focusing on: Sketch the onboarding flow');
+
+  // A paused one comes back paused, and stays after a reload.
+  await page.getByRole('button', { name: 'pause' }).click();
+  await page.getByRole('button', { name: 'end session' }).click();
+  await undo.click();
+  await expect(timer).toContainText('paused');
+  await page.reload();
+  await expect(timer).toContainText('paused');
+  await expect(timer).toContainText('1:01');
+
+  // It never replaces a session started since.
+  await page.getByRole('button', { name: 'end session' }).click();
+  await page.getByRole('button', { name: 'start session' }).click();
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  await undo.click();
+  await expect(timer).toContainText('0:00');
+});
+
+test('the task just started is picked for the session, until it is finished elsewhere', async ({
+  page,
+}) => {
+  const picker = page.getByLabel("what's it for?");
+  const chosen = picker.locator('option:checked');
+  const open = () => page.getByRole('button', { name: 'start session' }).click();
+  await open();
+  await expect(chosen).toHaveText('nothing in particular');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'start Sketch the onboarding flow' }).click();
+  await open();
+  await expect(chosen).toHaveText('Sketch the onboarding flow');
+
+  const second = await page.context().newPage();
+  await second.goto('/');
+  await second.getByRole('button', { name: 'done Sketch the onboarding flow' }).click();
+  await expect(chosen).toHaveText('nothing in particular');
+  const note = page.getByRole('dialog').getByRole('status');
+  await expect(note).toHaveText(
+    '“Sketch the onboarding flow” is already done, so nothing is picked now',
+  );
+  await picker.selectOption({ label: 'Write the blog intro' });
+  await expect(note).toBeEmpty();
+  await second.getByRole('button', { name: 'remove Write the blog intro' }).click();
+  await expect(note).toHaveText('“Write the blog intro” is gone, so nothing is picked now');
+  await page.keyboard.press('Escape');
+
+  // Sent back to the backlog, it's no longer the one being worked on.
+  await page.getByRole('button', { name: 'start Reply to Mia' }).click();
+  // The flying copy of the card has the same buttons.
+  await page.locator('#root').getByRole('button', { name: 'back Reply to Mia' }).click();
+  await open();
+  await expect(chosen).toHaveText('nothing in particular');
+  await expect(note).toBeEmpty();
+});
+
+test('a new figure goes on the shelf and the break starts, all from the reveal', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const dialog = page.getByRole('dialog', { name: 'blind box' });
+  const button = (name) => dialog.getByRole('button', { name });
+  await page.getByRole('button', { name: 'start session' }).click();
+  await page.getByRole('button', { name: /pomodoro/ }).click();
+  await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+  await page.clock.runFor(11_000);
+  await page.getByRole('button', { name: 'unbox now' }).click();
+  await dialog
+    .getByTitle(/^open a/)
+    .last()
+    .click();
+  await page.clock.runFor(3_000);
+  const figure = await dialog.getByRole('heading').innerText();
+
+  await button('see my collection').click();
+  const collection = page.getByRole('dialog', { name: 'my collection' });
+  const mine = collection.getByRole('button', { name: figure });
+  await expect(mine).toBeInViewport({ ratio: 1 });
+  await expect(mine).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  await button('add to my shelf').click();
+  await expect(button('✓ on my shelf')).toBeVisible();
+  expect((await readSave(page)).displayed).toHaveLength(3);
+
+  // The starter box is still waiting, but the break comes first.
+  await expect(button('open another (×1)')).toBeVisible();
+  await button('take a 5 min break').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'session timer' })).toContainText('break · relax');
+
+  // The next box starts closed, not on the last figure.
+  await page.getByRole('button', { name: /^open your blind boxes/ }).click();
+  await expect(dialog.getByRole('heading')).toHaveText('your blind box is here!');
+});
+
+test('picking another figure of a set moves the keyboard to it', async ({ page }) => {
+  await page.locator('section').getByRole('button', { name: 'Genesis' }).click();
+  await page
+    .getByRole('dialog', { name: 'Genesis' })
+    .getByRole('button', { name: 'Spring Wisteria' })
+    .click();
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Spring Wisteria', level: 1 }),
+  ).toBeFocused();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+
+  test('each list is one tap away, and a full shelf stays one row', async ({ page }) => {
+    const figures = ['ny-secret', 'ny-genesis', 'nfl-home', 'nas-wishing', 'ny-wisteria'];
+    await page.evaluate((ids) => {
+      const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+      delete save.boxes;
+      save.collection = Object.fromEntries(ids.map((id) => [id, 1]));
+      save.displayed = ids;
+      localStorage.setItem('focus-friends-state', JSON.stringify(save));
+    }, figures);
+    await page.reload();
+
+    const lists = page.getByRole('navigation', { name: 'task lists' });
+    await expect(lists.getByRole('button')).toHaveText([/backlog 2/, /in progress 2/, /done 1/]);
+    const done = page.getByRole('heading', { name: 'done' });
+    await expect(done).not.toBeInViewport();
+    await lists.getByRole('button', { name: 'done 1' }).tap();
+    await expect(done).toBeInViewport({ ratio: 1 });
+    await expect(done).toBeFocused();
+
+    const items = page
+      .locator('section')
+      .filter({ hasText: 'my shelf' })
+      .getByRole('button')
+      .filter({ has: page.locator('img') });
+    await expect(items).toHaveCount(5);
+    const tops = await items.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+    expect((await items.first().boundingBox()).x).toBeGreaterThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    // A swipe scrolls it and moves nothing; a hold picks a figure up.
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+      });
+    const middle = async (item) => {
+      const { x, y, width, height } = await item.boundingBox();
+      return [x + width / 2, y + height / 2];
+    };
+    const drag = async (hold) => {
+      const [x, y] = await middle(items.nth(2));
+      await touch('touchStart', x, y);
+      await page.waitForTimeout(hold);
+      for (let step = 1; step <= 12; step++) await touch('touchMove', x - step * 12, y);
+      await touch('touchEnd');
+    };
+    const row = items.first().locator('..');
+    await drag(0);
+    await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBeGreaterThan(20);
+    expect((await readSave(page)).displayed).toEqual(figures);
+    await row.evaluate((element) => (element.scrollLeft = 0));
+    await drag(400);
+    await expect.poll(async () => (await readSave(page)).displayed).not.toEqual(figures);
+    expect((await readSave(page)).displayed.toSorted()).toEqual(figures.toSorted());
+  });
+
+  test('the close button stays in reach and covers nothing', async ({ page }) => {
+    await page.getByRole('button', { name: 'start session' }).tap();
+    const dialog = page.getByRole('dialog');
+    const presets = dialog.getByRole('button', { name: /^\d+ min$/ });
+    await expect(presets).toHaveCount(4);
+    const tops = await presets.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+
+    for (const opener of [null, /view my collection/]) {
+      if (opener) await page.getByRole('button', { name: opener }).tap();
+      const close = dialog.getByRole('button', { name: 'close' });
+      await dialog.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+      );
+      const top = (await close.boundingBox()).y;
+      await dialog.locator('.ff-scroll').evaluate((element) => (element.scrollTop = 240));
+      await expect(close).toBeInViewport({ ratio: 1 });
+      expect((await close.boundingBox()).y).toBeCloseTo(top, 0);
+      // What scrolls past is under the heading, all the way across.
+      const covered = await close.evaluate((element) => {
+        const heading = element.parentElement;
+        const { left, right, top: y, height } = heading.getBoundingClientRect();
+        return [left + 4, right - 4].every((x) =>
+          heading.contains(document.elementFromPoint(x, y + height - 4)),
+        );
+      });
+      expect(covered).toBe(true);
+      await close.tap();
+      await expect(dialog).toHaveCount(0);
+    }
+  });
 });

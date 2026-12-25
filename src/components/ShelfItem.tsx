@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useAppActions } from '../context/AppContext';
 import { smallImg } from '../data/imageSrc';
+import { breakpoints } from '../styles/breakpoints.stylex';
 
 interface ShelfItemProps {
   figure: any;
@@ -39,7 +40,12 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
     >
       <div {...stylex.props(styles.figure)}>
         <div {...stylex.props(styles.clip)}>
-          <img src={smallImg(figure.img)} alt={figure.name} {...stylex.props(styles.image)} />
+          <img
+            src={smallImg(figure.img)}
+            alt={figure.name}
+            draggable={false}
+            {...stylex.props(styles.image)}
+          />
         </div>
       </div>
       <div {...stylex.props(styles.name)}>{figure.name}</div>
@@ -59,7 +65,11 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: '2px',
     padding: '0 6px',
-    touchAction: 'none',
+    flexShrink: 0,
+    // Holding a figure to move it would otherwise select it or open the phone's picture menu.
+    touchAction: 'manipulation',
+    userSelect: 'none',
+    WebkitTouchCallout: 'none',
   },
   grabbing: {
     cursor: 'grabbing',
@@ -72,8 +82,8 @@ const styles = stylex.create({
     opacity: 0,
   },
   figure: {
-    width: '80px',
-    height: '80px',
+    width: { default: '80px', [breakpoints.mobile]: '64px' },
+    height: { default: '80px', [breakpoints.mobile]: '64px' },
     filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
     transform: {
       default: 'translateY(0)',
@@ -96,7 +106,7 @@ const styles = stylex.create({
     fontSize: '11px',
     fontWeight: 800,
     color: '#855425',
-    maxWidth: '88px',
+    maxWidth: { default: '88px', [breakpoints.mobile]: '120px' },
     textAlign: 'center',
     lineHeight: '1.1',
     height: 'calc(13em / 11)',

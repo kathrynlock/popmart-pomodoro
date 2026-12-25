@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useFigures } from '../../hooks/useFigures';
 import { largeImg, smallImg } from '../../data/imageSrc';
@@ -10,6 +10,14 @@ export function FigureDetailModal() {
   const { toggleFigureDetail, toggleShelf } = useAppActions();
   const { findFigure } = useFigures();
   const [heroDone, setHeroDone] = useState<{ src: string; ok: boolean }>();
+
+  // Picking another figure of the set replaces the button that was pressed.
+  const title = useRef<HTMLHeadingElement>(null);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    if (shown.current && state.selectedFigureId) title.current?.focus();
+    shown.current = state.selectedFigureId;
+  }, [state.selectedFigureId]);
 
   if (!state.showFigureDetail || !state.selectedFigureId) return null;
 
@@ -72,7 +80,9 @@ export function FigureDetailModal() {
         </div>
 
         <div {...stylex.props(styles.body)}>
-          <h1 {...stylex.props(styles.name)}>{fig.name}</h1>
+          <h1 ref={title} tabIndex={-1} {...stylex.props(styles.name)}>
+            {fig.name}
+          </h1>
 
           {isSecret && <div {...stylex.props(styles.rarity)}>{fig.rarity}</div>}
 
@@ -182,6 +192,7 @@ const styles = stylex.create({
     maxHeight: 'calc(88vh - 400px)',
   },
   name: {
+    outline: 'none',
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '24px',

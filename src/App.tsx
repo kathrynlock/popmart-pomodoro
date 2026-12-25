@@ -7,6 +7,7 @@ import { AppProvider, useAppState, useAppActions } from './context/AppContext';
 import { Header } from './components/Header';
 import { TaskBoard } from './components/TaskBoard';
 import { Shelf } from './components/Shelf';
+import { UndoToast } from './components/UndoToast';
 import { ParticleCanvas } from './components/ParticleCanvas';
 import { Atmosphere } from './components/Atmosphere';
 import { SessionModal } from './components/modals/SessionModal';
@@ -142,6 +143,7 @@ function AppContent({
           still={decorationsStill}
         />
         {board}
+        <UndoToast />
         <Shelf canShare={canShareShelf} />
 
         <SessionModal />

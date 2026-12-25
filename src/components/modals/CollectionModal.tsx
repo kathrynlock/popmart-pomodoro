@@ -1,144 +1,109 @@
 import * as stylex from '@stylexjs/stylex';
+import { useEffect, useRef } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { FIGURE_SETS } from '../../data/figures';
 import { smallImg } from '../../data/imageSrc';
 import { Modal } from './Modal';
+import { ScrollingCard } from './ScrollingCard';
 
 export function CollectionModal() {
   const { state } = useAppState();
+  return state.showCollection && <Collection />;
+}
+
+function Collection() {
+  const { state } = useAppState();
   const { toggleCollection, toggleFigureDetail } = useAppActions();
 
-  if (!state.showCollection) return null;
+  // Opened for one figure: start there, not at the top.
+  const spotlight = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    spotlight.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    spotlight.current?.focus({ preventScroll: true });
+  }, []);
 
   const rarityTextMap = { common: 'common', rare: 'rare', secret: 'secret' };
-  const scroll = stylex.props(styles.scroll);
 
   return (
     <Modal label="my collection" onClose={toggleCollection}>
-      <div {...stylex.props(styles.card)}>
-        <div {...scroll} className={`ff-scroll ${scroll.className}`}>
-          <button onClick={toggleCollection} aria-label="close" {...stylex.props(styles.close)}>
-            ×
-          </button>
+      <ScrollingCard
+        onClose={toggleCollection}
+        width="760px"
+        heading={
+          <>
+            <div {...stylex.props(styles.eyebrow)}>my collection</div>
+            <h1 {...stylex.props(styles.heading)}>all your figures</h1>
+          </>
+        }
+      >
+        {FIGURE_SETS.map((set) => {
+          const ownedCount = set.figures.filter((f) => (state.collection[f.id] || 0) > 0).length;
 
-          <div {...stylex.props(styles.header)}>
-            <div>
-              <div {...stylex.props(styles.eyebrow)}>my collection</div>
-              <h1 {...stylex.props(styles.heading)}>all your figures</h1>
-            </div>
-          </div>
-
-          {FIGURE_SETS.map((set) => {
-            const ownedCount = set.figures.filter((f) => (state.collection[f.id] || 0) > 0).length;
-
-            return (
-              <div key={set.id} {...stylex.props(styles.set)}>
-                <div {...stylex.props(styles.setHeader)}>
-                  <div>
-                    <h2 {...stylex.props(styles.setName)}>{set.name}</h2>
-                    <div {...stylex.props(styles.series)}>{set.series}</div>
-                  </div>
-                  <div {...stylex.props(styles.setCount)}>
-                    {ownedCount}/{set.figures.length}
-                  </div>
+          return (
+            <div key={set.id} {...stylex.props(styles.set)}>
+              <div {...stylex.props(styles.setHeader)}>
+                <div>
+                  <h2 {...stylex.props(styles.setName)}>{set.name}</h2>
+                  <div {...stylex.props(styles.series)}>{set.series}</div>
                 </div>
-
-                <div {...stylex.props(styles.grid)}>
-                  {set.figures.map((f) => {
-                    const count = state.collection[f.id] || 0;
-                    const isOwned = count > 0;
-                    const isSecret = f.rarity === 'secret';
-
-                    return (
-                      <button
-                        key={f.id}
-                        disabled={!isOwned}
-                        onClick={() => toggleFigureDetail(f.id)}
-                        {...stylex.props(
-                          styles.figure,
-                          isOwned && styles.owned,
-                          isOwned && isSecret && styles.ownedSecret,
-                        )}
-                      >
-                        {isSecret && isOwned && (
-                          <div {...stylex.props(styles.secretLabel)}>SECRET</div>
-                        )}
-
-                        {isOwned ? (
-                          <div {...stylex.props(styles.clip)}>
-                            <img
-                              src={smallImg(f.img)}
-                              alt={f.name}
-                              {...stylex.props(styles.image)}
-                            />
-                          </div>
-                        ) : (
-                          <div {...stylex.props(styles.unknown)}>❔</div>
-                        )}
-
-                        <div {...stylex.props(styles.name, isOwned && styles.ownedName)}>
-                          {isOwned ? f.name : isSecret ? '??? secret' : 'not found yet'}
-                        </div>
-
-                        {isSecret && isOwned && (
-                          <div {...stylex.props(styles.rarity)}>{rarityTextMap[f.rarity]}</div>
-                        )}
-
-                        {count > 1 && <div {...stylex.props(styles.count)}>×{count}</div>}
-                      </button>
-                    );
-                  })}
+                <div {...stylex.props(styles.setCount)}>
+                  {ownedCount}/{set.figures.length}
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </div>
+
+              <div {...stylex.props(styles.grid)}>
+                {set.figures.map((f) => {
+                  const count = state.collection[f.id] || 0;
+                  const isOwned = count > 0;
+                  const isSecret = f.rarity === 'secret';
+
+                  return (
+                    <button
+                      key={f.id}
+                      ref={f.id === state.spotlight ? spotlight : undefined}
+                      disabled={!isOwned}
+                      onClick={() => toggleFigureDetail(f.id)}
+                      {...stylex.props(
+                        styles.figure,
+                        isOwned && styles.owned,
+                        isOwned && isSecret && styles.ownedSecret,
+                        f.id === state.spotlight && styles.spotlight,
+                      )}
+                    >
+                      {isSecret && isOwned && (
+                        <div {...stylex.props(styles.secretLabel)}>SECRET</div>
+                      )}
+
+                      {isOwned ? (
+                        <div {...stylex.props(styles.clip)}>
+                          <img src={smallImg(f.img)} alt={f.name} {...stylex.props(styles.image)} />
+                        </div>
+                      ) : (
+                        <div {...stylex.props(styles.unknown)}>❔</div>
+                      )}
+
+                      <div {...stylex.props(styles.name, isOwned && styles.ownedName)}>
+                        {isOwned ? f.name : isSecret ? '??? secret' : 'not found yet'}
+                      </div>
+
+                      {isSecret && isOwned && (
+                        <div {...stylex.props(styles.rarity)}>{rarityTextMap[f.rarity]}</div>
+                      )}
+
+                      {count > 1 && <div {...stylex.props(styles.count)}>×{count}</div>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </ScrollingCard>
     </Modal>
   );
 }
 
 const styles = stylex.create({
-  card: {
-    background: '#fff',
-    borderRadius: '32px',
-    width: '760px',
-    maxWidth: '100%',
-    maxHeight: '88vh',
-    overflow: 'hidden',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-    position: 'relative',
-  },
-  scroll: {
-    padding: '32px 34px 30px',
-    marginTop: '6px',
-    maxHeight: 'calc(88vh - 12px)',
-    overflowY: 'auto',
-    overflowX: 'hidden',
-  },
-  close: {
-    position: 'absolute',
-    top: '18px',
-    right: '20px',
-    border: 'none',
-    cursor: 'pointer',
-    background: '#F4EEF8',
-    color: '#765F80',
-    width: '34px',
-    height: '34px',
-    borderRadius: '12px',
-    fontSize: '17px',
-    fontWeight: 900,
-    zIndex: 10,
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: '12px',
-    flexWrap: 'wrap',
-  },
   eyebrow: {
     fontSize: '11px',
     fontWeight: 900,
@@ -210,6 +175,10 @@ const styles = stylex.create({
   ownedSecret: {
     border: '2px solid #FFE3A8',
     background: '#FFF6E4',
+  },
+  spotlight: {
+    border: '2px solid #F5A0C4',
+    boxShadow: '0 0 0 4px #FFE1EE, 0 8px 18px rgba(74, 59, 82, 0.06)',
   },
   secretLabel: {
     position: 'absolute',

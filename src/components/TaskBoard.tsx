@@ -14,9 +14,13 @@ import type { TaskStatus } from '../types';
 import { useTasks, useTaskActions } from '../services/tasks';
 import { useTaskMove } from '../hooks/useTaskMove';
 import { ParticleContext } from '../context/ParticleContext';
+import { useAppDispatch } from '../context/AppContext';
+import { ColumnLinks } from './ColumnLinks';
 import { TaskColumn } from './TaskColumn';
 import { TaskCard, type Landing } from './TaskCard';
 import { breakpoints } from '../styles/breakpoints.stylex';
+
+const statuses: TaskStatus[] = ['backlog', 'progress', 'done'];
 
 export function TaskBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
@@ -27,9 +31,16 @@ export function TaskBoard() {
   const dropTargetRef = useRef<{ status: TaskStatus; taskId: number | null } | null>(null);
   const tasks = useTasks();
   const { moveTask, placeTask } = useTaskActions();
-  const { boardRef, moveByButton } = useTaskMove(tasks, moveTask);
+  const dispatch = useAppDispatch();
+  const noteMove = (id: number, status: TaskStatus) => {
+    const task = tasks.find((other) => other.id === id);
+    if (task) dispatch({ type: 'TASK_MOVED', payload: { id, title: task.title, status } });
+  };
+  const { boardRef, moveByButton } = useTaskMove(tasks, (id, status) => {
+    moveTask(id, status);
+    noteMove(id, status);
+  });
   const particles = useContext(ParticleContext);
-  const statuses: TaskStatus[] = ['backlog', 'progress', 'done'];
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -94,6 +105,7 @@ export function TaskBoard() {
     if (draggedTaskId !== null && dropTarget) {
       const task = tasks.find((t) => t.id === draggedTaskId);
       if (task && task.status !== dropTarget.status) {
+        noteMove(draggedTaskId, dropTarget.status);
         // Only move if target is different from current status
         if (dropTarget.taskId) {
           // Drop before specific task
@@ -147,6 +159,7 @@ export function TaskBoard() {
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
     >
+      <ColumnLinks tasks={tasks} />
       <main ref={boardRef} {...stylex.props(styles.board)}>
         {statuses.map((status, idx) => (
           <TaskColumn
@@ -194,7 +207,7 @@ const styles = stylex.create({
     },
     padding: {
       default: '22px 40px 60px',
-      [breakpoints.mobile]: '14px 16px 24px',
+      [breakpoints.mobile]: '4px 16px 24px',
     },
     maxWidth: '1320px',
     margin: '0 auto',

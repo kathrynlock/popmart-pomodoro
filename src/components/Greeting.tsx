@@ -114,7 +114,7 @@ const styles = stylex.create({
   // As tall as the greeting it replaces, so nothing below moves.
   input: {
     boxSizing: 'border-box',
-    width: { default: '300px', [breakpoints.mobile]: '190px' },
+    width: { default: '300px', [breakpoints.mobile]: '146px' },
     height: { default: '40px', [breakpoints.mobile]: '30px' },
     border: '2px solid #EADDF0',
     borderRadius: '12px',

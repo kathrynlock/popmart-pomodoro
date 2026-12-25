@@ -3,6 +3,7 @@ import { useAppState, useAppActions } from '../../context/AppContext';
 import { formatDuration, summarize } from '../../services/history';
 import type { FocusSession } from '../../types';
 import { Modal } from './Modal';
+import { ScrollingCard } from './ScrollingCard';
 
 export function HistoryModal() {
   const { state } = useAppState();
@@ -10,24 +11,20 @@ export function HistoryModal() {
 
   if (!state.showHistory) return null;
 
-  const scroll = stylex.props(styles.scroll);
   return (
     <Modal label="focus history" onClose={toggleHistory}>
-      <div {...stylex.props(styles.card)}>
-        <div {...scroll} className={`ff-scroll ${scroll.className}`}>
-          <button
-            onClick={toggleHistory}
-            aria-label="close"
-            title="close"
-            {...stylex.props(styles.close)}
-          >
-            ×
-          </button>
-          <div {...stylex.props(styles.eyebrow)}>focus history</div>
-          <h1 {...stylex.props(styles.heading)}>time you've spent</h1>
-          <History sessions={state.sessions} />
-        </div>
-      </div>
+      <ScrollingCard
+        onClose={toggleHistory}
+        width="480px"
+        heading={
+          <>
+            <div {...stylex.props(styles.eyebrow)}>focus history</div>
+            <h1 {...stylex.props(styles.heading)}>time you've spent</h1>
+          </>
+        }
+      >
+        <History sessions={state.sessions} />
+      </ScrollingCard>
     </Modal>
   );
 }
@@ -108,36 +105,6 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 const styles = stylex.create({
-  card: {
-    background: '#fff',
-    borderRadius: '32px',
-    width: '480px',
-    maxWidth: '100%',
-    maxHeight: '88vh',
-    overflow: 'hidden',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-    position: 'relative',
-  },
-  scroll: {
-    padding: '30px 30px 26px',
-    maxHeight: '88vh',
-    overflowY: 'auto',
-  },
-  close: {
-    position: 'absolute',
-    top: '18px',
-    right: '20px',
-    border: 'none',
-    cursor: 'pointer',
-    background: '#F4EEF8',
-    color: '#765F80',
-    width: '34px',
-    height: '34px',
-    borderRadius: '12px',
-    fontSize: '17px',
-    fontWeight: 900,
-  },
   eyebrow: {
     fontSize: '11px',
     fontWeight: 900,

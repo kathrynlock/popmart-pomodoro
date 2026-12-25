@@ -8,7 +8,7 @@ import { Modal } from './Modal';
 
 export function SessionCompleteModal() {
   const { state } = useAppState();
-  const { toggleBlindbox, startBreak, startWork, closeComplete, setFocusTask } = useAppActions();
+  const { openBlindbox, startBreak, startWork, closeComplete, setFocusTask } = useAppActions();
   const board = useBoardLink();
   const { confetti } = useParticleEffects();
 
@@ -62,7 +62,7 @@ export function SessionCompleteModal() {
     primaryLabel = 'open my blind box';
     primary = () => {
       closeComplete();
-      toggleBlindbox();
+      openBlindbox();
     };
     finishLabel = 'save it for later';
   }
@@ -91,7 +91,7 @@ export function SessionCompleteModal() {
         </button>
 
         {showUnbox && (
-          <button onClick={toggleBlindbox} {...stylex.props(styles.button, styles.unbox)}>
+          <button onClick={openBlindbox} {...stylex.props(styles.button, styles.unbox)}>
             unbox now
           </button>
         )}

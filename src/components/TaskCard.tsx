@@ -5,6 +5,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Task, TaskStatus } from '../types';
 import { useTaskActions } from '../services/tasks';
+import { offerUndo } from '../services/undo';
 import { ParticleContext } from '../context/ParticleContext';
 
 interface TaskCardProps {
@@ -22,7 +23,7 @@ export interface Landing {
 }
 
 export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps) {
-  const { deleteTask } = useTaskActions();
+  const { deleteTask, restoreTask } = useTaskActions();
   const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);
   const canBack = columnIndex > 0;
@@ -64,11 +65,23 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
   const handleDelete = () => {
     // The keyboard goes on to the next card, or the column's title when this was the last one.
     const item = cardRef.current?.closest('li');
-    const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
-    const landing =
-      neighbour?.querySelector<HTMLElement>('[data-task-id]') ??
-      item?.closest('section')?.querySelector('h2');
+    const next = item?.nextElementSibling;
+    const neighbour = (next ?? item?.previousElementSibling)?.querySelector<HTMLElement>(
+      '[data-task-id]',
+    );
+    const landing = neighbour ?? item?.closest('section')?.querySelector('h2');
     deleteTask(task.id);
+    offerUndo({
+      message: `“${task.title}” removed`,
+      undo: () =>
+        restoreTask(
+          task,
+          neighbour
+            ? { id: Number(neighbour.dataset.taskId), side: next ? 'before' : 'after' }
+            : undefined,
+        ),
+      landing: `[data-task-id="${task.id}"]`,
+    });
     landing?.focus();
   };
 

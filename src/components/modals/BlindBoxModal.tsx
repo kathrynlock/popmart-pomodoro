@@ -5,13 +5,22 @@ import { useFigures } from '../../hooks/useFigures';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
 import { BLIND_BOXES } from '../../data/figures';
 import type { Figure } from '../../types';
+import { prepareSound } from '../../services/alerts';
 import { largeImg, smallImg } from '../../data/imageSrc';
 import { Modal } from './Modal';
 
 export function BlindBoxModal() {
   const { state } = useAppState();
-  const { toggleBlindbox, toggleCollection, blindBoxShake, blindBoxReveal, blindBoxNext } =
-    useAppActions();
+  const {
+    toggleBlindbox,
+    showInCollection,
+    toggleShelf,
+    startBreak,
+    closeComplete,
+    blindBoxShake,
+    blindBoxReveal,
+    blindBoxNext,
+  } = useAppActions();
   const { pickRandomFigure, activeSets } = useFigures();
   const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
   const [shakeFigure, setShakeFigure] = useState<Figure | null>(null);
@@ -86,10 +95,6 @@ export function BlindBoxModal() {
     );
   };
 
-  const handleNextBox = () => {
-    blindBoxNext();
-  };
-
   if (!state.showBlindbox) return null;
 
   const boxColor = boxFill.color((BLIND_BOXES[state.bbBox] || BLIND_BOXES[0]).color);
@@ -102,6 +107,27 @@ export function BlindBoxModal() {
     secret: 'incredibly rare. this one shimmers!',
   };
   const pendingCount = state.pending.length;
+  // Opened from the end of a focus block, whose window is still waiting behind this one.
+  const breakMins =
+    state.showSessionComplete && state.completeKind === 'pomo-work' && !state.timer.active
+      ? Math.round(state.timer.brk / 60)
+      : 0;
+  const onShelf = fig !== null && state.displayed.includes(fig.id);
+  const takeBreak = () => {
+    if (state.sound) prepareSound();
+    toggleBlindbox();
+    startBreak();
+  };
+  const toBoard = () => {
+    toggleBlindbox();
+    closeComplete();
+  };
+  // What to do next, most likely first.
+  const nextSteps = [
+    ...(breakMins ? [{ label: `take a ${breakMins} min break`, go: takeBreak }] : []),
+    ...(pendingCount ? [{ label: `open another (×${pendingCount})`, go: blindBoxNext }] : []),
+    { label: 'back to my board', go: toBoard },
+  ];
 
   return (
     <Modal label="blind box" onClose={state.bbPhase === 'shake' ? undefined : toggleBlindbox}>
@@ -233,29 +259,33 @@ export function BlindBoxModal() {
 
             <div {...stylex.props(styles.revealActions)}>
               <button
-                onClick={toggleCollection}
-                {...stylex.props(styles.revealButton, styles.shelfButton)}
+                onClick={() => toggleShelf(fig.id)}
+                {...stylex.props(styles.revealButton, styles.quiet)}
               >
-                see my shelf
+                {onShelf ? '✓ on my shelf' : 'add to my shelf'}
               </button>
               <button
-                ref={landing}
-                aria-describedby="found-figure found-rarity found-note"
-                onClick={() => {
-                  if (pendingCount > 0) {
-                    handleNextBox();
-                  } else {
-                    toggleBlindbox();
-                  }
-                }}
-                {...stylex.props(
-                  styles.revealButton,
-                  pendingCount > 0 ? styles.openAnother : styles.allDone,
-                )}
+                onClick={() => showInCollection(fig.id)}
+                {...stylex.props(styles.revealButton, styles.quiet)}
               >
-                {pendingCount > 0 ? `open another (×${pendingCount})` : 'all done!'}
+                see my collection
               </button>
             </div>
+            {nextSteps.map(({ go, label }, index) => (
+              <button
+                key={label}
+                ref={index === 0 ? landing : undefined}
+                aria-describedby={index === 0 ? 'found-figure found-rarity found-note' : undefined}
+                onClick={go}
+                {...stylex.props(
+                  styles.revealButton,
+                  styles.nextStep,
+                  index === 0 ? styles.likely : styles.quiet,
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         )}
 
@@ -621,12 +651,16 @@ const styles = stylex.create({
     fontWeight: 900,
     fontSize: '15px',
   },
-  shelfButton: {
+  nextStep: {
+    width: '100%',
+    marginTop: '10px',
+  },
+  quiet: {
     background: '#F4EEF8',
     color: '#765F80',
     transition: 'background 0.2s ease',
   },
-  openAnother: {
+  likely: {
     background: '#FFC58A',
     color: '#744213',
     boxShadow: {
@@ -637,12 +671,6 @@ const styles = stylex.create({
       default: null,
       ':active': 'translateY(3px)',
     },
-    transition: 'all 0.12s ease',
-  },
-  allDone: {
-    background: '#F4EEF8',
-    color: '#765F80',
-    boxShadow: 'none',
     transition: 'all 0.12s ease',
   },
   emptyPhase: {

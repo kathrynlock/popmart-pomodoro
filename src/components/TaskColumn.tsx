@@ -5,6 +5,7 @@ import type { TaskStatus } from '../types';
 import { TaskCard, type Landing } from './TaskCard';
 import { useAppDispatch } from '../context/AppContext';
 import { useTasks } from '../services/tasks';
+import { columnHeadingId, columns } from '../data/columns';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 interface TaskColumnProps {
@@ -18,18 +19,15 @@ interface TaskColumnProps {
 
 const COLS = {
   backlog: {
-    title: 'backlog',
-    dot: '#A4D1F2',
+    ...columns.backlog,
     emptyMsg: "nothing here yet -- jot down what's on your mind.",
   },
   progress: {
-    title: 'in progress',
-    dot: '#FFC58A',
+    ...columns.progress,
     emptyMsg: 'pick something and give it a go!',
   },
   done: {
-    title: 'done',
-    dot: '#B7DE7F',
+    ...columns.done,
     emptyMsg: "finished tasks land here. you've got this!",
   },
 };
@@ -68,7 +66,7 @@ export function TaskColumn({
               fill={col.dot}
             />
           </svg>
-          <h2 tabIndex={-1} {...stylex.props(styles.title)}>
+          <h2 id={columnHeadingId(status)} tabIndex={-1} {...stylex.props(styles.title)}>
             {col.title}
           </h2>
         </div>

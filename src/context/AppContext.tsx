@@ -1,5 +1,5 @@
 import { createContext, useReducer, type ReactNode } from 'react';
-import type { AppState, SavedTimer, TaskStatus, Figure, SessionMode } from '../types';
+import type { AppState, SavedTimer, Task, TaskStatus, Figure, SessionMode } from '../types';
 import React from 'react';
 import { storage } from '../services/storage';
 import {
@@ -10,6 +10,7 @@ import {
   starterCollection,
 } from '../services/collection';
 import { mergeSessions, TITLE_LIMIT } from '../services/history';
+import { offerUndo } from '../services/undo';
 
 type Action =
   | { type: 'SET_TIMER'; payload: Partial<AppState['timer']>; now: number }
@@ -19,6 +20,7 @@ type Action =
   | { type: 'ADOPT_TIMER'; payload: SavedTimer; now: number }
   | { type: 'CLAIM_TIMER'; payload: { account: string; after: number } }
   | { type: 'RESET_TIMER'; now: number }
+  | { type: 'RESTORE_TIMER'; payload: SavedTimer & { endedAt: number }; now: number }
   | { type: 'SET_SESSION_MODE'; payload: SessionMode }
   | { type: 'SET_TIMER_MINS'; payload: number }
   | { type: 'SET_POMO_WORK'; payload: number }
@@ -29,7 +31,7 @@ type Action =
   | { type: 'SET_ADD_TASK_MODAL'; payload: { visible: boolean; target?: TaskStatus } }
   | { type: 'UPDATE_NEW_TASK'; payload: { title?: string; desc?: string } }
   | { type: 'TOGGLE_SESSION_POPUP' }
-  | { type: 'TOGGLE_COLLECTION' }
+  | { type: 'TOGGLE_COLLECTION'; payload?: string }
   | { type: 'TOGGLE_BLINDBOX' }
   | { type: 'TOGGLE_FIGURE_DETAIL'; payload?: string }
   | {
@@ -45,6 +47,7 @@ type Action =
         Pick<Collection, 'boxes' | 'sessions'> & { archived: string[] };
     }
   | { type: 'SET_FOCUS_TASK'; payload: AppState['focusTask'] }
+  | { type: 'TASK_MOVED'; payload: Pick<Task, 'id' | 'title' | 'status'> }
   | { type: 'TOGGLE_HISTORY' }
   | { type: 'TOGGLE_SHELF'; payload: string }
   | { type: 'REORDER_SHELF'; payload: string[] }
@@ -57,6 +60,7 @@ const initialState: AppState = {
   ...countBoxes(starterCollection.boxes),
   displayed: starterCollection.displayed,
   selectedFigureId: null,
+  spotlight: null,
   timer: {
     id: '',
     mode: 'timer',
@@ -205,6 +209,24 @@ function appReducer(state: AppState, action: Action): AppState {
         },
       };
 
+    // Takes back RESET_TIMER. The time in between doesn't count.
+    case 'RESTORE_TIMER': {
+      const { endedAt, focusTask, timer } = action.payload;
+      // Another session has started, or someone else has signed in.
+      if (state.timer.active || state.timer.account !== timer.account) return state;
+      const left = secondsLeft(timer, endedAt);
+      return {
+        ...state,
+        focusTask,
+        timer: {
+          ...timer,
+          left,
+          endsAt: action.now + left * 1000,
+          changedAt: stamp(state.timer, action.now),
+        },
+      };
+    }
+
     case 'SET_SESSION_MODE':
       return { ...state, sessionMode: action.payload };
 
@@ -227,13 +249,25 @@ function appReducer(state: AppState, action: Action): AppState {
       return { ...state, showSessionPopup: !state.showSessionPopup };
 
     case 'TOGGLE_COLLECTION':
-      return { ...state, showCollection: !state.showCollection };
+      return {
+        ...state,
+        showCollection: !state.showCollection,
+        spotlight: action.payload ?? null,
+      };
 
     case 'TOGGLE_HISTORY':
       return { ...state, showHistory: !state.showHistory };
 
     case 'SET_FOCUS_TASK':
       return { ...state, focusTask: action.payload };
+
+    // The task someone just started is the one the next session is probably for.
+    case 'TASK_MOVED': {
+      const { id, status, title } = action.payload;
+      if (state.timer.active && state.timer.phase === 'work') return state;
+      if (status === 'progress') return { ...state, focusTask: { id, title } };
+      return state.focusTask?.id === id ? { ...state, focusTask: null } : state;
+    }
 
     case 'TOGGLE_BLINDBOX':
       return { ...state, showBlindbox: !state.showBlindbox };
@@ -461,7 +495,21 @@ export function useAppActions() {
         dispatch({ type: 'TOGGLE_SESSION_POPUP' });
       }
     },
-    resetTimer: () => dispatch({ type: 'RESET_TIMER', now: Date.now() }),
+    endSession: () => {
+      const endedAt = Date.now();
+      const { focusTask, timer } = state;
+      dispatch({ type: 'RESET_TIMER', now: endedAt });
+      offerUndo({
+        message: timer.phase === 'break' ? 'break ended' : 'session ended',
+        undo: () =>
+          dispatch({
+            type: 'RESTORE_TIMER',
+            payload: { endedAt, focusTask, timer },
+            now: Date.now(),
+          }),
+        landing: '[aria-label="session timer"]',
+      });
+    },
     setSessionMode: (mode: SessionMode) => dispatch({ type: 'SET_SESSION_MODE', payload: mode }),
     setTimerMins: (mins: number) => dispatch({ type: 'SET_TIMER_MINS', payload: mins }),
     setPomoWork: (mins: number) => dispatch({ type: 'SET_POMO_WORK', payload: mins }),
@@ -471,6 +519,7 @@ export function useAppActions() {
       dispatch({ type: 'SET_ALERTS', payload: alerts }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
+    showInCollection: (id: string) => dispatch({ type: 'TOGGLE_COLLECTION', payload: id }),
     toggleHistory: () => dispatch({ type: 'TOGGLE_HISTORY' }),
     setFocusTask: (task: AppState['focusTask']) =>
       dispatch({ type: 'SET_FOCUS_TASK', payload: task }),

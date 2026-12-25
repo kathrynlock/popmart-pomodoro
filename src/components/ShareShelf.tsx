@@ -48,14 +48,15 @@ export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[
           <p {...stylex.props(styles.note)}>
             Anyone with the link can see the figures you choose. Your name and tasks stay private.
           </p>
-          <button {...stylex.props(styles.choice)} onClick={() => void share(true)}>
-            shelf + full collection ({ids.length + offShelf.length})
+          {/* First, so it has the keyboard focus: sharing everything takes a choice. */}
+          <button {...stylex.props(styles.choice)} onClick={() => void share(false)}>
+            shelf only ({ids.length})
           </button>
           <button
             {...stylex.props(styles.choice, styles.secondary)}
-            onClick={() => void share(false)}
+            onClick={() => void share(true)}
           >
-            shelf only ({ids.length})
+            shelf + full collection ({ids.length + offShelf.length})
           </button>
           <button {...stylex.props(styles.cancel)} onClick={() => dialog.current?.close()}>
             cancel

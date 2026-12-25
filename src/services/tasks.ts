@@ -11,7 +11,7 @@ import {
 import { defaultTasks } from '../data/defaultTasks';
 import type { Task, TaskStatus } from '../types';
 import { isTask, onSaveInOtherTab, storage } from './storage';
-import { applyChange, newTaskId, type TaskChange } from './taskChanges';
+import { applyChange, newTaskId, type Beside, type TaskChange } from './taskChanges';
 
 type Board = { id: string; tasks: Task[] };
 const boardId = 'focus-friends';
@@ -118,7 +118,8 @@ export function useTaskActions() {
       update({ type: 'add', task: { ...task, id: newTaskId() } }),
     deleteTask: (id: number) => update({ type: 'remove', id }),
     moveTask: (id: number, status: TaskStatus) => update({ type: 'move', id, status }),
-    placeTask: (id: number, status: TaskStatus, beside: { id: number; side: 'before' | 'after' }) =>
+    restoreTask: (task: Task, beside?: Beside) => update({ type: 'add', task, beside }),
+    placeTask: (id: number, status: TaskStatus, beside: Beside) =>
       update({ type: 'move', id, status, beside }),
   };
 }
