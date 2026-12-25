@@ -523,6 +523,25 @@ test('figures earned offline are saved when the connection returns', async ({ br
   await expect.poll(async () => (await savedCollection(page)).waiting).toBe(0);
 });
 
+test('opening the app with everything already saved sends nothing back', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('first-sync'));
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(1);
+  const saved = await savedCollection(page);
+  const sent = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/collection')) sent.push(request.postDataJSON());
+  });
+  await page.reload();
+  await expect(page.getByText(/synced as/)).toBeVisible();
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  await page.waitForTimeout(1_000);
+  expect(sent.map(({ boxes, sessions }) => boxes.length + sessions.length)).toEqual(
+    sent.map(() => 0),
+  );
+  expect(await savedCollection(page)).toEqual(saved);
+});
+
 test('another account in the same browser does not get the first one’s figures', async ({
   browser,
 }) => {
@@ -732,6 +751,89 @@ test('a session that ended while away removes the saved copy of the tasks', asyn
   await expect(googleButton(page)).toBeVisible();
   await expect(task(page, 'Private errand')).toHaveCount(0);
   await expect.poll(() => accountSaves(page)).not.toContain('Private errand');
+});
+
+const checkFailedNotice = (page) => page.getByText(/Couldn't reach the sync server/);
+
+test('a session check that fails at startup keeps the account’s board and boxes until it works', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('check-fails'));
+  await addTask(page, 'Account errand');
+  await expect.poll(() => accountSaves(page)).toContain('Account errand');
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(1);
+
+  let failing = true;
+  let checks = 0;
+  await page.route('**/api/auth/get-session', (route) => {
+    checks++;
+    return failing ? route.fulfill({ status: 500, body: '{}' }) : route.continue();
+  });
+  await page.reload();
+  await expect(checkFailedNotice(page)).toBeVisible();
+  await expect(task(page, 'Account errand')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'add a task' })).toHaveCount(0);
+  await expect(googleButton(page)).toHaveCount(0);
+
+  // A box earned meanwhile stays with the account.
+  await page.clock.install();
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+  await page.clock.runFor(11_000);
+  await page.clock.resume();
+  await page.getByRole('button', { name: 'save it for later' }).click();
+  expect(await accountSaves(page)).toContain('Account errand');
+  expect((await savedCollection(page)).waiting).toBe(1);
+  const failedChecks = checks;
+  await page.waitForTimeout(1_000);
+  expect(checks).toBe(failedChecks);
+
+  failing = false;
+  await page.getByRole('button', { name: 'try again' }).click();
+  await expect(page.getByText(/synced as/)).toBeVisible();
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(2);
+  await addTask(page, 'Editable again');
+});
+
+test('after signing out, a slow or failed session check never shows the account again', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('signed-out-check'));
+  await addTask(page, 'Private errand');
+  await expect.poll(() => accountSaves(page)).toContain('Private errand');
+  // The page now starts with this account's saved board.
+  await page.reload();
+  await expect(task(page, 'Private errand')).toBeVisible();
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect(googleButton(page)).toBeVisible();
+
+  const held = [];
+  await page.route('**/api/auth/get-session', async (route) => {
+    await new Promise((resolve) => held.push(resolve));
+    await route.continue().catch(() => {});
+  });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await expect(task(page, 'Private errand')).toHaveCount(0);
+  await expect(googleButton(page)).toBeVisible();
+  for (const answer of held) answer();
+  await page.unroute('**/api/auth/get-session');
+
+  await page.route('**/api/auth/get-session', (route) =>
+    route.fulfill({ status: 500, body: '{}' }),
+  );
+  // The auth client checks on visibilitychange at most every 5 seconds.
+  await page.waitForTimeout(5_100);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(500);
+  await expect(task(page, 'Private errand')).toHaveCount(0);
+  await expect(checkFailedNotice(page)).toHaveCount(0);
+  await page.reload();
+  await expect(googleButton(page)).toBeVisible();
+  await expect(task(page, 'Private errand')).toHaveCount(0);
+  await addTask(page, 'Guest errand');
 });
 
 const greeting = (page, name) => page.getByText(`hey there, ${name}!`);

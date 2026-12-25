@@ -4,6 +4,7 @@ import { useAppState, useAppActions } from '../../context/AppContext';
 import { useFigures } from '../../hooks/useFigures';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
 import { BLIND_BOXES } from '../../data/figures';
+import type { Figure } from '../../types';
 import { largeImg, smallImg } from '../../data/imageSrc';
 
 export function BlindBoxModal() {
@@ -12,12 +13,16 @@ export function BlindBoxModal() {
     useAppActions();
   const { pickRandomFigure, activeSets } = useFigures();
   const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
+  const [shakeFigure, setShakeFigure] = useState<Figure | null>(null);
   const hoveredSet = activeSets.find((set) => set.id === hoveredSetId);
   const { confetti, sparkles } = useParticleEffects();
   const reduceMotionRef =
     typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const handleOpenBox = (setId: string) => {
+    // Pick now so the figure's picture downloads while the box shakes.
+    const fig = pickRandomFigure(setId);
+    setShakeFigure(fig);
     blindBoxShake();
 
     const cx = window.innerWidth / 2;
@@ -34,7 +39,6 @@ export function BlindBoxModal() {
       () => {
         if (sparkleInterval) clearInterval(sparkleInterval);
 
-        const fig = pickRandomFigure(setId);
         blindBoxReveal(fig);
 
         const isSecret = fig.rarity === 'secret';
@@ -186,6 +190,7 @@ export function BlindBoxModal() {
               </div>
             </div>
             <div {...stylex.props(styles.shakeHint)}>hold tight…</div>
+            {shakeFigure && <RevealImage fig={shakeFigure} hidden />}
           </div>
         )}
 
@@ -198,11 +203,7 @@ export function BlindBoxModal() {
               {isSecret && <div {...stylex.props(styles.ring)} />}
               <div {...stylex.props(styles.revealCard, styles.figureColor(fig.color))}>
                 <div {...stylex.props(styles.revealClip)}>
-                  <img
-                    src={largeImg(fig.img)}
-                    alt={fig.name}
-                    {...stylex.props(styles.revealImage)}
-                  />
+                  <RevealImage fig={fig} />
                 </div>
               </div>
             </div>
@@ -258,6 +259,18 @@ export function BlindBoxModal() {
         )}
       </div>
     </div>
+  );
+}
+
+// The shake renders the same image hidden, so the reveal finds it already loaded.
+function RevealImage({ fig, hidden = false }: { fig: Figure; hidden?: boolean }) {
+  return (
+    <img
+      src={largeImg(fig.img)}
+      alt={hidden ? '' : fig.name}
+      hidden={hidden}
+      {...stylex.props(styles.revealImage)}
+    />
   );
 }
 

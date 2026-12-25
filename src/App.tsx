@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { GuestBoard } from './services/GuestBoard';
 import { NamePrompt } from './components/modals/NamePrompt';
 import { ShareBoard } from './components/ShareBoard';
@@ -58,18 +58,22 @@ function AppContent({
     }
   };
 
-  const { state } = useAppState();
-  const { tickTimer, completeWorkPhase, completeBreakPhase } = useAppActions();
+  const { state, dispatch } = useAppState();
+  const { completeWorkPhase, completeBreakPhase } = useAppActions();
 
   useEffect(() => {
     if (!state.timer.running) return;
 
-    const interval = setInterval(() => {
-      tickTimer();
-    }, 1000);
+    const tick = () => dispatch({ type: 'TICK_TIMER', now: Date.now() });
+    const interval = setInterval(tick, 1000);
+    // Hidden tabs get few timer callbacks: catch up as soon as the tab is shown again.
+    document.addEventListener('visibilitychange', tick);
 
-    return () => clearInterval(interval);
-  }, [state.timer.running, tickTimer]);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [state.timer.running, dispatch]);
 
   useEffect(() => {
     if (state.timer.left === 0 && state.timer.active && state.timer.running) {
@@ -89,19 +93,42 @@ function AppContent({
     completeBreakPhase,
   ]);
 
+  // A timer tick or a keystroke re-renders this component. Handing React the same board element
+  // lets it skip the board, so only the parts that read the changed state render again.
+  const board = useMemo(
+    () => (
+      <BoardProvider>
+        <TaskBoard />
+        <AddTaskModal />
+        <ShareBoard />
+      </BoardProvider>
+    ),
+    [BoardProvider],
+  );
+  const askingName = storedName === null && !accountName;
+  const modalOpen =
+    askingName ||
+    state.showSessionPopup ||
+    state.showSessionComplete ||
+    state.showCollection ||
+    state.showAddTask ||
+    state.showBlindbox ||
+    state.showFigureDetail ||
+    state.showHistory;
+  // Each frame the floating decorations move costs CPU and GPU, and under a modal it also redraws
+  // the modal's full-screen backdrop blur. Hold them still while the timer runs or a modal is open.
+  const decorationsStill = state.timer.running || modalOpen;
+
   return (
     <ParticleCanvas>
       <div {...stylex.props(styles.app)}>
-        <Atmosphere />
+        <Atmosphere still={decorationsStill} />
         <Header
           onRename={accountName ? accountName.save : saveName}
           userName={accountName?.name ?? storedName ?? ''}
+          still={decorationsStill}
         />
-        <BoardProvider>
-          <TaskBoard />
-          <AddTaskModal />
-          <ShareBoard />
-        </BoardProvider>
+        {board}
         <Shelf canShare={canShareShelf} />
 
         <SessionModal />
@@ -110,9 +137,7 @@ function AppContent({
         <HistoryModal />
         <FigureDetailModal />
         <SessionCompleteModal />
-        {storedName === null && !accountName && (
-          <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />
-        )}
+        {askingName && <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />}
       </div>
     </ParticleCanvas>
   );
