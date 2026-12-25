@@ -4,12 +4,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
 
-# These file names contain a content hash, so a cached copy is safe to show while the browser
-# rechecks it. Don't use `immutable`: this rule also covers the page returned for a missing file,
-# and a browser that asked in the middle of a deploy would keep that page for a year.
-/assets/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=31536000
-
 # The service worker. Browsers must check for a new one on every visit, so a fix or the switch-off
 # (scripts/sw-off.js) reaches people the next time they open the app.
 /sw.js
