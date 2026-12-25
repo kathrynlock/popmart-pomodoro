@@ -1,6 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { BLIND_BOXES } from '../../data/figures';
+import { breakpoints } from '../../styles/breakpoints.stylex';
+import { useBoardLink } from '../../services/boardLink';
+
+const TASK_GROUPS = [
+  { label: 'in progress', status: 'progress' },
+  { label: 'backlog', status: 'backlog' },
+];
 
 export function SessionModal() {
   const { state } = useAppState();
@@ -13,9 +20,25 @@ export function SessionModal() {
     setSessionBox,
     startSession,
     peekSession,
+    setFocusTask,
   } = useAppActions();
+  const board = useBoardLink();
 
   if (!state.showSessionPopup) return null;
+
+  const unfinished = board?.tasks.filter(({ status }) => status !== 'done') ?? [];
+  const picked = unfinished.find(
+    ({ id, title }) => id === state.focusTask?.id && title === state.focusTask.title,
+  );
+  const choose = (id: number) => {
+    const task = unfinished.find((candidate) => candidate.id === id);
+    setFocusTask(task ? { id: task.id, title: task.title } : null);
+  };
+  const start = (begin: () => void) => {
+    if (!picked) setFocusTask(null);
+    else if (picked.status === 'backlog') board?.moveTask(picked.id, 'progress');
+    begin();
+  };
 
   const isTimerMode = state.sessionMode === 'timer';
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -138,6 +161,33 @@ export function SessionModal() {
           </div>
         )}
 
+        {unfinished.length > 0 && (
+          <label {...stylex.props(styles.taskSection)}>
+            <span {...stylex.props(styles.sectionLabel)}>what's it for?</span>
+            <select
+              onChange={(e) => choose(Number(e.target.value))}
+              value={picked?.id ?? ''}
+              {...stylex.props(styles.taskSelect)}
+            >
+              <option value="">nothing in particular</option>
+              {TASK_GROUPS.map(({ label, status }) => {
+                const tasks = unfinished.filter((task) => task.status === status);
+                return (
+                  tasks.length > 0 && (
+                    <optgroup key={status} label={label}>
+                      {tasks.map(({ id, title }) => (
+                        <option key={id} value={id}>
+                          {title}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )
+                );
+              })}
+            </select>
+          </label>
+        )}
+
         <div {...stylex.props(styles.reward)}>
           <div {...stylex.props(styles.sectionLabel)}>choose your reward box</div>
           <div {...stylex.props(styles.rewardNote)}>
@@ -159,13 +209,13 @@ export function SessionModal() {
           </div>
         </div>
 
-        <button onClick={startSession} {...stylex.props(styles.start)}>
+        <button onClick={() => start(startSession)} {...stylex.props(styles.start)}>
           start ·{' '}
           {isTimerMode ? `${state.timerMins} min` : `${state.pomoWork} + ${state.pomoBreak} min`}
         </button>
 
         <div {...stylex.props(styles.linkRow)}>
-          <button onClick={peekSession} {...stylex.props(styles.link, styles.peek)}>
+          <button onClick={() => start(peekSession)} {...stylex.props(styles.link, styles.peek)}>
             or try a 10-second peek
           </button>
         </div>
@@ -394,6 +444,26 @@ const styles = stylex.create({
     fontSize: '13px',
     transition: 'all 0.14s ease',
   },
+  taskSection: {
+    display: 'block',
+    marginTop: '20px',
+  },
+  // 16px, because iPhones zoom in on smaller fields.
+  taskSelect: {
+    display: 'block',
+    width: '100%',
+    marginTop: '8px',
+    border: '2px solid #EEE4F2',
+    borderRadius: '16px',
+    background: '#FCFAFE',
+    color: '#4A3B52',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    fontSize: '16px',
+    fontWeight: 700,
+    padding: '11px 12px',
+    textOverflow: 'ellipsis',
+  },
   reward: {
     marginTop: '22px',
     borderTop: '2px dashed #F0E8F4',
@@ -407,8 +477,9 @@ const styles = stylex.create({
   },
   boxes: {
     display: 'flex',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: '8px',
+    gap: { default: '8px', [breakpoints.mobile]: '2px' },
     marginTop: '14px',
   },
   box: {
@@ -416,7 +487,7 @@ const styles = stylex.create({
     cursor: 'pointer',
     background: 'transparent',
     borderRadius: '16px',
-    padding: '4px',
+    padding: { default: '4px', [breakpoints.mobile]: '1px' },
     transition: 'transform 0.14s ease',
     transform: 'none',
   },
@@ -426,8 +497,8 @@ const styles = stylex.create({
   },
   swatch: {
     position: 'relative',
-    width: '44px',
-    height: '40px',
+    width: { default: '44px', [breakpoints.mobile]: '36px' },
+    height: { default: '40px', [breakpoints.mobile]: '34px' },
     borderRadius: '11px',
     boxShadow: '0 4px 10px rgba(74,59,82,.14)',
     display: 'flex',

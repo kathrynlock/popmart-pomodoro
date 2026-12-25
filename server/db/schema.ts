@@ -22,6 +22,19 @@ export const ownedBox = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.id] })],
 );
 
+// Every focus session an account has finished. `task` is the title of the task it was for.
+export const focusSession = sqliteTable(
+  'focus_session',
+  {
+    userId: text('user_id').notNull(),
+    id: text('id').notNull(),
+    endedAt: integer('ended_at').notNull(),
+    seconds: integer('seconds').notNull(),
+    task: text('task'),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
+);
+
 export const shelf = sqliteTable('shelf', {
   userId: text('user_id').primaryKey(),
   displayed: text('displayed', { mode: 'json' }).$type<string[]>().notNull(),

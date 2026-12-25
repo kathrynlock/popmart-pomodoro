@@ -83,9 +83,11 @@ export type LocalBoard = ReturnType<typeof createLocalBoard>;
 
 export const guestBoard = createLocalBoard(browserTasks);
 
+export const readOnlyWrite = () => {};
+
 export const createReadOnlyBoard = (tasks: Task[]): LocalBoard => ({
   ...createLocalBoard({ load: () => tasks, save: () => {} }),
-  write: () => {},
+  write: readOnlyWrite,
 });
 
 export function useTasks() {

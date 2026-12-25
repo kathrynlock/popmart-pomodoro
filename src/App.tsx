@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { GuestBoard } from './services/GuestBoard';
 import { NamePrompt } from './components/modals/NamePrompt';
+import { ShareBoard } from './components/ShareBoard';
 import { AppProvider, useAppState, useAppActions } from './context/AppContext';
 import { Header } from './components/Header';
 import { TaskBoard } from './components/TaskBoard';
@@ -11,6 +12,7 @@ import { Atmosphere } from './components/Atmosphere';
 import { SessionModal } from './components/modals/SessionModal';
 import { AddTaskModal } from './components/modals/AddTaskModal';
 import { BlindBoxModal } from './components/modals/BlindBoxModal';
+import { HistoryModal } from './components/modals/HistoryModal';
 import { CollectionModal } from './components/modals/CollectionModal';
 import { SessionCompleteModal } from './components/modals/SessionCompleteModal';
 import { FigureDetailModal } from './components/modals/FigureDetailModal';
@@ -98,12 +100,14 @@ function AppContent({
         <BoardProvider>
           <TaskBoard />
           <AddTaskModal />
+          <ShareBoard />
         </BoardProvider>
         <Shelf canShare={canShareShelf} />
 
         <SessionModal />
         <BlindBoxModal />
         <CollectionModal />
+        <HistoryModal />
         <FigureDetailModal />
         <SessionCompleteModal />
         {storedName === null && !accountName && (

@@ -1,9 +1,13 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { useAppState } from '../../src/context/AppContext.tsx';
 import { type Collection, mergeBoxes } from '../../src/services/collection.ts';
+import { mergeSessions } from '../../src/services/history.ts';
 import { storage } from '../../src/services/storage.ts';
 
-type Saved = { boxes: Collection['boxes']; displayed: string[] | null };
+type Saved = Pick<Collection, 'boxes' | 'sessions'> & { displayed: string[] | null };
+
+// A day less than the server returns, so a clock that's a little off doesn't bring any back.
+const KEEP_SESSIONS_FOR = 89 * 86_400_000;
 
 const BATCH = 1000;
 const sameOrder = (a: string[], b: string[] | null) => JSON.stringify(a) === JSON.stringify(b);
@@ -24,7 +28,7 @@ export function GuestCollection() {
 }
 
 // Signed in: keep the account's collection and this device's the same. Each request sends the boxes
-// the account doesn't have yet and brings back all of them, so a failed one is safe to repeat.
+// and focus sessions the account doesn't have yet and brings back what it has, so a failed one is safe to repeat.
 export function CollectionSync({
   onSessionLost,
   userId,
@@ -33,10 +37,11 @@ export function CollectionSync({
   userId: string;
 }) {
   const { state, dispatch } = useAppState();
-  const { account, boxes, displayed } = state;
+  const { account, boxes, displayed, sessions } = state;
   const saved = useRef<Saved | null>(null);
   // The shelf order last agreed with the account. A different one here is a change to send.
   const agreed = useRef<string[] | null>(null);
+  const sentSessions = useRef(new Set<string>());
   const syncing = useRef(false);
 
   const open = useEffectEvent(() => {
@@ -45,6 +50,7 @@ export function CollectionSync({
     const start = {
       boxes: mergeBoxes(local?.boxes ?? [], guest?.boxes ?? []),
       displayed: local?.displayed ?? guest?.displayed ?? [],
+      sessions: mergeSessions(local?.sessions ?? [], guest?.sessions ?? []),
     };
     agreed.current = start.displayed;
     dispatch({ type: 'USE_COLLECTION', payload: { ...start, account: userId } });
@@ -55,6 +61,7 @@ export function CollectionSync({
     const known = new Map(saved.current?.boxes.map((box) => [box.id, box.figure]));
     return boxes.filter(({ figure, id }) => !known.has(id) || (figure && !known.get(id)));
   };
+  const unsentSessions = () => sessions.filter(({ id }) => !sentSessions.current.has(id));
   const shelfChanged = () => saved.current !== null && !sameOrder(displayed, agreed.current);
 
   const receive = useEffectEvent((next: Saved, sentDisplayed: string[]) => {
@@ -64,26 +71,40 @@ export function CollectionSync({
       next.displayed === null || (changedHere && !sameOrder(displayed, next.displayed));
     saved.current = next;
     agreed.current = next.displayed;
+    for (const { id } of next.sessions) sentSessions.current.add(id);
     dispatch({
       type: 'MERGE_COLLECTION',
-      payload: { boxes: next.boxes, ...(!keepHere && { displayed: next.displayed! }) },
+      payload: {
+        archived: sessions
+          .filter(
+            ({ endedAt, id }) =>
+              sentSessions.current.has(id) && endedAt < Date.now() - KEEP_SESSIONS_FOR,
+          )
+          .map(({ id }) => id),
+        boxes: next.boxes,
+        sessions: next.sessions,
+        ...(!keepHere && { displayed: next.displayed! }),
+      },
     });
   });
 
   const sync = useEffectEvent(async () => {
     if (syncing.current || account !== userId) return;
     syncing.current = true;
+    const sending = unsentSessions().slice(0, BATCH);
     try {
       const response = await fetch('/api/collection', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           boxes: unsent().slice(0, BATCH),
+          sessions: sending,
           ...(shelfChanged() && { displayed }),
         }),
       });
       if (response.status === 401) return onSessionLost();
       if (!response.ok) throw new Error(`Collection sync failed: ${response.status}`);
+      for (const { id } of sending) sentSessions.current.add(id);
       receive((await response.json()) as Saved, displayed);
     } catch (error) {
       // The next change, or returning to this tab, tries again.
@@ -93,13 +114,14 @@ export function CollectionSync({
     }
   });
 
+  const hasUnsent = () => unsent().length > 0 || unsentSessions().length > 0 || shelfChanged();
   const syncChanges = useEffectEvent(() => {
-    if (saved.current === null || unsent().length > 0 || shelfChanged()) void sync();
+    if (saved.current === null || hasUnsent()) void sync();
   });
 
   // After signing out, this browser forgets the account's collection once the account has it all.
   const close = useEffectEvent(() => {
-    if (saved.current && unsent().length === 0 && !shelfChanged()) {
+    if (saved.current && !hasUnsent()) {
       storage.removeAccountCollection(userId);
     }
   });
@@ -107,7 +129,7 @@ export function CollectionSync({
 
   useEffect(() => {
     syncChanges();
-  }, [account, boxes, displayed]);
+  }, [account, boxes, displayed, sessions]);
 
   useEffect(() => {
     const refresh = () => {
