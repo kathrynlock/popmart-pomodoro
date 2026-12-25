@@ -355,6 +355,47 @@ test('changes waiting behind a save that another device beat are dropped with a 
   await expect.poll(async () => (await savedBoard(page)).tasks[0].status).toBe('progress');
 });
 
+test('changes waiting behind a save whose answer holds a newer board are dropped with a notice', async ({
+  browser,
+}) => {
+  const page = await openSeededBoard(browser, 'newer-answer');
+  // The server reads the board back after saving, so another device can save in between.
+  const release = await holdNextSave(page, async (route) => {
+    const response = await route.fetch();
+    const newer = await saveElsewhere(page, (tasks) => [
+      ...tasks,
+      { id: 9, title: 'Laptop', desc: '', status: 'done' },
+    ]);
+    const json = await response.json();
+    for (const { data } of json.results) {
+      if (data?.tasks) Object.assign(data, { revision: newer.revision, tasks: newer.tasks });
+    }
+    await route.fulfill({ json, response });
+  });
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await start(page, 'Alpha');
+  await expect(card(page, 'Alpha').getByRole('button', { name: 'start ›' })).toHaveCount(0);
+  // A reorder saves the whole list it was made on, which has no Laptop.
+  await drag(page, 'Echo', 'Delta');
+  await expect
+    .poll(async () => ((ids) => ids.indexOf(5) < ids.indexOf(4))(await shownIds(page)))
+    .toBe(true);
+  // dnd-kit ignores clicks for 50 ms after a drop.
+  await page.waitForTimeout(100);
+  await addTask(page, 'Waiting add');
+  release();
+
+  await expect(page.getByText(/changed on another device/)).toBeVisible();
+  await expect(task(page, 'Laptop')).toBeVisible();
+  await expect(task(page, 'Waiting add')).toHaveCount(0);
+  const saved = await savedBoard(page);
+  expect(saved.tasks.map(({ title }) => title)).toEqual([
+    ...seededTasks.map(({ title }) => title),
+    'Laptop',
+  ]);
+  expect(saved.tasks[0].status).toBe('progress');
+});
+
 test('a save that fails before reaching the server drops the changes behind it, with a notice', async ({
   browser,
 }) => {

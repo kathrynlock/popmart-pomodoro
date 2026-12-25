@@ -55,6 +55,9 @@ const refreshBoard = (client: AccountClient) =>
 const applyChanges = (tasks: Task[], changes: TaskChange[]) =>
   changes.reduce((next, change) => change(next), tasks);
 
+// The words the server uses when it refuses a save because another device saved first.
+const changedElsewhere = 'Your board changed on another device, so this is the latest version.';
+
 const sameTasks = (a: Task[], b: Task[]) =>
   a.length === b.length &&
   a.every(
@@ -272,8 +275,9 @@ function SyncedBoard({
     const tasks = applyChanges(saved.tasks, sending.changes);
     state.sending = sending;
     state.waiting = [];
-    // A save whose answer was lost may still have landed. Only a board that is exactly the one it
-    // would make can take the waiting changes.
+    // The waiting changes were made on the board this save makes, so only that board can take them.
+    // The answer to a save can already hold another device's next one, and an answer that was
+    // lost leaves only the reloaded board to go by.
     const landed = () => {
       const now = savedBoard();
       return now?.revision === saved.revision + 1 && sameTasks(now.tasks, tasks);
@@ -284,9 +288,11 @@ function SyncedBoard({
     });
     void settle(pending, landed).then((ok) => {
       state.sending = null;
-      // The waiting changes were made on top of the failed ones, so they can't be saved either.
-      // The notice says so.
-      if (!ok) state.waiting = [];
+      if (!landed()) {
+        // A failed save already has its notice.
+        if (ok && state.waiting.length) setNotice(changedElsewhere);
+        state.waiting = [];
+      }
       show();
       send();
     });
