@@ -122,7 +122,7 @@ const styles = stylex.create({
   },
   text: {
     fontSize: '15px',
-    color: '#9B84A6',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '6px',
     lineHeight: '1.45',
@@ -139,7 +139,7 @@ const styles = stylex.create({
   primary: {
     marginTop: '26px',
     background: '#FFC58A',
-    color: '#8A521E',
+    color: '#744213',
     padding: '16px',
     fontSize: '17px',
     boxShadow: {
@@ -154,7 +154,7 @@ const styles = stylex.create({
   finishTask: {
     marginTop: '16px',
     background: '#DBF0BA',
-    color: '#5E7A2E',
+    color: '#4F6A24',
     padding: '14px',
     fontSize: '15px',
   },
@@ -179,8 +179,8 @@ const styles = stylex.create({
     cursor: 'pointer',
     background: 'transparent',
     color: {
-      default: '#B7A6BE',
-      ':hover': '#9B84A6',
+      default: '#765F80',
+      ':hover': '#4A3B52',
     },
     fontWeight: 800,
     fontSize: '14px',

@@ -93,7 +93,7 @@ const styles = stylex.create({
   links: {
     fontSize: '12px',
     fontWeight: 700,
-    color: '#8D7596',
+    color: '#765F80',
   },
   link: {
     color: 'inherit',
@@ -102,10 +102,10 @@ const styles = stylex.create({
   question: {
     fontSize: '14px',
     fontWeight: 800,
-    color: '#B29BB8',
+    color: '#765F80',
   },
   input: {
-    border: '2px solid #F1E9F6',
+    border: { default: '2px solid #F1E9F6', ':focus': '2px solid #9B6FC9' },
     borderRadius: '14px',
     padding: '12px 14px',
     fontSize: '16px',
@@ -128,13 +128,13 @@ const styles = stylex.create({
   },
   skip: {
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
     padding: '10px 16px',
     fontWeight: 800,
   },
   submit: {
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
     padding: '10px 20px',
     fontWeight: 900,
   },

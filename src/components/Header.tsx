@@ -161,7 +161,7 @@ const styles = stylex.create({
   greetingSub: {
     fontSize: '15px',
     fontWeight: 800,
-    color: '#B29BB8',
+    color: '#765F80',
     letterSpacing: '0.2px',
     marginTop: '6px',
   },
@@ -176,7 +176,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: 'transparent',
-    color: '#8D7596',
+    color: '#765F80',
     fontSize: '13px',
     fontWeight: 800,
     marginLeft: '6px',
@@ -215,7 +215,7 @@ const styles = stylex.create({
     top: '-6px',
     right: '-6px',
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
     fontSize: '12px',
     fontWeight: 900,
     borderRadius: '11px',
@@ -247,7 +247,7 @@ const styles = stylex.create({
     fontWeight: 800,
     letterSpacing: '1.4px',
     textTransform: 'uppercase',
-    color: '#C6AECD',
+    color: '#765F80',
   },
   clock: {
     fontFamily: 'Nunito, sans-serif',
@@ -259,7 +259,7 @@ const styles = stylex.create({
   },
   clockTotal: {
     fontSize: '18px',
-    color: '#C6AECD',
+    color: '#765F80',
     fontWeight: 800,
   },
   timerButtons: {
@@ -277,20 +277,20 @@ const styles = stylex.create({
   },
   playButton: {
     background: '#DBF0BA',
-    color: '#5E7A2E',
+    color: '#4F6A24',
     fontSize: '17px',
     boxShadow: '0 5px 0 #C4E29A',
   },
   resetButton: {
     background: '#F1E9F6',
-    color: '#9B84A6',
+    color: '#765F80',
     fontSize: '15px',
   },
   startButton: {
     cursor: 'pointer',
     border: 'none',
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
     borderRadius: '20px',
     padding: '15px 26px',
     fontWeight: 900,

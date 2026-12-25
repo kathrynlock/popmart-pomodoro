@@ -97,7 +97,7 @@ const styles = stylex.create({
   },
   subtitle: {
     fontSize: '13px',
-    color: '#A695AE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '2px',
   },
@@ -106,7 +106,7 @@ const styles = stylex.create({
     marginTop: '16px',
     fontSize: '14px',
     fontWeight: 800,
-    color: '#8D7596',
+    color: '#765F80',
   },
   field: {
     width: '100%',
@@ -115,7 +115,7 @@ const styles = stylex.create({
     fontSize: '16px',
     border: {
       default: '2px solid #EEE4F2',
-      ':focus': '2px solid #D3B6F0',
+      ':focus': '2px solid #9B6FC9',
     },
     borderRadius: '16px',
     padding: '13px 15px',
@@ -150,13 +150,13 @@ const styles = stylex.create({
   cancel: {
     flex: 1,
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
     transition: 'background 0.2s ease',
   },
   submit: {
     flex: 2,
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
     boxShadow: {
       default: '0 6px 0 #E27FAB',
       ':active': '0 3px 0 #E27FAB',

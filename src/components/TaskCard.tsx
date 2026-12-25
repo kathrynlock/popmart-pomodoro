@@ -158,13 +158,13 @@ const styles = stylex.create({
     textDecorationColor: 'transparent',
   },
   doneTitle: {
-    color: '#9BB07A',
+    color: '#4F6A24',
     textDecoration: 'line-through',
     textDecorationColor: '#CFE3AE',
   },
   desc: {
     fontSize: '13px',
-    color: '#A695AE',
+    color: '#765F80',
     marginTop: '3px',
     lineHeight: '1.35',
   },
@@ -174,8 +174,8 @@ const styles = stylex.create({
     cursor: 'pointer',
     background: 'transparent',
     color: {
-      default: '#D8C7DE',
-      ':hover': '#F5A0C4',
+      default: '#9B84A6',
+      ':hover': '#B83D78',
     },
     fontSize: '16px',
     fontWeight: 900,
@@ -203,15 +203,15 @@ const styles = stylex.create({
   },
   back: {
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
   },
   start: {
     background: '#FFE0BE',
-    color: '#B8763A',
+    color: '#855425',
   },
   finish: {
     background: '#DBF0BA',
-    color: '#5E7A2E',
+    color: '#4F6A24',
   },
 });
 

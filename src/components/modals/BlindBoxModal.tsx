@@ -295,7 +295,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
     width: '34px',
     height: '34px',
     borderRadius: '12px',
@@ -310,7 +310,7 @@ const styles = stylex.create({
   },
   readySubtitle: {
     fontSize: '14px',
-    color: '#A695AE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '4px',
   },
@@ -379,7 +379,7 @@ const styles = stylex.create({
   setName: {
     fontSize: '12px',
     fontWeight: 800,
-    color: '#8C74A0',
+    color: '#765F80',
     lineHeight: 1.25,
   },
   preview: {
@@ -400,7 +400,7 @@ const styles = stylex.create({
     fontWeight: 900,
     letterSpacing: '1.4px',
     textTransform: 'uppercase',
-    color: '#C6AECD',
+    color: '#765F80',
   },
   previewFigures: {
     display: 'flex',
@@ -419,7 +419,7 @@ const styles = stylex.create({
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '22px',
-    color: '#A9711F',
+    color: '#855425',
   },
   previewSecret: {
     background: 'linear-gradient(135deg, #FFE7A8, #FFD27A)',
@@ -435,7 +435,7 @@ const styles = stylex.create({
   },
   previewHint: {
     fontSize: '13px',
-    color: '#C3B1CB',
+    color: '#765F80',
     fontWeight: 800,
   },
   shakePhase: {
@@ -445,7 +445,7 @@ const styles = stylex.create({
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '26px',
-    color: '#8C74A0',
+    color: '#765F80',
   },
   shakeStage: {
     marginTop: '34px',
@@ -494,7 +494,7 @@ const styles = stylex.create({
   },
   shakeHint: {
     fontSize: '14px',
-    color: '#B7A6BE',
+    color: '#765F80',
     fontWeight: 800,
     letterSpacing: '0.5px',
   },
@@ -506,7 +506,7 @@ const styles = stylex.create({
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '16px',
-    color: '#8A521E',
+    color: '#744213',
     background: 'linear-gradient(90deg, #FFE7A8, #FFD27A, #FFE9B0, #FFD27A)',
     backgroundSize: '220% 100%',
     animation: 'ffShimmer 2.2s linear infinite',
@@ -585,7 +585,7 @@ const styles = stylex.create({
   },
   revealNote: {
     fontSize: '14px',
-    color: '#A695AE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '12px',
   },
@@ -605,12 +605,12 @@ const styles = stylex.create({
   },
   shelfButton: {
     background: '#F4EEF8',
-    color: '#8C74A0',
+    color: '#765F80',
     transition: 'background 0.2s ease',
   },
   openAnother: {
     background: '#FFC58A',
-    color: '#8A521E',
+    color: '#744213',
     boxShadow: {
       default: '0 5px 0 #F0AE6C',
       ':active': '0 2px 0 #F0AE6C',
@@ -623,7 +623,7 @@ const styles = stylex.create({
   },
   allDone: {
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
     boxShadow: 'none',
     transition: 'all 0.12s ease',
   },
@@ -638,7 +638,7 @@ const styles = stylex.create({
   },
   emptyText: {
     fontSize: '14px',
-    color: '#A695AE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '6px',
     lineHeight: '1.45',
@@ -648,7 +648,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
     borderRadius: '16px',
     padding: '13px 26px',
     fontWeight: 900,
@@ -668,11 +668,11 @@ const styles = stylex.create({
 const rarityChips = stylex.create({
   rare: {
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
   },
   secret: {
     background: '#FFE7A8',
-    color: '#A9711F',
+    color: '#855425',
   },
 });
 

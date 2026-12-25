@@ -166,7 +166,7 @@ const styles = stylex.create({
     padding: '0 8px',
     borderRadius: '13px',
     background: '#fff',
-    color: '#9B84A6',
+    color: '#765F80',
     fontWeight: 900,
     fontSize: '13px',
     display: 'flex',
@@ -181,8 +181,8 @@ const styles = stylex.create({
     borderRadius: '10px',
     background: '#fff',
     color: {
-      default: '#B29BB8',
-      ':hover': '#F5A0C4',
+      default: '#765F80',
+      ':hover': '#B83D78',
     },
     fontSize: '19px',
     fontWeight: 900,
@@ -219,7 +219,7 @@ const styles = stylex.create({
   empty: {
     textAlign: 'center',
     padding: '22px 12px 26px',
-    color: '#B7A6BE',
+    color: '#765F80',
     fontSize: '13px',
     fontWeight: 700,
     lineHeight: '1.4',

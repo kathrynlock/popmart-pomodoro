@@ -47,6 +47,10 @@ button {
   font-family: inherit;
 }
 
+::placeholder {
+  color: #765f80;
+}
+
 /* Scrollbar Styling */
 .ff-scroll {
   scrollbar-width: thin;

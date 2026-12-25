@@ -124,7 +124,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
     width: '34px',
     height: '34px',
     borderRadius: '12px',
@@ -144,7 +144,7 @@ const styles = stylex.create({
     fontWeight: 900,
     letterSpacing: '1.6px',
     textTransform: 'uppercase',
-    color: '#C6AECD',
+    color: '#765F80',
   },
   heading: {
     fontFamily: 'Fredoka, sans-serif',
@@ -169,12 +169,12 @@ const styles = stylex.create({
   series: {
     fontSize: '12px',
     fontWeight: 800,
-    color: '#B29BB8',
+    color: '#765F80',
     marginTop: '1px',
   },
   setCount: {
     fontWeight: 900,
-    color: '#8C74A0',
+    color: '#765F80',
     background: '#F4EEF8',
     borderRadius: '14px',
     padding: '5px 12px',
@@ -219,7 +219,7 @@ const styles = stylex.create({
     fontSize: '10px',
     fontWeight: 900,
     letterSpacing: '1px',
-    color: '#B8763A',
+    color: '#855425',
   },
   clip: {
     width: '60px',
@@ -244,7 +244,7 @@ const styles = stylex.create({
     fontWeight: 500,
     fontSize: '14px',
     marginTop: '9px',
-    color: '#C3B4CB',
+    color: '#765F80',
   },
   ownedName: {
     color: '#4A3B52',
@@ -255,7 +255,7 @@ const styles = stylex.create({
     letterSpacing: '0.6px',
     textTransform: 'uppercase',
     marginTop: '3px',
-    color: '#D19A3D',
+    color: '#855425',
   },
   count: {
     position: 'absolute',
@@ -266,7 +266,7 @@ const styles = stylex.create({
     padding: '2px 8px',
     fontWeight: 900,
     fontSize: '11px',
-    color: '#8C74A0',
+    color: '#765F80',
     boxShadow: '0 3px 8px rgba(74, 59, 82, 0.12)',
   },
 });

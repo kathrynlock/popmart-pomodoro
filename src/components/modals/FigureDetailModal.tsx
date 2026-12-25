@@ -148,7 +148,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: 'rgba(255, 255, 255, 0.85)',
-    color: '#9B84A6',
+    color: '#765F80',
     width: '34px',
     height: '34px',
     borderRadius: '12px',
@@ -195,7 +195,7 @@ const styles = stylex.create({
     padding: '5px 14px',
     borderRadius: '16px',
     background: '#F4EEF8',
-    color: '#8C74A0',
+    color: '#765F80',
     fontWeight: 900,
     fontSize: '11px',
     letterSpacing: '1px',
@@ -203,17 +203,17 @@ const styles = stylex.create({
   },
   from: {
     fontSize: '13px',
-    color: '#A695AE',
+    color: '#765F80',
     fontWeight: 700,
     marginTop: '12px',
   },
   setName: {
-    color: '#8C74A0',
+    color: '#765F80',
     fontWeight: 900,
   },
   owned: {
     fontSize: '13px',
-    color: '#9BAF7A',
+    color: '#4F6A24',
     fontWeight: 800,
     marginTop: '4px',
   },
@@ -229,11 +229,11 @@ const styles = stylex.create({
   },
   addButton: {
     background: '#F5A0C4',
-    color: '#fff',
+    color: '#5B2340',
   },
   removeButton: {
     background: '#F4EEF8',
-    color: '#9B84A6',
+    color: '#765F80',
   },
   setmates: {
     marginTop: '22px',
@@ -245,7 +245,7 @@ const styles = stylex.create({
     fontWeight: 900,
     letterSpacing: '1.4px',
     textTransform: 'uppercase',
-    color: '#C6AECD',
+    color: '#765F80',
     textAlign: 'center',
   },
   setmateList: {
@@ -297,7 +297,7 @@ const styles = stylex.create({
   setmateName: {
     fontSize: '10px',
     fontWeight: 800,
-    color: '#8C74A0',
+    color: '#765F80',
     textAlign: 'center',
     lineHeight: 1.15,
   },
