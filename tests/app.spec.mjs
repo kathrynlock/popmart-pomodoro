@@ -24,6 +24,18 @@ test('creates, moves and deletes a task across reloads', async ({ page }) => {
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
 });
 
+test('starting a task reveals it in a full in-progress column', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 680 });
+  const title = 'Pack a lunch';
+  await page.getByTitle('add a task').click();
+  await page.getByPlaceholder('what needs doing?').fill(title);
+  await page.getByRole('button', { name: 'add it' }).click();
+  await card(page, title).getByRole('button', { name: 'start ›' }).click();
+
+  const progress = page.locator('main section').filter({ hasText: 'in progress' });
+  await expect(card(progress, title)).toBeInViewport({ ratio: 0.99 });
+});
+
 test('dragging a task changes its column across reloads', async ({ page }) => {
   const title = 'Sketch the onboarding flow';
   const source = await page.getByText(title, { exact: true }).boundingBox();
