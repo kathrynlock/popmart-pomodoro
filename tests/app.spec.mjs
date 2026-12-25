@@ -792,6 +792,12 @@ test('text grows with the browser’s own text size, and nothing is cut off', as
   await dialog.getByRole('button', { name: 'skip' }).click();
   expect(await size()).toBe(before * 2);
 
+  // Signed in or out, the links beside "my shelf" wrap onto more lines.
+  const links = page.locator('section').filter({ hasText: 'my shelf' }).getByRole('button');
+  for (const link of await links.all()) {
+    const { x, width } = await link.boundingBox();
+    expect(x + width, await link.innerText()).toBeLessThanOrEqual(390);
+  }
   const name = page.locator('section').getByText('Genesis', { exact: true });
   expect(await name.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(2);
   await button('start session').click();
