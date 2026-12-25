@@ -523,6 +523,25 @@ test('figures earned offline are saved when the connection returns', async ({ br
   await expect.poll(async () => (await savedCollection(page)).waiting).toBe(0);
 });
 
+test('opening the app with everything already saved sends nothing back', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('first-sync'));
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(1);
+  const saved = await savedCollection(page);
+  const sent = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/collection')) sent.push(request.postDataJSON());
+  });
+  await page.reload();
+  await expect(page.getByText(/synced as/)).toBeVisible();
+  await expect.poll(() => sent.length).toBeGreaterThan(0);
+  await page.waitForTimeout(1_000);
+  expect(sent.map(({ boxes, sessions }) => boxes.length + sessions.length)).toEqual(
+    sent.map(() => 0),
+  );
+  expect(await savedCollection(page)).toEqual(saved);
+});
+
 test('another account in the same browser does not get the first one’s figures', async ({
   browser,
 }) => {

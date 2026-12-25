@@ -91,13 +91,16 @@ export function CollectionSync({
   const sync = useEffectEvent(async () => {
     if (syncing.current || account !== userId) return;
     syncing.current = true;
-    const sending = unsentSessions().slice(0, BATCH);
+    // The first request only asks what the account has, so opening the app doesn't send back
+    // everything it already holds. What's missing goes out in the next one.
+    const first = saved.current === null;
+    const sending = first ? [] : unsentSessions().slice(0, BATCH);
     try {
       const response = await fetch('/api/collection', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          boxes: unsent().slice(0, BATCH),
+          boxes: first ? [] : unsent().slice(0, BATCH),
           sessions: sending,
           ...(shelfChanged() && { displayed }),
         }),
