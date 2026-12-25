@@ -54,9 +54,14 @@ The Void tools need Node 24, so install dependencies with it:
 `npm exec --yes --package=node@24.22.3 -- npm ci`.
 
 Google sign-in needs `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`. For the dev server, put
-them in `server/.env`. For the preview, run
-`npx wrangler secret put <name> --name popmart-pomodoro-void-preview`. The OAuth client's redirect
-URI is `<origin>/api/auth/callback/google`.
+them in `server/.env`. For the preview, copy each value, then run this command, which keeps it out of
+your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callback/google`.
+
+```bash
+npx cf workers secrets update <name> --worker popmart-pomodoro-void-preview --type secret_text --text "$(pbpaste)"
+```
+
+The preview's other commands:
 
 ```bash
 npm run dev:void-preview     # local Void dev server with a local D1 database
