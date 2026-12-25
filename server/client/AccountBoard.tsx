@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
@@ -100,13 +101,14 @@ const lastBoard = (() => {
   return saved && { account: saved.account, ...createReadOnlyBoard(saved.tasks) };
 })();
 
-// Opens the account window. The window itself sits above the board, because each step of loading the
-// board replaces the bar with the button.
-const OpenAccount = createContext(() => {});
+// The place in the bar beside the account button. Each step of loading the board fills it anew, while
+// the button and its window stay, so neither loses the keyboard focus.
+const BarNews = createContext<HTMLElement | null>(null);
 
 export function AccountBoard({ children }: { children: ReactNode }) {
   useOfflinePictures();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [barNews, setBarNews] = useState<HTMLElement | null>(null);
   const session = auth.useSession();
   const user = session.data?.user;
   const checkFailed = sessionCheckFailed(session);
@@ -132,7 +134,11 @@ export function AccountBoard({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <OpenAccount value={() => setAccountOpen(true)}>
+    <BarNews value={barNews}>
+      <div {...stylex.props(styles.bar, styles.accountBar)}>
+        <div ref={setBarNews} {...stylex.props(styles.barNews)} />
+        <AccountButton onClick={() => setAccountOpen(true)} />
+      </div>
       {checking || !userId ? (
         <>
           <AccountBar />
@@ -157,7 +163,7 @@ export function AccountBoard({ children }: { children: ReactNode }) {
         </>
       )}
       {accountOpen && <AccountWindow email={user?.email} onClose={() => setAccountOpen(false)} />}
-    </OpenAccount>
+    </BarNews>
   );
 }
 
@@ -383,7 +389,7 @@ function AccountBar({
   // Task changes the account doesn't have yet.
   waiting?: number;
 }) {
-  const openAccount = use(OpenAccount);
+  const place = use(BarNews);
   const status = waiting
     ? `☁ ${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to sync`
     : email
@@ -391,8 +397,9 @@ function AccountBar({
       : offline
         ? '☁ offline'
         : '☁ syncing…';
-  return (
-    <div {...stylex.props(styles.bar, styles.accountBar)}>
+  if (!place) return null;
+  return createPortal(
+    <>
       <span {...stylex.props(styles.about, styles.wideOnly)}>
         <AboutLinks />
       </span>
@@ -419,19 +426,25 @@ function AccountBar({
       {children}
       {/* A phone has no room to say that all is well. */}
       <span {...stylex.props(styles.label, !waiting && styles.wideOnly)}>{status}</span>
-      <button
-        onClick={openAccount}
-        aria-label="your account"
-        title="your account"
-        {...stylex.props(styles.pillButton, styles.accountButton)}
-      >
-        <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-          <circle cx="8" cy="4.6" r="3.4" />
-          <path d="M1.5 15a6.5 6.5 0 0 1 13 0z" />
-        </svg>
-        <span {...stylex.props(styles.wideOnly)}>account</span>
-      </button>
-    </div>
+    </>,
+    place,
+  );
+}
+
+function AccountButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="your account"
+      title="your account"
+      {...stylex.props(styles.pillButton, styles.accountButton)}
+    >
+      <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <circle cx="8" cy="4.6" r="3.4" />
+        <path d="M1.5 15a6.5 6.5 0 0 1 13 0z" />
+      </svg>
+      <span {...stylex.props(styles.wideOnly)}>account</span>
+    </button>
   );
 }
 
@@ -657,6 +670,9 @@ const styles = stylex.create({
     position: { default: 'relative', [breakpoints.mobile]: 'static' },
     // Without a layer of its own either, or the button would be stuck under the header.
     zIndex: { default: 3, [breakpoints.mobile]: 'auto' },
+  },
+  barNews: {
+    display: 'contents',
   },
   accountButton: {
     display: 'inline-flex',
