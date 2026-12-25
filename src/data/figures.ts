@@ -1,8 +1,10 @@
 import type { FigureSet } from '../types';
+import syncedSets from './popmartSets.generated.json' with { type: 'json' };
 
-export const FIGURE_SETS: FigureSet[] = [
+export const CURATED_SETS: (FigureSet & { productId: string })[] = [
   {
     id: 'nyota-seasons',
+    productId: '3080',
     name: 'Nyota — I Am the Seasons',
     series: 'Figures',
     box: '/boxes/nyota-seasons.png',
@@ -116,6 +118,7 @@ export const FIGURE_SETS: FigureSet[] = [
   },
   {
     id: 'nyota-all-stars',
+    productId: '4706',
     name: 'Nyota — We Are All Stars',
     series: 'Figures',
     box: '/boxes/nyota-all-stars.png',
@@ -229,6 +232,7 @@ export const FIGURE_SETS: FigureSet[] = [
   },
   {
     id: 'nyota-fluffy-life',
+    productId: '959',
     name: 'Nyota — Fluffy Life',
     series: 'Figures',
     active: true,
@@ -342,6 +346,7 @@ export const FIGURE_SETS: FigureSet[] = [
   },
   {
     id: 'nyota-growing-up',
+    productId: '1720',
     name: 'Nyota — Growing Up By Your Way',
     series: 'Figures',
     active: true,
@@ -455,6 +460,7 @@ export const FIGURE_SETS: FigureSet[] = [
   },
   {
     id: 'nyota-where-moments-meet',
+    productId: '6268',
     name: 'Nyota — Where Moments Meet',
     series: 'Plush',
     active: true,
@@ -536,6 +542,7 @@ export const FIGURE_SETS: FigureSet[] = [
   },
   {
     id: 'nyota-chibi-maruko-chan',
+    productId: '8430',
     name: 'Nyota × Chibi Maruko Chan',
     series: 'Collab figures',
     active: true,
@@ -648,6 +655,8 @@ export const FIGURE_SETS: FigureSet[] = [
     ],
   },
 ];
+
+export const FIGURE_SETS: FigureSet[] = [...CURATED_SETS, ...(syncedSets as FigureSet[])];
 
 export const BLIND_BOXES = [
   { id: 0, color: '#FFB8D6', name: 'blush' },

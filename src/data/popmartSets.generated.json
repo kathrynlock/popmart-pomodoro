@@ -1,0 +1,115 @@
+[
+  {
+    "id": "popmart-10108",
+    "name": "Nyota — Like a Cat",
+    "series": "Figures",
+    "active": true,
+    "box": "/boxes/popmart-10108.jpg",
+    "figures": [
+      {
+        "id": "popmart-10108-here-with-you",
+        "name": "Here With You",
+        "rarity": "common",
+        "color": "#FDE7C4",
+        "img": "/figures/popmart-10108/here-with-you.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-say-cheese",
+        "name": "Say Cheese",
+        "rarity": "common",
+        "color": "#F0DCF4",
+        "img": "/figures/popmart-10108/say-cheese.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-pick-a-petal",
+        "name": "Pick a Petal",
+        "rarity": "common",
+        "color": "#DCEFD3",
+        "img": "/figures/popmart-10108/pick-a-petal.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-the-world-is-yours",
+        "name": "The World is Yours",
+        "rarity": "common",
+        "color": "#D3ECEF",
+        "img": "/figures/popmart-10108/the-world-is-yours.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-morning-routine",
+        "name": "Morning Routine",
+        "rarity": "common",
+        "color": "#D6E7F7",
+        "img": "/figures/popmart-10108/morning-routine.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-cats-on-the-brain",
+        "name": "Cats on the Brain",
+        "rarity": "common",
+        "color": "#FCEFAE",
+        "img": "/figures/popmart-10108/cats-on-the-brain.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-cat-wisdom",
+        "name": "Cat Wisdom",
+        "rarity": "common",
+        "color": "#FBDCB0",
+        "img": "/figures/popmart-10108/cat-wisdom.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-fleeting-glow",
+        "name": "Fleeting Glow",
+        "rarity": "common",
+        "color": "#E4F1F8",
+        "img": "/figures/popmart-10108/fleeting-glow.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-page-for-two",
+        "name": "Page for Two",
+        "rarity": "common",
+        "color": "#F7DFD6",
+        "img": "/figures/popmart-10108/page-for-two.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-settle-slow",
+        "name": "Settle Slow",
+        "rarity": "common",
+        "color": "#F7E4CE",
+        "img": "/figures/popmart-10108/settle-slow.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-cuddle-up",
+        "name": "Cuddle Up",
+        "rarity": "common",
+        "color": "#E2F7D6",
+        "img": "/figures/popmart-10108/cuddle-up.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-wrapped-in-one",
+        "name": "Wrapped in One",
+        "rarity": "common",
+        "color": "#F7E6DD",
+        "img": "/figures/popmart-10108/wrapped-in-one.jpg",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10108-tender-catch",
+        "name": "Tender Catch",
+        "rarity": "secret",
+        "color": "#FFE9F0",
+        "img": "/figures/popmart-10108/tender-catch.jpg",
+        "weight": 1
+      }
+    ]
+  }
+]
