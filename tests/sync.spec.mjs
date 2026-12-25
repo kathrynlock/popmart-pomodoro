@@ -396,6 +396,47 @@ test('changes waiting behind a save whose answer holds a newer board are dropped
   expect(saved.tasks[0].status).toBe('progress');
 });
 
+test('a change made while a refused save reloads the board is followed by a notice', async ({
+  browser,
+}) => {
+  const page = await openSeededBoard(browser, 'refused-reload');
+  const release = await holdNextSave(page);
+  await start(page, 'Alpha');
+  await saveElsewhere(page, (tasks) => [
+    ...tasks,
+    { id: 9, title: 'Laptop', desc: '', status: 'done' },
+  ]);
+  // Hold the first read after the refusal; the board's reload waits behind it.
+  let releaseRead;
+  const readReleased = new Promise((resolve) => (releaseRead = resolve));
+  let readHeld;
+  const holdingRead = new Promise((resolve) => (readHeld = resolve));
+  let armed = false;
+  await page.route('**/fate', async (route) => {
+    if (!armed || route.request().postData()?.includes('board.replaceTasks')) {
+      return route.fallback();
+    }
+    armed = false;
+    readHeld();
+    await readReleased;
+    await route.continue();
+  });
+  armed = true;
+  release();
+  await holdingRead;
+
+  // Whatever the screen said before, the change below needs its own word.
+  const dismiss = page.getByTitle('dismiss');
+  if (await dismiss.isVisible()) await dismiss.click();
+  await addTask(page, 'During reload');
+  releaseRead();
+
+  await expect(page.getByText(/changed on another device/)).toBeVisible();
+  await expect(task(page, 'Laptop')).toBeVisible();
+  await expect(task(page, 'During reload')).toHaveCount(0);
+  expect(await savedTitles(page)).toEqual([...seededTasks.map(({ title }) => title), 'Laptop']);
+});
+
 test('a save that fails before reaching the server drops the changes behind it, with a notice', async ({
   browser,
 }) => {

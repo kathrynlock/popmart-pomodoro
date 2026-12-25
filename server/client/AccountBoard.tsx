@@ -248,8 +248,9 @@ function SyncedBoard({
     try {
       const { error } = await pending;
       if (!error) return true;
-      setNotice(error.message);
+      // Changes made while the board reloads are dropped with the others, so say so afterwards.
       await refreshBoard(client);
+      setNotice(error.message);
     } catch (error) {
       console.error('Task sync failed:', error);
       onSessionLost();
