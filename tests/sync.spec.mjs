@@ -365,3 +365,37 @@ test('a browser that blocks popups signs in on the same page', async ({ browser 
   await expect(page.getByText(`synced as ${email}`)).toBeVisible();
   expect(page.url()).toBe(`${origin}/`);
 });
+
+test('deleting an account removes its board and keeps the guest board', async ({ browser }) => {
+  const email = newEmail('delete');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await addTask(page, 'Gone for good');
+  await expect.poll(() => savedTitles(page)).toEqual(['Gone for good']);
+
+  await page.getByRole('button', { name: 'delete account' }).click();
+  await page.getByRole('button', { name: 'keep it' }).click();
+  await expect(task(page, 'Gone for good')).toBeVisible();
+
+  await page.getByRole('button', { name: 'delete account' }).click();
+  await page.getByRole('button', { name: 'delete for good' }).click();
+  await expect(googleButton(page)).toBeVisible();
+  await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
+  expect((await fate(page, { kind: 'query', name: 'board' })).error.code).toBe('UNAUTHORIZED');
+
+  // The same address starts over with an empty board.
+  await signUp(page, email);
+  expect(await savedTitles(page)).toEqual([]);
+});
+
+test('the privacy policy and terms are linked from the app', async ({ browser }) => {
+  const page = await openDevice(browser);
+  for (const [link, title] of [
+    ['privacy', 'Privacy policy'],
+    ['terms', 'Terms of service'],
+  ]) {
+    await page.getByRole('link', { name: link }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await page.getByRole('link', { name: 'Focus Friends' }).click();
+  }
+});
