@@ -372,6 +372,29 @@ test('a browser that blocks popups signs in on the same page', async ({ browser 
   expect(page.url()).toBe(`${origin}/`);
 });
 
+test('an iPhone Home Screen app signs in on the same page', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+    window.open = () => {
+      throw new Error('a Home Screen app has no popups');
+    };
+  });
+  await page.reload();
+  const { origin } = new URL(page.url());
+  const email = newEmail('home-screen');
+  await page.context().route('https://accounts.google.com/**', async (route) => {
+    await page.request.post('/api/auth/sign-up/email', {
+      headers: { origin },
+      data: { email, name: 'Test', password },
+    });
+    await returnFromGoogle(route, origin);
+  });
+  await googleButton(page).click();
+  await expect(page.getByText(`synced as ${email}`)).toBeVisible();
+  expect(page.url()).toBe(`${origin}/`);
+});
+
 test('deleting an account removes its board and keeps the guest board', async ({ browser }) => {
   const email = newEmail('delete');
   const page = await openDevice(browser);

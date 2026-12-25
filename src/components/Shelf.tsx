@@ -295,7 +295,8 @@ const styles = stylex.create({
   },
   plank: {
     width: '100%',
-    height: '22px',
+    // Extends behind the home bar on phones that have one.
+    height: 'calc(22px + env(safe-area-inset-bottom))',
     background: 'linear-gradient(180deg, #ECD4B2, #DFC095)',
     boxShadow: 'inset 0 4px 6px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(74, 59, 82, 0.10)',
   },
