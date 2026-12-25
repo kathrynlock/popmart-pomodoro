@@ -1,11 +1,18 @@
 import { createFateServer, dataView, type Entity, FateRequestError } from '@nkzw/fate/server';
 import { createDrizzleSourceAdapter } from '@nkzw/fate/server/drizzle';
-import { createVoidFateLive } from 'void-fate/server';
+import {
+  createVoidFateLive,
+  createVoidMutationIdempotency,
+  getVoidFatePersistenceKey,
+} from 'void-fate/server';
 import { getSession } from 'void/auth';
 import { and, db, eq, sql } from 'void/db';
+import { applyChange } from '../../src/services/taskChanges.ts';
 import * as schema from '../db/schema.ts';
 import {
   appendGuestTasks,
+  type ChangeTasksInput,
+  changeTasksInput,
   type ImportGuestInput,
   importGuestInput,
   type ReplaceTasksInput,
@@ -86,12 +93,44 @@ const resolveBoard = (ctx: Context, userId: string, select: Array<string>) =>
 
 export const fateServer = createFateServer({
   context: (): Context => ({ userId: getSession()?.user.id ?? null }),
+  // A device sends a change again until it gets an answer. The receipt answers a repeat without
+  // saving it twice. Receipts hold no task text: devices ask only for the board's id back.
+  idempotency: createVoidMutationIdempotency<Context>({
+    db,
+    scope: ({ userId }) => (userId ? getVoidFatePersistenceKey(userId) : ''),
+    table: schema.fateMutationReceipts,
+  }),
   live: {
     authorize: ({ ctx, topic }) =>
       topic.kind === 'entity' && topic.type === 'TaskBoard' && topic.id === ctx.userId,
     bus: fateLive.live,
   },
   mutations: {
+    // One edit, applied to the board as it is now, so edits from several devices combine.
+    'board.changeTasks': {
+      input: changeTasksInput,
+      resolve: async ({ ctx, input, select }: Resolve<ChangeTasksInput>) => {
+        const userId = requireUser(ctx);
+        if (input.id !== userId) throw new FateRequestError('FORBIDDEN', 'That is not your board.');
+        await ensureBoard(userId);
+        for (let attempt = 0; ; attempt++) {
+          const [board] = await db.select().from(taskBoard).where(eq(taskBoard.id, userId));
+          const tasks = applyChange(board.tasks, input.change);
+          if (JSON.stringify(tasks) === JSON.stringify(board.tasks)) break;
+          if (tasks.length > TASK_LIMIT) {
+            throw new FateRequestError(
+              'VALIDATION_ERROR',
+              `A board holds up to ${TASK_LIMIT} tasks.`,
+            );
+          }
+          if (await saveBoard(userId, board.revision, { tasks })) break;
+          // Someone else keeps saving in between. Not a refusal: the device tries again later.
+          if (attempt === 4) throw new Error('The board is busy.');
+        }
+        return resolveBoard(ctx, userId, select);
+      },
+      type: 'TaskBoard',
+    },
     'board.importGuest': {
       input: importGuestInput,
       resolve: async ({ ctx, input, select }: Resolve<ImportGuestInput>) => {

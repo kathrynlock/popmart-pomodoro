@@ -54,10 +54,10 @@ async function openDevice(browser, baseURL = test.info().project.use.baseURL) {
 }
 
 // Stands in for Google's page: signs the browser in, then returns to the app the way Google does.
-async function signUp(page, email) {
+async function signUp(page, email, action = 'sign-up') {
   await page.context().route('https://accounts.google.com/**', async (route) => {
     const { origin } = new URL(page.url());
-    const response = await page.request.post('/api/auth/sign-up/email', {
+    const response = await page.request.post(`/api/auth/${action}/email`, {
       headers: { origin },
       data: { email, name: 'Test', password },
     });
@@ -124,7 +124,7 @@ test('a guest opens the board offline, keeps a task added offline, and keeps a r
   await expect(page.locator('header')).toContainText(/1:0\d \/ \d+:00/);
 });
 
-test('signed in and offline, the last board shows read-only, then goes live when back online', async ({
+test('signed in and offline, the board can be changed, and the changes sync when back online', async ({
   browser,
 }) => {
   const page = await openDevice(browser);
@@ -139,13 +139,21 @@ test('signed in and offline, the last board shows read-only, then goes live when
   await page.reload();
   await expect(page.getByText(/Couldn't reach the sync server/)).toBeVisible();
   await expect(task(page, 'Account errand')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'add a task' })).toHaveCount(0);
   await expect(googleButton(page)).toHaveCount(0);
+  await addTask(page, 'Added offline');
+  await page.reload();
+  await expect(task(page, 'Added offline')).toBeVisible();
   expect(await guestSave()).toBe(before);
 
   await page.context().setOffline(false);
   await expect(page.getByText(`synced as ${email}`)).toBeVisible();
   await addTask(page, 'Back online');
+  // Another device gets everything.
+  const other = await openDevice(browser);
+  await signUp(other, email, 'sign-in');
+  for (const title of ['Account errand', 'Added offline', 'Back online']) {
+    await expect(task(other, title)).toHaveCount(1);
+  }
   expect(await guestSave()).toBe(before);
 });
 

@@ -6,16 +6,17 @@ import { auth } from 'void/client/react';
 import { VoidFateClient } from 'void-fate/react';
 import { storage } from '../../src/services/storage.ts';
 import { GuestBoard, LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
-import { BoardWriter, createReadOnlyBoard, type TaskChange } from '../../src/services/tasks.ts';
+import { createReadOnlyBoard } from '../../src/services/tasks.ts';
 import type { TaskBoard } from '../fate/server.ts';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
 import { sessionCheckFailed } from './sessionCheck.ts';
+import { boardPersistence, durableMutations, forgetBoard } from './savedBoard.ts';
 import { TimerSync } from './TimerSync.tsx';
+import { useBoardChanges } from './useBoardChanges.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
-type MutationResponse = Promise<{ error?: Error }>;
 
 const boardRequest = {
   board: {
@@ -46,8 +47,13 @@ function rememberGuestBoardId() {
   return id;
 }
 
+const persist = { maxAge: boardPersistence.maxAge };
+
 const refreshBoard = (client: AccountClient) =>
-  client.request(boardRequest, { mode: 'network-only' }).catch(() => undefined);
+  client.request(boardRequest, { mode: 'network-only', persist }).then(
+    () => true,
+    () => false,
+  );
 
 // The Fate server runs a batch's operations concurrently, so two writes in flight could reach
 // it out of order. One request at a time keeps every revision check meaningful.
@@ -98,16 +104,10 @@ export function AccountBoard({ children }: { children: ReactNode }) {
       </>
     );
   }
-  // Not a sign-out: keep the account's collection and last board, read-only, until a check works.
-  if (!user && checkFailed && lastAccount && !signedOut) {
-    return (
-      <>
-        <SessionRetry onRetry={() => void session.refetch()} />
-        <LastBoard userId={lastAccount}>{children}</LastBoard>
-      </>
-    );
-  }
-  if (!user) {
+  // A failed check isn't a sign-out: open the board saved in this browser until a check works.
+  const offline = !user && checkFailed && !signedOut;
+  const userId = user?.id ?? (offline ? lastAccount : null);
+  if (!userId) {
     return (
       <>
         <GuestCollection />
@@ -119,17 +119,9 @@ export function AccountBoard({ children }: { children: ReactNode }) {
   const onSessionLost = () => void session.refetch();
   return (
     <>
-      <CollectionSync
-        key={`collection-${user.id}`}
-        onSessionLost={onSessionLost}
-        userId={user.id}
-      />
-      <SignedInBoard
-        key={user.id}
-        email={user.email}
-        onSessionLost={onSessionLost}
-        userId={user.id}
-      >
+      <CollectionSync key={`collection-${userId}`} onSessionLost={onSessionLost} userId={userId} />
+      {offline && <RetryOnFocus onRetry={onSessionLost} />}
+      <SignedInBoard key={userId} email={user?.email} onSessionLost={onSessionLost} userId={userId}>
         {children}
       </SignedInBoard>
     </>
@@ -138,7 +130,8 @@ export function AccountBoard({ children }: { children: ReactNode }) {
 
 type SignedInProps = {
   children: ReactNode;
-  email: string;
+  // Missing while the session can't be checked.
+  email: string | undefined;
   onSessionLost: () => void;
   userId: string;
 };
@@ -151,7 +144,13 @@ function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps
       lastBoard={<LastBoard userId={userId}>{children}</LastBoard>}
       onRetry={() => setConnection((last) => createBoardConnection(last.attempt + 1))}
     >
-      <VoidFateClient key={attempt} fetch={fetch} userId={userId}>
+      <VoidFateClient
+        key={attempt}
+        durableMutations={durableMutations}
+        fetch={fetch}
+        persistence={boardPersistence}
+        userId={userId}
+      >
         <Suspense
           fallback={
             <>
@@ -183,14 +182,23 @@ function SyncedBoard({
 }: SignedInProps & { firstLive: Promise<void> }) {
   const client = useFateClient() as unknown as AccountClient;
   const boardRef = client.ref('TaskBoard', userId, boardRequest.board.view);
-  useRequest(boardRequest);
+  // The board saved in this browser shows first, and the account's replaces it when it arrives.
+  useRequest(boardRequest, { mode: 'stale-while-revalidate', persist });
   const board = useLiveView(boardRequest.board.view, boardRef);
   const [notice, setNotice] = useState<string | null>(null);
   const [guestTasks] = useState(() => storage.getTasks());
   const [guestBoardId, setGuestBoardId] = useState(readGuestBoardId);
   const [importing, setImporting] = useState(false);
 
-  useEffect(() => storage.setAccountTasks(userId, board.tasks), [board.tasks, userId]);
+  const { board: shown, waiting } = useBoardChanges({
+    client,
+    onRefused: setNotice,
+    onUnreachable: onSessionLost,
+    reload: () => refreshBoard(client),
+    savedTasks: () => client.peekView(boardRequest.board.view, boardRef)?.data.tasks ?? board.tasks,
+    tasks: board.tasks,
+    userId,
+  });
   // Signing out unmounts this board; closing the page doesn't.
   useEffect(() => () => storage.removeAccountCopies(userId), [userId]);
 
@@ -213,46 +221,31 @@ function SyncedBoard({
     };
   }, [client]);
 
-  // Fate rolls back the optimistic change on any failure; reload the saved board and say why.
-  const settle = async (pending: MutationResponse) => {
-    try {
-      const { error } = await pending;
-      if (!error) return;
-      setNotice(error.message);
-    } catch (error) {
-      console.error('Task sync failed:', error);
-      setNotice("Couldn't reach the sync server, so this is your last saved board.");
-      onSessionLost();
-    }
-    await refreshBoard(client);
-  };
-
-  const write = (change: TaskChange) => {
-    const current = client.peekView(boardRequest.board.view, boardRef)?.data;
-    if (!current) return;
-    void settle(
-      client.mutations.board.replaceTasks({
-        input: { id: userId, revision: current.revision, tasks: change(current.tasks) },
-        optimistic: ({ revision, tasks }) =>
-          revision === undefined || tasks === undefined
-            ? undefined
-            : { revision: revision + 1, tasks: change(tasks) },
-        view: boardRequest.board.view,
-      }),
-    );
-  };
+  // The session check works again, so the account can answer too.
+  const offline = !email;
+  useEffect(() => {
+    if (offline) return;
+    client.persistence?.retry();
+    void refreshBoard(client);
+  }, [client, offline]);
 
   const importGuest = async () => {
     if (!guestTasks) return;
     const importId = rememberGuestBoardId();
     setGuestBoardId(importId);
     setImporting(true);
-    await settle(
-      client.mutations.board.importGuest({
+    try {
+      const { error } = await client.mutations.board.importGuest({
         input: { importId, tasks: guestTasks },
         view: boardRequest.board.view,
-      }),
-    );
+      });
+      if (error) setNotice(error.message);
+    } catch (error) {
+      console.error('Guest import failed:', error);
+      setNotice("Couldn't reach the sync server, so your tasks weren't brought over yet.");
+      onSessionLost();
+      await refreshBoard(client);
+    }
     setImporting(false);
   };
 
@@ -261,8 +254,15 @@ function SyncedBoard({
 
   return (
     <>
-      <AccountBar email={email} notice={notice} onDismiss={() => setNotice(null)}>
-        {canImport && (
+      <AccountBar
+        email={email}
+        notice={notice}
+        offline={offline}
+        onDismiss={() => setNotice(null)}
+        onRetry={onSessionLost}
+        waiting={waiting}
+      >
+        {canImport && !offline && (
           <button disabled={importing} onClick={importGuest} {...stylex.props(styles.pillButton)}>
             bring over {guestTasks.length} {guestTasks.length === 1 ? 'task' : 'tasks'} from this
             browser
@@ -276,7 +276,7 @@ function SyncedBoard({
         }
         userId={userId}
       />
-      <BoardWriter value={write}>{children}</BoardWriter>
+      <LocalBoardProvider board={shown}>{children}</LocalBoardProvider>
     </>
   );
 }
@@ -284,7 +284,12 @@ function SyncedBoard({
 // Keeps a failed board load inside the board area, so the timer and shelf stay on screen.
 // Retrying starts a fresh Fate client, since the old one keeps the failed request.
 class BoardLoadBoundary extends Component<
-  { children: ReactNode; email: string; lastBoard: ReactNode; onRetry: () => void },
+  {
+    children: ReactNode;
+    email: string | undefined;
+    lastBoard: ReactNode;
+    onRetry: () => void;
+  },
   { failed: boolean }
 > {
   state = { failed: false };
@@ -293,18 +298,22 @@ class BoardLoadBoundary extends Component<
     return { failed: true };
   }
 
+  retry = () => {
+    this.props.onRetry();
+    this.setState({ failed: false });
+  };
+
+  // The session check works again, so the board probably loads too.
+  componentDidUpdate(before: { email: string | undefined }) {
+    if (this.state.failed && !before.email && this.props.email) this.retry();
+  }
+
   render() {
     if (!this.state.failed) return this.props.children;
     return (
       <>
         <AccountBar email={this.props.email} notice="Couldn't load your synced board.">
-          <button
-            onClick={() => {
-              this.props.onRetry();
-              this.setState({ failed: false });
-            }}
-            {...stylex.props(styles.pillButton)}
-          >
+          <button onClick={this.retry} {...stylex.props(styles.pillButton)}>
             try again
           </button>
         </AccountBar>
@@ -319,7 +328,10 @@ function AccountBar({
   email,
   loading = false,
   notice,
+  offline = false,
   onDismiss,
+  onRetry,
+  waiting = 0,
 }: {
   children?: ReactNode;
   // Missing until the account is known.
@@ -327,12 +339,27 @@ function AccountBar({
   // The loaded board replaces this bar, which would drop a confirmation that was already open.
   loading?: boolean;
   notice?: string | null;
+  // The session couldn't be checked, so there's no account to sign out of or delete yet.
+  offline?: boolean;
   onDismiss?: () => void;
+  onRetry?: () => void;
+  // Task changes the account doesn't have yet.
+  waiting?: number;
 }) {
   const [deleting, setDeleting] = useState(false);
   return (
     <div {...stylex.props(styles.bar)}>
       <AboutLinks />
+      {offline && (
+        <>
+          <span role="status" {...stylex.props(styles.notice)}>
+            Couldn't reach the sync server. You can keep going, and your changes sync later.
+          </span>
+          <button onClick={onRetry} {...stylex.props(styles.pillButton)}>
+            try again
+          </button>
+        </>
+      )}
       {notice && (
         <span role="status" {...stylex.props(styles.notice)}>
           {notice}
@@ -349,7 +376,13 @@ function AccountBar({
         <>
           {children}
           <span {...stylex.props(styles.label, styles.account)}>
-            {email ? `☁ synced as ${email}` : '☁ syncing…'}
+            {waiting
+              ? `☁ ${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to sync`
+              : email
+                ? `☁ synced as ${email}`
+                : offline
+                  ? '☁ offline'
+                  : '☁ syncing…'}
           </span>
           <button
             disabled={!email}
@@ -359,7 +392,7 @@ function AccountBar({
             sign out
           </button>
           <button
-            disabled={loading}
+            disabled={loading || !email}
             onClick={() => setDeleting(true)}
             {...stylex.props(styles.textButton)}
           >
@@ -386,6 +419,7 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
       return;
     }
     storage.releaseGuestCollection();
+    if (session.data) await forgetBoard(session.data.user.id, { discardPending: true });
     void session.refetch();
   };
 
@@ -427,24 +461,15 @@ function AboutLinks() {
   );
 }
 
-// The auth client checks again on visibilitychange and `online`. This adds window focus and a button.
-function SessionRetry({ onRetry }: { onRetry: () => void }) {
+// The auth client checks again on visibilitychange and `online`. This adds window focus.
+function RetryOnFocus({ onRetry }: { onRetry: () => void }) {
   const retry = useEffectEvent(onRetry);
   useEffect(() => {
     const onFocus = () => retry();
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, []);
-  return (
-    <AccountBar
-      loading
-      notice="Couldn't reach the sync server, so your board is read-only for now."
-    >
-      <button onClick={onRetry} {...stylex.props(styles.pillButton)}>
-        try again
-      </button>
-    </AccountBar>
-  );
+  return null;
 }
 
 function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {

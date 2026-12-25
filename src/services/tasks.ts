@@ -11,6 +11,7 @@ import {
 import { defaultTasks } from '../data/defaultTasks';
 import type { Task, TaskStatus } from '../types';
 import { isTask, storage } from './storage';
+import { applyChange, newTaskId, type TaskChange } from './taskChanges';
 
 type Board = { id: string; tasks: Task[] };
 const boardId = 'focus-friends';
@@ -55,8 +56,6 @@ declare module '@nkzw/fate' {
   }
 }
 
-export type TaskChange = (tasks: Task[]) => Task[];
-
 // Each board source decides how a change is saved: the guest board writes to this browser,
 // a signed-in board writes to its account.
 export const BoardWriter = createContext<((change: TaskChange) => void) | null>(null);
@@ -70,7 +69,7 @@ function createLocalBoard(source: TaskSource) {
   const write = (change: TaskChange) => {
     const current = client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data;
     void client.mutations.board.replaceTasks({
-      input: change(current?.tasks ?? source.load()),
+      input: applyChange(current?.tasks ?? source.load(), change),
     });
   };
   // Loading before React renders keeps the first render from suspending. A suspended first render
@@ -101,10 +100,10 @@ export function useTaskActions() {
 
   return {
     addTask: (task: Omit<Task, 'id'>) =>
-      update((tasks) => [...tasks, { ...task, id: Math.max(0, ...tasks.map((t) => t.id)) + 1 }]),
-    deleteTask: (id: number) => update((tasks) => tasks.filter((task) => task.id !== id)),
-    moveTask: (id: number, status: TaskStatus) =>
-      update((tasks) => tasks.map((task) => (task.id === id ? { ...task, status } : task))),
-    reorderTasks: (tasks: Task[]) => update(() => tasks),
+      update({ type: 'add', task: { ...task, id: newTaskId() } }),
+    deleteTask: (id: number) => update({ type: 'remove', id }),
+    moveTask: (id: number, status: TaskStatus) => update({ type: 'move', id, status }),
+    placeTask: (id: number, status: TaskStatus, beside: { id: number; side: 'before' | 'after' }) =>
+      update({ type: 'move', id, status, beside }),
   };
 }
