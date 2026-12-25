@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import sharp from 'sharp';
+import { preview, syncCatalog } from '../scripts/sync-popmart.mjs';
+import { FIGURE_SETS } from '../src/data/figures.ts';
+
+const catalog = 'src/data/popmartSets.generated.json';
+const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'pink' } })
+  .jpeg()
+  .toBuffer();
+const cdn = 'https://prod-global-biz.popmart.com';
+const series = { id: '12345', title: 'Nyota Day Out Series Figures' };
+const details = {
+  mainSpuID: series.id,
+  title: series.title,
+  toys: [
+    { name: 'Hello', type: 1, url: `${cdn}/hello` },
+    { name: 'Bye（Secret）', type: 2, url: `${cdn}/bye` },
+  ],
+  banners: ['hero', 'family', 'box'].map((name) => ({ url: `${cdn}/${name}` })),
+};
+
+async function fixture(t) {
+  const root = await mkdtemp(path.join(tmpdir(), 'nyota-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = path.join(root, catalog);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, '[]\n');
+  return { root, file };
+}
+
+function page(pageProps) {
+  return new Response(
+    `<a href="/us/products/12345/day-out"></a><script id="__NEXT_DATA__">${JSON.stringify({ props: { pageProps } })}</script>`,
+  );
+}
+
+function store({ products = [series], info = details, box = image, type = 'image/jpeg' } = {}) {
+  return (url) => {
+    if (url.endsWith('/collection/nyota'))
+      return page({ serverCollectionRaw: { productData: products } });
+    if (url.endsWith('/day-out')) return page({ serverSeoData: { commonInfo: info } });
+    if (url === cdn + '/box') return new Response(box, { headers: { 'content-type': type } });
+    return new Response(image, { headers: { 'content-type': 'image/jpeg' } });
+  };
+}
+
+await test('a dry run previews only new sets and a repeat import never touches saved figures', async (t) => {
+  const { root, file } = await fixture(t);
+  const request = store({ products: [series, series] });
+  const proposed = await syncCatalog({ root, request, dryRun: true });
+  assert.equal(await readFile(file, 'utf8'), '[]\n');
+  assert.deepEqual(await readdir(root), ['src']);
+  const added = await syncCatalog({ root, request });
+  assert.deepEqual(added, proposed);
+  assert.equal(added.length, 1);
+  const [set] = added;
+  assert.equal(set.name, 'Nyota — Day Out');
+  assert.deepEqual(
+    set.figures.map((f) => [f.id, f.rarity]),
+    [
+      ['popmart-12345-hello', 'common'],
+      ['popmart-12345-bye', 'secret'],
+    ],
+  );
+  const body = preview(added, 'https://example.org/public');
+  assert.ok(body.includes('[Nyota — Day Out](https://www.popmart.com/us/products/12345)'));
+  assert.ok(body.includes('| Bye | secret |'));
+  for (const img of [set.box, ...set.figures.map((f) => f.img)]) {
+    assert.deepEqual(await readFile(path.join(root, 'public', img)), image);
+    assert.ok(body.includes('https://example.org/public' + img));
+  }
+  const urls = [];
+  const renamed = store({
+    products: [
+      { ...series, title: 'Nyota Renamed Series Figures' },
+      { ...series, id: '3080', title: 'Nyota Old Series Figures' },
+      { ...series, id: '88', title: 'Nyota I Am the Seasons Series Figures' },
+    ],
+  });
+  const again = await syncCatalog({
+    root,
+    request: (url) => {
+      urls.push(url);
+      return renamed(url);
+    },
+  });
+  assert.deepEqual(again, []);
+  assert.deepEqual(urls, ['https://www.popmart.com/us/collection/nyota']);
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), added);
+  assert.deepEqual(await readFile(path.join(root, 'public', set.figures[0].img)), image);
+});
+
+await test('a new release preserves an unlisted set and its artwork', async (t) => {
+  const { root, file } = await fixture(t);
+  const old = {
+    id: 'popmart-70',
+    name: 'Nyota — Old Set',
+    figures: [{ id: 'popmart-70-one', img: '/figures/popmart-70/one.jpg' }],
+  };
+  const dir = path.join(root, 'public/figures/popmart-70');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'one.jpg'), image);
+  await writeFile(file, JSON.stringify([old]));
+  const added = await syncCatalog({ root, request: store() });
+  assert.equal(added.length, 1);
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), [old, ...added]);
+  assert.deepEqual(await readFile(path.join(dir, 'one.jpg')), image);
+});
+
+const invalidInputs = {
+  'HTML instead of box art': { box: '<html>', type: 'text/html' },
+  'invalid JPEG bytes': { box: '<html>' },
+  'truncated image': { box: image.subarray(0, Math.floor(image.length / 2)) },
+  'wrong product': { info: { ...details, mainSpuID: '42' } },
+  'partial set': { info: { ...details, toys: details.toys.slice(0, 1) } },
+  'duplicate figure slug': {
+    info: { ...details, toys: [...details.toys, { ...details.toys[0], name: 'Hello!' }] },
+  },
+  'overlong figure ID': {
+    info: { ...details, toys: [...details.toys, { ...details.toys[0], name: 'x'.repeat(60) }] },
+  },
+  'external image URL': {
+    info: {
+      ...details,
+      toys: [...details.toys, { name: 'Extra', type: 1, url: 'https://example.org/photo' }],
+    },
+  },
+  'missing products': { products: [] },
+};
+
+for (const [reason, change] of Object.entries(invalidInputs)) {
+  await test(`${reason} leaves catalog and artwork untouched`, async (t) => {
+    const { root, file } = await fixture(t);
+    await assert.rejects(syncCatalog({ root, request: store(change) }));
+    assert.deepEqual(await readdir(root), ['src']);
+    assert.equal(await readFile(file, 'utf8'), '[]\n');
+  });
+}
+
+await test('the bundled catalog uses unique, shareable figure IDs and real local artwork', async () => {
+  const ids = new Set();
+  for (const set of FIGURE_SETS) {
+    assert.ok(set.figures.length);
+    for (const fig of set.figures) {
+      assert.match(fig.id, /^[a-zA-Z0-9-]{1,64}$/);
+      assert.ok(!ids.has(fig.id), fig.id);
+      ids.add(fig.id);
+    }
+    for (const img of [set.box, ...set.figures.map((f) => f.img)]) {
+      if (img.startsWith('https://') && set.productId) continue;
+      await sharp(path.join('public', img)).raw().toBuffer();
+    }
+  }
+});

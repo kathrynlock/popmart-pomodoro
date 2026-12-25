@@ -1,0 +1,74 @@
+name: Sync Pop Mart catalog
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: sync-popmart
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CATALOG_BRANCH: catalog/popmart-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.3
+          cache: npm
+
+      - name: Leave any pending catalog review intact
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pending=$(gh pr list --base main --state open --limit 100 \
+            --json headRefName,url,isCrossRepository --jq '.[] | select(.isCrossRepository == false and (.headRefName | startswith("catalog/popmart-"))) | .url')
+          if [[ -n "$pending" ]]; then
+            echo "Review already open at $pending"
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Import new sets
+        if: steps.review.outputs.pending != 'true'
+        id: import
+        env:
+          CATALOG_PR_BODY: ${{ runner.temp }}/catalog.md
+        run: |
+          npm ci
+          npm run sync:popmart
+          if ! git diff --quiet -- src/data/popmartSets.generated.json; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check catalog and build both apps
+        if: steps.import.outputs.changed == 'true'
+        run: |
+          npm run test:catalog
+          npm run build:void-preview
+          npm run check
+          npm run build
+
+      - name: Open a catalog pull request
+        if: steps.import.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/data/popmartSets.generated.json public/boxes/popmart-* public/figures/popmart-*
+          git commit -m 'chore(catalog): add new Nyota sets'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$CATALOG_BRANCH"
+          gh pr create --base main --head "$CATALOG_BRANCH" \
+            --title 'chore(catalog): add new Nyota sets' --body-file "$RUNNER_TEMP/catalog.md"

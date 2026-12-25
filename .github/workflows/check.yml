@@ -25,6 +25,7 @@ jobs:
           node-version: 24.22.3
           cache: npm
       - run: npm ci
+      - run: npm run test:catalog
       # Also generates the server's types, which the check needs and the repo doesn't have.
       - run: npm run build:void-preview
       - run: npm run check
