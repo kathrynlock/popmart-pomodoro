@@ -768,3 +768,95 @@ test('a name that fails to save says so and can be tried again', async ({ browse
   });
   expect(tooLong.status()).toBe(400);
 });
+
+const focused = (id, daysAgo, task) => ({
+  id,
+  endedAt: Date.now() - daysAgo * 86_400_000,
+  seconds: 1500,
+  task,
+});
+const savedSessions = async (page) => {
+  const response = await page.request.post('/api/collection', { data: { boxes: [] } });
+  return (await response.json()).sessions.map(({ task }) => task);
+};
+const localSessions = (page, key) =>
+  page.evaluate(
+    (prefix) =>
+      Object.keys(localStorage)
+        .filter((name) => name.startsWith(prefix))
+        .flatMap((name) => JSON.parse(localStorage.getItem(name)).sessions.map(({ task }) => task)),
+    key,
+  );
+
+test('focus history follows the account, and signing out brings back the browser’s own', async ({
+  browser,
+}) => {
+  const email = newEmail('history');
+  const save = (sessions) => ({ boxes: [], displayed: [], sessions });
+  const laptop = await openDevice(
+    browser,
+    save([focused('old', 200, 'Long ago'), focused('one', 0, 'Laptop work')]),
+  );
+  const phone = await openDevice(browser, save([focused('two', 0, 'Phone work')]));
+  await signUp(laptop, email);
+  await expect.poll(() => savedSessions(laptop)).toEqual(['Laptop work']);
+  // The account keeps the old one, so this device doesn't have to.
+  await expect.poll(() => localSessions(laptop, 'focus-friends-account:')).toEqual(['Laptop work']);
+  let requests = 0;
+  laptop.on('request', (request) => request.url().includes('/api/collection') && requests++);
+  await laptop.waitForTimeout(1_000);
+  expect(requests).toBe(0);
+
+  await signIn(phone, email);
+  await expect
+    .poll(async () => (await savedSessions(phone)).sort())
+    .toEqual(['Laptop work', 'Phone work']);
+  await comeBack(laptop);
+  await laptop.getByRole('button', { name: 'focus history' }).click();
+  const history = laptop.getByRole('dialog', { name: 'focus history' });
+  await expect(history).toContainText('50 min');
+  await expect(history.getByText('Phone work')).toBeVisible();
+  await laptop.getByTitle('close').click();
+
+  await laptop.getByRole('button', { name: 'sign out' }).click();
+  await laptop.getByRole('button', { name: 'focus history' }).click();
+  await expect(history.getByText('Laptop work')).toBeVisible();
+  await expect(history.getByText('Phone work')).toHaveCount(0);
+  await laptop.getByTitle('close').click();
+
+  // Someone else in the same browser gets none of it.
+  await signUp(laptop, newEmail('history-visitor'));
+  await expect.poll(async () => (await savedCollection(laptop)).displayed).not.toBeNull();
+  expect(await savedSessions(laptop)).toEqual([]);
+});
+
+test('a session finished offline reaches the account, and deleting the account removes it', async ({
+  browser,
+}) => {
+  const email = newEmail('history-offline');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await addTask(page, 'Offline task');
+  await expect.poll(() => savedSessions(page)).toEqual([]);
+  await page.clock.install();
+  await page.route('**/api/collection', (route) => route.abort());
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByLabel("what's it for?").selectOption({ label: 'Offline task' });
+  await page.getByRole('button', { name: '15 min', exact: true }).click();
+  await page.getByRole('button', { name: 'start · 15 min' }).click();
+  await page.clock.runFor(15 * 60_000 + 1_000);
+  await page.getByRole('button', { name: 'mark it done' }).click();
+  await expect(page.getByText('“Offline task” is done!')).toBeVisible();
+  await page.getByRole('button', { name: 'save it for later' }).click();
+  expect(await savedSessions(page)).toEqual([]);
+  await page.unroute('**/api/collection');
+  await comeBack(page);
+  await expect.poll(() => savedSessions(page)).toEqual(['Offline task']);
+
+  await page.getByRole('button', { name: 'delete account' }).click();
+  await page.getByRole('button', { name: 'delete for good' }).click();
+  await expect(googleButton(page)).toBeVisible();
+  await signUp(page, email);
+  await expect.poll(async () => (await savedCollection(page)).displayed).not.toBeNull();
+  expect(await savedSessions(page)).toEqual([]);
+});

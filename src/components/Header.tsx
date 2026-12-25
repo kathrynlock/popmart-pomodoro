@@ -17,7 +17,8 @@ function formatTime(seconds: number): string {
 
 export function Header({ userName, onRename }: HeaderProps) {
   const { state } = useAppState();
-  const { toggleSessionPopup, toggleTimer, resetTimer, openBlindbox } = useAppActions();
+  const { toggleSessionPopup, toggleTimer, resetTimer, openBlindbox, toggleHistory } =
+    useAppActions();
   const timer = state.timer;
   const pendingCount = state.pending.length;
 
@@ -46,12 +47,24 @@ export function Header({ userName, onRename }: HeaderProps) {
     }
   }
 
+  const focusTask = timer.active && timer.phase === 'work' ? state.focusTask : null;
+
   return (
     <header {...stylex.props(styles.header)}>
       <div {...stylex.props(styles.row, styles.greetingRow)}>
         <div>
           <div {...stylex.props(styles.greeting)}>{greetingMain}</div>
-          <div {...stylex.props(styles.greetingSub)}>{greetingSub}</div>
+          <div
+            title={focusTask?.title}
+            {...stylex.props(styles.greetingSub, focusTask && styles.focusTask)}
+          >
+            {focusTask ? `focusing on: ${focusTask.title}` : greetingSub}
+            {!timer.active && (
+              <button onClick={toggleHistory} {...stylex.props(styles.history)}>
+                focus history
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -152,6 +165,24 @@ const styles = stylex.create({
     color: '#B29BB8',
     letterSpacing: '0.2px',
     marginTop: '6px',
+  },
+  // One line, so a long title doesn't push the timer down.
+  focusTask: {
+    maxWidth: { default: '440px', [breakpoints.mobile]: 'calc(100vw - 32px)' },
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  history: {
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    color: '#8D7596',
+    fontSize: '13px',
+    fontWeight: 800,
+    marginLeft: '6px',
+    padding: '0 4px',
+    textDecoration: 'underline',
   },
   actions: {
     gap: '12px',

@@ -9,10 +9,11 @@ const withoutTokens = async <Account extends object>(account: Account) => ({
 
 async function deleteSavedData({ id }: { id: string }) {
   const { db, eq } = await import('void/db');
-  const { ownedBox, shelf, taskBoard } = await import('./db/schema.ts');
+  const { focusSession, ownedBox, shelf, taskBoard } = await import('./db/schema.ts');
   await db.batch([
     db.delete(taskBoard).where(eq(taskBoard.id, id)),
     db.delete(ownedBox).where(eq(ownedBox.userId, id)),
+    db.delete(focusSession).where(eq(focusSession.userId, id)),
     db.delete(shelf).where(eq(shelf.userId, id)),
   ]);
 }

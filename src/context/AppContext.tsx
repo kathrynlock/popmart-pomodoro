@@ -9,6 +9,7 @@ import {
   openNextBox,
   starterCollection,
 } from '../services/collection';
+import { mergeSessions, TITLE_LIMIT } from '../services/history';
 
 type Action =
   | { type: 'SET_TIMER'; payload: Partial<AppState['timer']> }
@@ -28,11 +29,20 @@ type Action =
   | { type: 'TOGGLE_COLLECTION' }
   | { type: 'TOGGLE_BLINDBOX' }
   | { type: 'TOGGLE_FIGURE_DETAIL'; payload?: string }
-  | { type: 'COMPLETE_WORK_PHASE'; payload: { kind: 'timer-work' | 'pomo-work'; boxId: string } }
+  | {
+      type: 'COMPLETE_WORK_PHASE';
+      payload: { kind: 'timer-work' | 'pomo-work'; boxId: string; endedAt: number };
+    }
   | { type: 'COMPLETE_BREAK_PHASE' }
   | { type: 'OPEN_BLINDBOX'; payload: number }
   | { type: 'USE_COLLECTION'; payload: Collection & { account: string | null } }
-  | { type: 'MERGE_COLLECTION'; payload: Partial<Collection> & Pick<Collection, 'boxes'> }
+  | {
+      type: 'MERGE_COLLECTION';
+      payload: Partial<Collection> &
+        Pick<Collection, 'boxes' | 'sessions'> & { archived: string[] };
+    }
+  | { type: 'SET_FOCUS_TASK'; payload: AppState['focusTask'] }
+  | { type: 'TOGGLE_HISTORY' }
   | { type: 'TOGGLE_SHELF'; payload: string }
   | { type: 'REORDER_SHELF'; payload: string[] }
   | { type: 'BLIND_BOX_SHAKE' }
@@ -55,6 +65,8 @@ const initialState: AppState = {
     active: false,
     box: 0,
   },
+  sessions: [],
+  focusTask: null,
   sessionMode: 'timer',
   timerMins: 45,
   pomoWork: 25,
@@ -63,6 +75,7 @@ const initialState: AppState = {
   showSessionPopup: false,
   showSessionComplete: false,
   showCollection: false,
+  showHistory: false,
   showAddTask: false,
   showBlindbox: false,
   showFigureDetail: false,
@@ -125,6 +138,12 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'TOGGLE_COLLECTION':
       return { ...state, showCollection: !state.showCollection };
 
+    case 'TOGGLE_HISTORY':
+      return { ...state, showHistory: !state.showHistory };
+
+    case 'SET_FOCUS_TASK':
+      return { ...state, focusTask: action.payload };
+
     case 'TOGGLE_BLINDBOX':
       return { ...state, showBlindbox: !state.showBlindbox };
 
@@ -162,6 +181,19 @@ function appReducer(state: AppState, action: Action): AppState {
           ...state.boxes,
           { id: action.payload.boxId, color: state.timer.box, figure: null },
         ]),
+        // The 10-second peek isn't worth recording.
+        sessions:
+          state.timer.total < 60
+            ? state.sessions
+            : [
+                ...state.sessions,
+                {
+                  id: action.payload.boxId,
+                  endedAt: action.payload.endedAt,
+                  seconds: state.timer.total,
+                  task: state.focusTask && state.focusTask.title.slice(0, TITLE_LIMIT),
+                },
+              ],
         showSessionComplete: true,
         completeKind: action.payload.kind,
         timer: { ...state.timer, running: false, active: false },
@@ -190,6 +222,7 @@ function appReducer(state: AppState, action: Action): AppState {
         ...countBoxes(action.payload.boxes),
         account: action.payload.account,
         displayed: action.payload.displayed,
+        sessions: action.payload.sessions,
       };
 
     case 'MERGE_COLLECTION':
@@ -197,6 +230,9 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         ...countBoxes(mergeBoxes(action.payload.boxes, state.boxes)),
         displayed: action.payload.displayed ?? state.displayed,
+        sessions: mergeSessions(action.payload.sessions, state.sessions).filter(
+          ({ id }) => !action.payload.archived.includes(id),
+        ),
       };
 
     case 'TOGGLE_SHELF':
@@ -298,10 +334,16 @@ export function useAppActions() {
     setSessionBox: (idx: number) => dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
+    toggleHistory: () => dispatch({ type: 'TOGGLE_HISTORY' }),
+    setFocusTask: (task: AppState['focusTask']) =>
+      dispatch({ type: 'SET_FOCUS_TASK', payload: task }),
     toggleBlindbox: () => dispatch({ type: 'TOGGLE_BLINDBOX' }),
     toggleFigureDetail: (id?: string) => dispatch({ type: 'TOGGLE_FIGURE_DETAIL', payload: id }),
     completeWorkPhase: (kind: 'timer-work' | 'pomo-work') =>
-      dispatch({ type: 'COMPLETE_WORK_PHASE', payload: { kind, boxId: crypto.randomUUID() } }),
+      dispatch({
+        type: 'COMPLETE_WORK_PHASE',
+        payload: { kind, boxId: crypto.randomUUID(), endedAt: Date.now() },
+      }),
     completeBreakPhase: () => dispatch({ type: 'COMPLETE_BREAK_PHASE' }),
     openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX', payload: 0 }),
     toggleShelf: (id: string) => dispatch({ type: 'TOGGLE_SHELF', payload: id }),

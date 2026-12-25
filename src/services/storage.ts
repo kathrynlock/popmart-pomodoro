@@ -1,5 +1,6 @@
 import type { AppState, OwnedBox, Task } from '../types';
 import { boxesFromCounts, type Collection, countBoxes, starterCollection } from './collection';
+import { isSession } from './history';
 
 const STORAGE_KEY = 'focus-friends-state';
 const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
@@ -77,6 +78,7 @@ function readCollection(key?: string): Collection | null {
   return {
     boxes: save.boxes.filter(isBox),
     displayed: Array.isArray(save.displayed) ? save.displayed : starterCollection.displayed,
+    sessions: Array.isArray(save.sessions) ? save.sessions.filter(isSession) : [],
   };
 }
 
@@ -93,23 +95,24 @@ export const storage = {
   getState(): Partial<AppState> {
     const { account } = readSave() ?? {};
     const saved = typeof account === 'string' ? readCollection(accountKey(account)) : null;
-    const { boxes, displayed } = saved ?? storage.getGuestCollection();
+    const { boxes, displayed, sessions } = saved ?? storage.getGuestCollection();
     return {
       ...pickPersisted(readSave() ?? {}),
       ...countBoxes(boxes),
       account: saved && account ? account : null,
       displayed,
+      sessions,
     };
   },
 
   setState(state: AppState): void {
-    const { account, boxes, collection, displayed, pending } = state;
+    const { account, boxes, collection, displayed, pending, sessions } = state;
     const settings = { ...pickPersisted(state), account };
     if (account) {
       writeSave(settings);
-      writeSave({ boxes, displayed }, accountKey(account));
+      writeSave({ boxes, displayed, sessions }, accountKey(account));
     } else {
-      writeSave({ ...settings, boxes, collection, displayed, pending });
+      writeSave({ ...settings, boxes, collection, displayed, pending, sessions });
     }
   },
 
@@ -124,6 +127,7 @@ export const storage = {
         save.pending ?? [2],
       ),
       displayed: save.displayed ?? starterCollection.displayed,
+      sessions: [],
     };
     // Saved right away, so a second tab reads these ids and doesn't make its own.
     writeSave(converted);
