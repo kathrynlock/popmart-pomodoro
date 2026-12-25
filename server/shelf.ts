@@ -1,23 +1,33 @@
-import type { Figure } from '../src/types/index.ts';
 import { FIGURE_SETS } from '../src/data/figures.ts';
 
-export type SharedFigure = Pick<Figure, 'id' | 'name' | 'rarity' | 'img' | 'color'> & {
-  set: string;
-};
-
-const figures = new Map<string, SharedFigure>(
+const figures = new Map(
   FIGURE_SETS.flatMap((set) =>
-    set.figures.map((figure) => [figure.id, { ...figure, set: set.name }]),
+    set.figures.map((figure) => [figure.id, { ...figure, set: set.name }] as const),
   ),
 );
 
-// A share link holds the shelf itself: figure ids joined by `_`, which no id contains. Nothing is
-// stored, and because unknown ids are dropped, a link can't put someone else's words on the site.
-export function readShelf(ids = ''): SharedFigure[] {
-  return [...new Set(ids.split('_'))].flatMap((id) => figures.get(id) ?? []);
+// Old links only list the shelf. A tilde introduces the optional rest of the collection.
+export function readShelf(ids = '') {
+  const [displayed, extra = ''] = ids.split('~');
+  const seen = new Set<string>();
+  function read(part: string) {
+    return part.split('_').flatMap((id) => {
+      const figure = figures.get(id);
+      if (!figure || seen.has(id)) return [];
+      seen.add(id);
+      return [figure];
+    });
+  }
+  const shelf = read(displayed);
+  const collection = read(extra);
+  const path =
+    shelf.map((f) => f.id).join('_') +
+    (collection.length ? '~' + collection.map((f) => f.id).join('_') : '');
+  const all = [...shelf, ...collection];
+  const subject = collection.length ? 'collection' : 'shelf';
+  const title = `a ${subject} of ${all.length} ${all.length === 1 ? 'friend' : 'friends'}`;
+  const shown = all.slice(0, 5);
+  return { shelf, collection, path, title, shown, more: all.length - shown.length };
 }
 
-export const shelfPath = (shelf: SharedFigure[]) => shelf.map(({ id }) => id).join('_');
-
-export const friendCount = ({ length }: SharedFigure[]) =>
-  `${length} ${length === 1 ? 'friend' : 'friends'}`;
+export type SharedShelf = ReturnType<typeof readShelf>;

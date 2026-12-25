@@ -1,14 +1,30 @@
 import { defineHandler } from 'void';
 import { html } from 'void/html';
-import { friendCount, readShelf, shelfPath } from '../../shelf.ts';
+import { readShelf, type SharedShelf } from '../../shelf.ts';
+
+function gallery(figures: SharedShelf['shelf']) {
+  return html`<ul>
+    ${figures.map(
+      (figure) =>
+        html`<li>
+          <img src="${figure.img}" alt="" style="background:${figure.color}" loading="lazy" />
+          <b>${figure.name}</b>
+          ${figure.rarity === 'secret' ? html`<strong>★ secret</strong>` : ''}
+          <small>${figure.set}</small>
+        </li>`,
+    )}
+  </ul>`;
+}
 
 // A plain page, so a shared shelf opens without loading the app.
 export const GET = defineHandler(async (c) => {
-  const shelf = readShelf(c.req.param('ids'));
-  if (!shelf.length) return c.redirect('/');
+  const { shelf, collection, path, title: heading, shown, more } = readShelf(c.req.param('ids'));
+  if (!shown.length) return c.redirect('/');
 
   const { origin } = new URL(c.req.url);
-  const title = `A shelf of ${friendCount(shelf)} · Focus Friends`;
+  const title = `${heading[0].toUpperCase()}${heading.slice(1)} · Focus Friends`;
+  const image = `${origin}/shelf-image/${path}?v=2`;
+  const alt = `${heading} featuring ${shown.map((f) => f.name).join(', ')}${more ? ` and ${more} more` : ''}`;
   const description = 'Collected one focus session at a time. Start a shelf of your own.';
 
   c.header('Cache-Control', 'public, max-age=3600');
@@ -30,15 +46,14 @@ export const GET = defineHandler(async (c) => {
           <meta property="og:site_name" content="Focus Friends" />
           <meta property="og:title" content="${title}" />
           <meta property="og:description" content="${description}" />
-          <meta property="og:url" content="${origin}/shelf/${shelfPath(shelf)}" />
-          <meta property="og:image" content="${origin}/shelf-image/${shelfPath(shelf)}" />
+          <meta property="og:url" content="${origin}/shelf/${path}" />
+          <meta property="og:image" content="${image}" />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
-          <meta
-            property="og:image:alt"
-            content="A Focus Friends shelf with ${friendCount(shelf)}"
-          />
+          <meta property="og:image:alt" content="${alt}" />
           <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:image" content="${image}" />
+          <meta name="twitter:image:alt" content="${alt}" />
           <link
             rel="stylesheet"
             href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@700;800&display=swap"
@@ -71,38 +86,66 @@ export const GET = defineHandler(async (c) => {
               margin: 10px 0 32px;
               color: #6e5a78;
             }
+            h2 {
+              margin: 0 0 16px;
+              font:
+                600 24px/1.15 Fredoka,
+                sans-serif;
+              color: #925478;
+            }
+            ul + h2 {
+              margin-top: 36px;
+            }
             ul {
               width: 100%;
-              max-width: 860px;
+              max-width: 940px;
               box-sizing: border-box;
               margin: 0;
-              padding: 28px 16px 14px;
+              padding: 18px 12px 0;
               display: flex;
               flex-wrap: wrap;
               justify-content: center;
-              gap: 20px 12px;
+              gap: 16px 12px;
               list-style: none;
               background: linear-gradient(#fdf0de, #f9e7ce);
               border-radius: 24px 24px 0 0;
-              border-bottom: 20px solid #e2c59b;
+              border-bottom: 16px solid #e2c59b;
             }
             li {
-              width: 120px;
-              font-size: 13px;
-              line-height: 1.25;
-              color: #7d5c3a;
+              width: min(166px, calc(50% - 6px));
+              box-sizing: border-box;
+              position: relative;
+              padding: 8px 8px 16px;
+              border-radius: 20px;
+              background: white;
+              box-shadow: 0 4px 10px #65466812;
+              font-size: 16px;
+              line-height: 1.2;
+              overflow-wrap: anywhere;
             }
             img {
               display: block;
-              width: 100px;
-              height: 100px;
-              margin: 0 auto 6px;
+              width: 100%;
+              aspect-ratio: 1;
+              margin-bottom: 10px;
               object-fit: contain;
-              filter: drop-shadow(0 9px 6px rgba(74, 59, 82, 0.22));
+              border-radius: 14px;
             }
             small {
               display: block;
-              color: #a8467a;
+              margin-top: 5px;
+              color: #755e7b;
+              font-size: 12px;
+            }
+            strong {
+              position: absolute;
+              top: -6px;
+              right: -3px;
+              padding: 4px 10px;
+              border-radius: 20px;
+              background: #ffe09b;
+              color: #704323;
+              font-size: 13px;
             }
             .start {
               margin-top: 36px;
@@ -117,17 +160,12 @@ export const GET = defineHandler(async (c) => {
           </style>
         </head>
         <body>
-          <h1>a shelf of ${friendCount(shelf)}</h1>
+          <h1>${heading}</h1>
           <p>Collected one focus session at a time.</p>
-          <ul>
-            ${shelf.map(
-              (figure) =>
-                html`<li>
-                  <img src="${figure.img}" alt="" />${figure.name}
-                  ${figure.rarity === 'secret' ? html`<small>★ secret</small>` : ''}
-                </li>`,
-            )}
-          </ul>
+          ${shelf.length && collection.length ? html`<h2>on the shelf</h2>` : ''}
+          ${shelf.length ? gallery(shelf) : ''}
+          ${shelf.length && collection.length ? html`<h2>also collected</h2>` : ''}
+          ${collection.length ? gallery(collection) : ''}
           <a class="start" href="/">start your own shelf</a>
         </body>
       </html>`,
