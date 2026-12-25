@@ -108,7 +108,7 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'ready' && (
           <div>
-            <div {...stylex.props(styles.readyTitle)}>your blind box is here!</div>
+            <h1 {...stylex.props(styles.readyTitle)}>your blind box is here!</h1>
             <div {...stylex.props(styles.readySubtitle)}>pick a box to open</div>
 
             <div {...stylex.props(styles.sets)}>
@@ -182,7 +182,7 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'shake' && (
           <div {...stylex.props(styles.shakePhase)}>
-            <div {...stylex.props(styles.shakeTitle)}>ooh… what could it be?</div>
+            <h1 {...stylex.props(styles.shakeTitle)}>ooh… what could it be?</h1>
             <div {...stylex.props(styles.shakeStage)}>
               <div {...stylex.props(styles.shakeGlow)} />
               <div {...stylex.props(styles.shakeBox, boxColor)}>
@@ -209,7 +209,7 @@ export function BlindBoxModal() {
               </div>
             </div>
 
-            <div {...stylex.props(styles.revealName)}>{fig.name}</div>
+            <h1 {...stylex.props(styles.revealName)}>{fig.name}</h1>
 
             {fig.rarity !== 'common' && (
               <div {...stylex.props(styles.rarity, rarityChips[fig.rarity])}>
@@ -247,7 +247,7 @@ export function BlindBoxModal() {
 
         {state.bbPhase === 'empty' && (
           <div {...stylex.props(styles.emptyPhase)}>
-            <div {...stylex.props(styles.emptyTitle)}>no boxes yet!</div>
+            <h1 {...stylex.props(styles.emptyTitle)}>no boxes yet!</h1>
             <div {...stylex.props(styles.emptyText)}>
               finish a focus session to earn a blind box.
               <br />

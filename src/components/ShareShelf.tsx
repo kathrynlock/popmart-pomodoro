@@ -42,9 +42,9 @@ export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[
       </button>
       {choose && (
         <dialog ref={dialog} aria-labelledby="share-title" {...stylex.props(styles.dialog)}>
-          <h2 id="share-title" {...stylex.props(styles.title)}>
+          <h1 id="share-title" {...stylex.props(styles.title)}>
             what would you like to share?
-          </h2>
+          </h1>
           <p {...stylex.props(styles.note)}>
             Anyone with the link can see the figures you choose. Your name and tasks stay private.
           </p>
@@ -108,7 +108,8 @@ const styles = stylex.create({
     fontWeight: 900,
     fontSize: '14px',
     whiteSpace: 'nowrap',
-    padding: 0,
+    padding: '4px 0',
+    margin: '-4px 0',
     transition: 'color 0.2s ease',
   },
 });

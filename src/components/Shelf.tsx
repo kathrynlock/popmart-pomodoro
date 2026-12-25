@@ -99,7 +99,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
     <section {...stylex.props(styles.section)}>
       <div {...stylex.props(styles.shelf)}>
         <div {...stylex.props(styles.top)}>
-          <div {...stylex.props(styles.label)}>my shelf</div>
+          <h2 {...stylex.props(styles.label)}>my shelf</h2>
           <div {...stylex.props(styles.links)}>
             {canShare && (!isEmpty || offShelf.length > 0) && (
               <ShareShelf ids={shelfFigures.map((f) => f.id)} offShelf={offShelf} />
@@ -212,6 +212,8 @@ const styles = stylex.create({
     },
     fontWeight: 900,
     fontSize: '14px',
+    padding: '4px 0',
+    margin: '-4px 0',
     display: 'flex',
     alignItems: 'center',
     gap: '6px',

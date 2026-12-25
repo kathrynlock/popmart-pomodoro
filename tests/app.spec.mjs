@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
-const card = (page, title) => page.getByRole('button', { name: new RegExp(title) }).first();
+const card = (page, title) => page.getByRole('listitem').filter({ hasText: title }).first();
 const readSave = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('focus-friends-state')));
 const totalFigures = (save) =>
@@ -15,11 +15,15 @@ test.beforeEach(async ({ page }) => {
 test('creates, moves and deletes a task across reloads', async ({ page }) => {
   const title = 'Pack a lunch';
   await page.getByTitle('add a task').first().click();
-  await page.getByPlaceholder('what needs doing?').fill(title);
+  await page.getByLabel('what needs doing?').fill(title);
   await page.getByRole('button', { name: 'add it' }).click();
-  await card(page, title).getByRole('button', { name: 'start ›' }).click();
+  await card(page, title)
+    .getByRole('button', { name: /^start / })
+    .click();
   await page.reload();
-  await card(page, title).getByRole('button', { name: 'done ›' }).click();
+  await card(page, title)
+    .getByRole('button', { name: /^done / })
+    .click();
   await card(page, title).getByTitle('remove').click();
   await page.reload();
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
@@ -30,7 +34,7 @@ test('two tabs share the tasks, and neither overwrites the other', async ({ page
   await second.goto('/');
   const add = async (tab, title) => {
     await tab.getByTitle('add a task').first().click();
-    await tab.getByPlaceholder('what needs doing?').fill(title);
+    await tab.getByLabel('what needs doing?').fill(title);
     await tab.getByRole('button', { name: 'add it' }).click();
   };
   await add(page, 'From tab one');
@@ -60,7 +64,7 @@ test('without browser storage, tasks last as long as the tab', async ({ page }) 
   await page.getByRole('button', { name: 'skip', exact: true }).click();
   for (const title of ['First', 'Second']) {
     await page.getByTitle('add a task').first().click();
-    await page.getByPlaceholder('what needs doing?').fill(title);
+    await page.getByLabel('what needs doing?').fill(title);
     await page.getByRole('button', { name: 'add it' }).click();
   }
   await expect(page.getByText('First', { exact: true })).toBeVisible();
@@ -71,9 +75,11 @@ test('starting a task reveals it in a full in-progress column', async ({ page })
   await page.setViewportSize({ width: 1280, height: 680 });
   const title = 'Pack a lunch';
   await page.getByTitle('add a task').click();
-  await page.getByPlaceholder('what needs doing?').fill(title);
+  await page.getByLabel('what needs doing?').fill(title);
   await page.getByRole('button', { name: 'add it' }).click();
-  await card(page, title).getByRole('button', { name: 'start ›' }).click();
+  await card(page, title)
+    .getByRole('button', { name: /^start / })
+    .click();
 
   const progress = page.locator('main section').filter({ hasText: 'in progress' });
   await expect(card(progress, title)).toBeInViewport({ ratio: 0.99 });
@@ -90,7 +96,9 @@ test('the confetti canvas is full-screen only while confetti falls', async ({ pa
     height: innerHeight * devicePixelRatio,
   }));
   await expect.poll(canvas).toEqual({ width: 0, height: 0 });
-  await card(page, 'Write the blog intro').getByRole('button', { name: 'done ›' }).click();
+  await card(page, 'Write the blog intro')
+    .getByRole('button', { name: /^done / })
+    .click();
   expect(await canvas()).toEqual(full);
   await expect.poll(canvas, { timeout: 10_000 }).toEqual({ width: 0, height: 0 });
 });
@@ -122,10 +130,10 @@ test('dragging a task changes its column across reloads', async ({ page }) => {
   await page.mouse.move(source.x + 35, source.y + 20, { steps: 5 });
   await page.mouse.move(target.x + 10, target.y + 10, { steps: 25 });
   await page.mouse.up();
-  await expect(card(page, title).getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(card(page, title).getByRole('button', { name: /^back / })).toBeVisible();
   await page.reload();
-  await expect(card(page, title).getByRole('button', { name: '‹ back' })).toBeVisible();
-  await expect(card(page, title).getByRole('button', { name: 'done ›' })).toHaveCount(0);
+  await expect(card(page, title).getByRole('button', { name: /^back / })).toBeVisible();
+  await expect(card(page, title).getByRole('button', { name: /^done / })).toHaveCount(0);
 });
 
 test('finishing a focus session earns one box and opening it saves one figure', async ({
@@ -171,9 +179,9 @@ test('the session clock shows the time that passed, even when timer callbacks ar
   // Pausing mid-second keeps the part second, and paused time doesn't count.
   for (let i = 0; i < 5; i++) {
     await page.clock.runFor(400);
-    await page.getByRole('button', { name: 'II' }).click();
+    await page.getByRole('button', { name: 'pause' }).click();
     await page.clock.fastForward(5 * 60_000);
-    await page.getByRole('button', { name: '▶' }).click();
+    await page.getByRole('button', { name: 'resume' }).click();
   }
   await expect(header).toContainText('20:02 / 45:00');
   await page.getByTitle('end session').click();
@@ -234,13 +242,13 @@ test('a running timer survives a reload, a pause and a closed app, and earns one
   await expect(header).toContainText(/1:0\d \/ 45:00/);
   await expect(header).toContainText('focusing on: Write the blog intro');
 
-  await page.getByRole('button', { name: 'II' }).click();
+  await page.getByRole('button', { name: 'pause' }).click();
   await page.reload();
   await expect(page.getByTitle('end session')).toBeVisible();
   await page.clock.runFor(60_000);
   await expect(header).toContainText('paused');
   await expect(header).toContainText(/1:0\d \/ 45:00/);
-  await page.getByRole('button', { name: '▶' }).click();
+  await page.getByRole('button', { name: 'resume' }).click();
 
   // The time runs out while the app is closed.
   const end = await page.evaluate(
@@ -314,9 +322,9 @@ test('the end of a focus block and of a break each chime and notify once', async
   await expect(page).toHaveTitle('25:00 focus · Focus Friends');
   await page.clock.runFor(61_000);
   await expect(page).toHaveTitle('23:59 focus · Focus Friends');
-  await page.getByRole('button', { name: 'II' }).click();
+  await page.getByRole('button', { name: 'pause' }).click();
   await expect(page).toHaveTitle('23:59 paused · Focus Friends');
-  await page.getByRole('button', { name: '▶' }).click();
+  await page.getByRole('button', { name: 'resume' }).click();
   expect(await alerts(page)).toEqual({ notes: 0, notices: [], asked: 1 });
 
   await page.clock.fastForward(24 * 60_000);
@@ -357,10 +365,10 @@ test('tabs share one timer, which earns one box and alerts once', async ({ page 
   await expect(second.locator('header')).toContainText('focusing on: Write the blog intro');
 
   // Either tab controls it.
-  await second.getByRole('button', { name: 'II' }).click();
+  await second.getByRole('button', { name: 'pause' }).click();
   await expect(page.locator('header')).toContainText('paused');
   await page.clock.runFor(60_000);
-  await page.getByRole('button', { name: '▶' }).click();
+  await page.getByRole('button', { name: 'resume' }).click();
   await expect(second.locator('header')).toContainText('0:00 / 45:00');
   await expect(second.locator('header')).not.toContainText('paused');
 
@@ -608,6 +616,78 @@ test('the focus history adds up the last seven days', async ({ page }) => {
   );
 });
 
+test('every button and field has its own name, a heading above it and room to tap', async ({
+  page,
+}) => {
+  const check = async (scope, where) => {
+    const controls = await scope.evaluate((root) =>
+      [...root.querySelectorAll('button, a, input, textarea, select')].map((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        const words = (element.ariaLabel ?? element.labels?.[0]?.textContent ?? element.innerText)
+          .replace(/\s+/g, ' ')
+          .trim();
+        return { words, size: Math.min(width, height), off: element.disabled };
+      }),
+    );
+    expect(controls.length, where).toBeGreaterThan(0);
+    for (const { words, size } of controls) {
+      expect(words, where).toMatch(/[a-z0-9]{2}/i);
+      expect(size, `${where}: ${words}`).toBeGreaterThanOrEqual(24);
+    }
+    const names = controls.filter(({ off }) => !off).map(({ words }) => words);
+    expect(names, where).toEqual([...new Set(names)]);
+    await expect(scope.getByRole('heading', { level: 1 }), where).toHaveCount(1);
+  };
+  const button = (name) => page.getByRole('button', { name });
+
+  await check(page.locator('body'), 'the page');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'backlog',
+    'in progress',
+    'done',
+    'my shelf',
+  ]);
+  const inProgress = page.locator('main section').filter({ hasText: 'in progress' });
+  await expect(inProgress.getByRole('listitem')).toHaveCount(2);
+
+  for (const opener of [
+    button('start session'),
+    button('add a task'),
+    button(/^open your blind boxes/),
+    button('focus history'),
+    button(/view my collection/),
+    page.locator('section').getByRole('button', { name: 'Genesis' }),
+  ]) {
+    await opener.click();
+    await check(
+      page.getByRole('dialog'),
+      await page.getByRole('dialog').getAttribute('aria-label'),
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+
+  await button('start session').click();
+  const session = page.getByRole('dialog');
+  const chosen = session.locator('[aria-pressed="true"]');
+  await expect(chosen).toHaveText([/just a timer/, '45 min', /sound on/, '']);
+  await session.getByRole('button', { name: 'sky box' }).click();
+  await session.getByRole('button', { name: '5 minutes more' }).click();
+  await expect(session.getByText('50:00')).toBeVisible();
+  await expect(chosen).toHaveText([/just a timer/, /sound on/, '']);
+  await expect(chosen.last()).toHaveAccessibleName('sky box');
+  await session.getByRole('button', { name: /pomodoro/ }).click();
+  await check(session, 'pomodoro');
+});
+
+test('Enter in the title adds the task', async ({ page }) => {
+  await page.getByRole('button', { name: 'add a task' }).click();
+  await page.getByLabel('what needs doing?').fill('Typed quickly');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(card(page, 'Typed quickly')).toBeVisible();
+});
+
 const focusIn = (locator) =>
   locator.evaluate((element) => element.contains(document.activeElement));
 
@@ -618,7 +698,7 @@ test('every window keeps the keyboard inside, closes on Escape and gives the foc
   const windows = [
     [button('start session'), 'start a session'],
     [page.getByTitle('add a task').first(), 'add a task'],
-    [button(/^🎁/), 'blind box'],
+    [button(/^open your blind boxes/), 'blind box'],
     [button('focus history'), 'focus history'],
     [button(/view my collection/), 'my collection'],
     [page.locator('section').getByRole('button', { name: 'Genesis' }), 'Genesis'],
@@ -672,7 +752,7 @@ test('Escape can’t skip the welcome or an opening box, and confetti falls in f
 
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 60_000);
-  await page.getByRole('button', { name: /^🎁/ }).click();
+  await page.getByRole('button', { name: /^open your blind boxes/ }).click();
   const box = page.getByRole('dialog', { name: 'blind box' });
   await box
     .getByTitle(/^open a/)

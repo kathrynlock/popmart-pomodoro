@@ -74,7 +74,7 @@ export function SessionCompleteModal() {
   return (
     <Modal label={title} onClose={closeComplete}>
       <div {...stylex.props(styles.card)}>
-        <div {...stylex.props(styles.title)}>{title}</div>
+        <h1 {...stylex.props(styles.title)}>{title}</h1>
         <div {...stylex.props(styles.text)}>{text}</div>
 
         {task && task.status !== 'done' && ck !== 'pomo-break' && (

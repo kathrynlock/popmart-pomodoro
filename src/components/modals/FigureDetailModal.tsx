@@ -72,7 +72,7 @@ export function FigureDetailModal() {
         </div>
 
         <div {...stylex.props(styles.body)}>
-          <div {...stylex.props(styles.name)}>{fig.name}</div>
+          <h1 {...stylex.props(styles.name)}>{fig.name}</h1>
 
           {isSecret && <div {...stylex.props(styles.rarity)}>{fig.rarity}</div>}
 
@@ -97,16 +97,14 @@ export function FigureDetailModal() {
 
           {setmates.length > 0 && (
             <div {...stylex.props(styles.setmates)}>
-              <div {...stylex.props(styles.setmatesLabel)}>also in {set.name}</div>
+              <h2 {...stylex.props(styles.setmatesLabel)}>also in {set.name}</h2>
               <div {...stylex.props(styles.setmateList)}>
                 {setmates.map((m) => (
                   <button
                     key={m.id}
-                    onClick={() => {
-                      if (m.owned) {
-                        toggleFigureDetail(m.id);
-                      }
-                    }}
+                    disabled={!m.owned}
+                    aria-label={m.owned ? undefined : 'not found yet'}
+                    onClick={() => toggleFigureDetail(m.id)}
                     {...stylex.props(styles.setmate, m.owned && styles.setmateOwned)}
                   >
                     {m.owned ? (

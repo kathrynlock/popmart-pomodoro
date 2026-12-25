@@ -19,6 +19,7 @@ export function Greeting({ name, onRename }: GreetingProps) {
       <button
         disabled={!onRename}
         onClick={() => setEditing(true)}
+        aria-label={name ? 'change your name' : 'add your name'}
         title={name ? 'change your name' : 'add your name'}
         {...stylex.props(styles.edit)}
       >
@@ -91,7 +92,8 @@ const styles = stylex.create({
     fontSize: '20px',
     lineHeight: 1,
     marginLeft: '4px',
-    padding: '0 8px',
+    padding: '4px 8px',
+    marginBlock: '-4px',
     transition: 'color 0.2s ease',
     verticalAlign: 'middle',
   },

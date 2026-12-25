@@ -69,18 +69,20 @@ export function SessionModal() {
   return (
     <Modal label="start a session" onClose={toggleSessionPopup}>
       <div {...stylex.props(styles.card)}>
-        <div {...stylex.props(styles.title)}>start a session</div>
+        <h1 {...stylex.props(styles.title)}>start a session</h1>
         <div {...stylex.props(styles.subtitle)}>pick your focus style</div>
 
-        <div {...stylex.props(styles.modeSwitch)}>
+        <div role="group" aria-label="focus style" {...stylex.props(styles.modeSwitch)}>
           <button
             onClick={() => setSessionMode('timer')}
+            aria-pressed={isTimerMode}
             {...stylex.props(styles.mode, isTimerMode && styles.modeSelected)}
           >
             ⏱ just a timer
           </button>
           <button
             onClick={() => setSessionMode('pomodoro')}
+            aria-pressed={!isTimerMode}
             {...stylex.props(styles.mode, !isTimerMode && styles.modeSelected)}
           >
             🍅 pomodoro
@@ -93,15 +95,17 @@ export function SessionModal() {
             <div {...stylex.props(styles.stepper)}>
               <button
                 onClick={() => setTimerMins(clamp(state.timerMins - 5, 5, 120))}
+                aria-label="5 minutes less"
                 {...stylex.props(styles.step, styles.minus)}
               >
                 –
               </button>
-              <div {...stylex.props(styles.minutes)}>
+              <div aria-live="polite" {...stylex.props(styles.minutes)}>
                 {String(state.timerMins).padStart(2, '0')}:00
               </div>
               <button
                 onClick={() => setTimerMins(clamp(state.timerMins + 5, 5, 120))}
+                aria-label="5 minutes more"
                 {...stylex.props(styles.step, styles.plus)}
               >
                 +
@@ -112,6 +116,7 @@ export function SessionModal() {
                 <button
                   key={m}
                   onClick={() => setTimerMins(m)}
+                  aria-pressed={state.timerMins === m}
                   {...stylex.props(styles.preset, state.timerMins === m && styles.presetSelected)}
                 >
                   {m} min
@@ -128,13 +133,17 @@ export function SessionModal() {
               <div {...stylex.props(styles.pomoStepper)}>
                 <button
                   onClick={() => setPomoWork(clamp(state.pomoWork - 5, 5, 90))}
+                  aria-label="focus 5 minutes less"
                   {...stylex.props(styles.smallStep, styles.focusStep)}
                 >
                   –
                 </button>
-                <span {...stylex.props(styles.pomoValue)}>{state.pomoWork} min</span>
+                <span aria-live="polite" {...stylex.props(styles.pomoValue)}>
+                  {state.pomoWork} min
+                </span>
                 <button
                   onClick={() => setPomoWork(clamp(state.pomoWork + 5, 5, 90))}
+                  aria-label="focus 5 minutes more"
                   {...stylex.props(styles.smallStep, styles.focusStep)}
                 >
                   +
@@ -148,13 +157,17 @@ export function SessionModal() {
               <div {...stylex.props(styles.pomoStepper)}>
                 <button
                   onClick={() => setPomoBreak(clamp(state.pomoBreak - 1, 1, 30))}
+                  aria-label="break 1 minute less"
                   {...stylex.props(styles.smallStep, styles.breakStep)}
                 >
                   –
                 </button>
-                <span {...stylex.props(styles.pomoValue)}>{state.pomoBreak} min</span>
+                <span aria-live="polite" {...stylex.props(styles.pomoValue)}>
+                  {state.pomoBreak} min
+                </span>
                 <button
                   onClick={() => setPomoBreak(clamp(state.pomoBreak + 1, 1, 30))}
+                  aria-label="break 1 minute more"
                   {...stylex.props(styles.smallStep, styles.breakStep)}
                 >
                   +
@@ -249,11 +262,13 @@ export function SessionModal() {
           <div {...stylex.props(styles.rewardNote)}>
             you'll open it when you finish — no takebacks!
           </div>
-          <div {...stylex.props(styles.boxes)}>
+          <div role="group" aria-label="reward box" {...stylex.props(styles.boxes)}>
             {BLIND_BOXES.map((box, i) => (
               <button
                 key={i}
                 onClick={() => setSessionBox(i)}
+                aria-label={`${box.name} box`}
+                aria-pressed={state.sessionBox === i}
                 {...stylex.props(styles.box, state.sessionBox === i && styles.boxSelected)}
               >
                 <div {...stylex.props(styles.swatch, boxFill.color(box.color))}>
@@ -600,6 +615,8 @@ const styles = stylex.create({
     cursor: 'pointer',
     background: 'transparent',
     fontWeight: 800,
+    padding: '4px 8px',
+    marginBlock: '-4px',
     transition: 'color 0.2s ease',
   },
   peek: {

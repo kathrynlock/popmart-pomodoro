@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const password = 'synthetic-password-123';
 const newEmail = (label) =>
   `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
-const card = (page, title) => page.getByRole('button', { name: new RegExp(title) }).first();
+const card = (page, title) => page.getByRole('listitem').filter({ hasText: title }).first();
 const task = (page, title) => page.getByText(title, { exact: true });
 
 const devices = [];
@@ -60,7 +60,7 @@ const signUp = (page, email) => signIn(page, email, 'sign-up');
 
 async function addTask(page, title) {
   await page.getByTitle('add a task').first().click();
-  await page.getByPlaceholder('what needs doing?').fill(title);
+  await page.getByLabel('what needs doing?').fill(title);
   await page.getByRole('button', { name: 'add it' }).click();
   await expect(task(page, title)).toBeVisible();
 }
@@ -101,16 +101,18 @@ test('two signed-in devices share creates, moves and deletes', async ({ browser 
   const phone = await openDevice(browser);
   await signIn(phone, email);
   await expect(task(phone, 'Shared errand')).toBeVisible();
-  await card(phone, 'Shared errand').getByRole('button', { name: 'start ›' }).click();
-  await expect(card(phone, 'Shared errand').getByRole('button', { name: 'done ›' })).toBeVisible();
+  await card(phone, 'Shared errand')
+    .getByRole('button', { name: /^start / })
+    .click();
+  await expect(card(phone, 'Shared errand').getByRole('button', { name: /^done / })).toBeVisible();
 
-  await expect(card(laptop, 'Shared errand').getByRole('button', { name: 'done ›' })).toBeVisible();
+  await expect(card(laptop, 'Shared errand').getByRole('button', { name: /^done / })).toBeVisible();
 
   await drag(laptop, 'Second errand', 'Shared errand');
-  await expect(card(laptop, 'Second errand').getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(card(laptop, 'Second errand').getByRole('button', { name: /^back / })).toBeVisible();
   await expect.poll(() => savedTitles(laptop)).toEqual(['Second errand', 'Shared errand']);
   await expect(phone.getByText(/errand$/)).toHaveText(['Second errand', 'Shared errand']);
-  await expect(card(phone, 'Second errand').getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(card(phone, 'Second errand').getByRole('button', { name: /^back / })).toBeVisible();
 
   await card(phone, 'Shared errand').getByTitle('remove').click();
   await expect(task(phone, 'Shared errand')).toHaveCount(0);
@@ -136,9 +138,13 @@ test('edits from a device with an out-of-date board combine with newer ones', as
   await card(laptop, 'Deleted errand').getByTitle('remove').click();
   await expect.poll(() => savedTitles(laptop)).toEqual(['Shared errand', 'Laptop change']);
   // A change to a task another device deleted does nothing.
-  await card(phone, 'Deleted errand').getByRole('button', { name: 'start ›' }).click();
+  await card(phone, 'Deleted errand')
+    .getByRole('button', { name: /^start / })
+    .click();
   await addTask(phone, 'Phone change');
-  await card(phone, 'Shared errand').getByRole('button', { name: 'start ›' }).click();
+  await card(phone, 'Shared errand')
+    .getByRole('button', { name: /^start / })
+    .click();
 
   const titles = ['Shared errand', 'Laptop change', 'Phone change'];
   await expect.poll(() => savedTitles(phone)).toEqual(titles);
@@ -176,10 +182,12 @@ test('quick changes on one device all save, in order, while earlier ones are in 
     await route.continue();
   });
   for (const title of ['First quick', 'Second quick', 'Third quick']) {
-    await card(page, title).getByRole('button', { name: 'start ›' }).click();
+    await card(page, title)
+      .getByRole('button', { name: /^start / })
+      .click();
   }
   await card(page, 'Second quick').getByTitle('remove').click();
-  await expect(page.getByRole('button', { name: 'done ›', exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^done / })).toHaveCount(2);
   await page.unrouteAll({ behavior: 'wait' });
 
   await expect
@@ -226,7 +234,9 @@ test('changes made while the server can’t be reached survive a reload and sync
   await expect(task(other, 'Remove me')).toBeVisible();
 
   await page.context().setOffline(true);
-  await card(page, 'Move me').getByRole('button', { name: 'start ›' }).click();
+  await card(page, 'Move me')
+    .getByRole('button', { name: /^start / })
+    .click();
   await card(page, 'Remove me').getByTitle('remove').click();
   await addTask(page, 'Added offline');
   await expect(page.getByText('3 changes waiting to sync')).toBeVisible();
@@ -237,7 +247,7 @@ test('changes made while the server can’t be reached survive a reload and sync
   await page.context().route('**/fate', (route) => route.abort());
   await page.context().setOffline(false);
   await page.reload();
-  await expect(card(page, 'Move me').getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(card(page, 'Move me').getByRole('button', { name: /^back / })).toBeVisible();
   await expect(task(page, 'Added offline')).toBeVisible();
   await expect(task(page, 'Remove me')).toHaveCount(0);
   await expect(page.getByText(/changes waiting to sync/)).toBeVisible();
@@ -259,7 +269,7 @@ test('changes made while the server can’t be reached survive a reload and sync
     await expect(task(device, 'Added elsewhere')).toBeVisible();
     await expect(task(device, 'Added offline')).toHaveCount(1);
     await expect(task(device, 'Remove me')).toHaveCount(0);
-    await expect(card(device, 'Move me').getByRole('button', { name: '‹ back' })).toBeVisible();
+    await expect(card(device, 'Move me').getByRole('button', { name: /^back / })).toBeVisible();
   }
 });
 
@@ -605,7 +615,7 @@ async function openBox(page, roll) {
   await page.getByText('🎁').click();
   await page.getByTitle('open a Nyota — I Am the Seasons box').click();
   await expect(page.getByText(/everyday little friend|shimmers!|lucky you!/).first()).toBeVisible();
-  await page.locator('button:not([title])', { hasText: /^×$/ }).click();
+  await page.getByRole('button', { name: 'close', exact: true }).click();
 }
 
 for (const waiting of [1, 2]) {
@@ -1226,9 +1236,9 @@ test('devices share one timer, which any of them can pause, end or finish', asyn
 
   await startSession(laptop, /^start · 45 min/, 'Shared task');
   await expect(phone.locator('header')).toContainText('focusing on: Shared task');
-  await phone.getByRole('button', { name: 'II' }).click();
+  await phone.getByRole('button', { name: 'pause' }).click();
   await expect(laptop.locator('header')).toContainText('paused');
-  await laptop.getByRole('button', { name: '▶' }).click();
+  await laptop.getByRole('button', { name: 'resume' }).click();
   await expect(phone.locator('header')).toContainText('focusing…');
   await phone.getByTitle('end session').click();
   await isIdle(laptop);
@@ -1265,7 +1275,7 @@ test('a device that was offline follows the newest change, and its own reaches t
 
   // The laptop pauses offline, then the phone ends the session: the end is newer.
   await laptop.context().setOffline(true);
-  await laptop.getByRole('button', { name: 'II' }).click();
+  await laptop.getByRole('button', { name: 'pause' }).click();
   await phone.getByTitle('end session').click();
   await laptop.context().setOffline(false);
   await comeBack(laptop);
