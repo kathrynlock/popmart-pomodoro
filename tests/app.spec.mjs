@@ -36,6 +36,22 @@ test('starting a task reveals it in a full in-progress column', async ({ page })
   await expect(card(progress, title)).toBeInViewport({ ratio: 0.99 });
 });
 
+test('the confetti canvas is full-screen only while confetti falls', async ({ page }) => {
+  const canvas = () =>
+    page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      return { width: c.width, height: c.height };
+    });
+  const full = await page.evaluate(() => ({
+    width: innerWidth * devicePixelRatio,
+    height: innerHeight * devicePixelRatio,
+  }));
+  await expect.poll(canvas).toEqual({ width: 0, height: 0 });
+  await card(page, 'Write the blog intro').getByRole('button', { name: 'done ›' }).click();
+  expect(await canvas()).toEqual(full);
+  await expect.poll(canvas, { timeout: 10_000 }).toEqual({ width: 0, height: 0 });
+});
+
 test('dragging a task changes its column across reloads', async ({ page }) => {
   const title = 'Sketch the onboarding flow';
   const source = await page.getByText(title, { exact: true }).boundingBox();
