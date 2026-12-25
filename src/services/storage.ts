@@ -21,7 +21,7 @@ function pickPersisted(state: Partial<AppState>): Partial<AppState> {
   return result as Partial<AppState>;
 }
 
-type Save = Partial<AppState> & { tasks?: unknown };
+type Save = Partial<AppState> & { name?: unknown; tasks?: unknown };
 
 function readSave(key = STORAGE_KEY): Save | null {
   try {
@@ -151,8 +151,20 @@ export const storage = {
     writeSave({ tasks }, accountKey(account));
   },
 
-  removeAccountTasks(account: string): void {
-    if (readTasks(accountKey(account))) writeSave({ tasks: undefined }, accountKey(account));
+  getAccountName(): string | null {
+    const { account } = readSave() ?? {};
+    const name = typeof account === 'string' ? readSave(accountKey(account))?.name : null;
+    return typeof name === 'string' ? name : null;
+  },
+
+  setAccountName(account: string, name: string): void {
+    writeSave({ name }, accountKey(account));
+  },
+
+  // Signing out forgets both.
+  removeAccountCopies(account: string): void {
+    const key = accountKey(account);
+    if (readSave(key)) writeSave({ name: undefined, tasks: undefined }, key);
   },
 
   // The browser's own boxes go to the first account that signs in here, and to no other.

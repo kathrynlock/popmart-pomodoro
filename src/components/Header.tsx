@@ -1,9 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
+import type { ReactNode } from 'react';
 import { useAppState, useAppActions } from '../context/AppContext';
+import { Greeting } from './Greeting';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 interface HeaderProps {
-  userName?: string;
+  userName: string;
+  onRename?: (name: string) => Promise<void> | void;
 }
 
 function formatTime(seconds: number): string {
@@ -12,7 +15,7 @@ function formatTime(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function Header({ userName }: HeaderProps) {
+export function Header({ userName, onRename }: HeaderProps) {
   const { state } = useAppState();
   const { toggleSessionPopup, toggleTimer, resetTimer, openBlindbox } = useAppActions();
   const timer = state.timer;
@@ -20,7 +23,7 @@ export function Header({ userName }: HeaderProps) {
 
   const nameSuffix = userName ? `, ${userName}` : '';
 
-  let greetingMain = `hey there${nameSuffix}!`;
+  let greetingMain: ReactNode = <Greeting name={userName} onRename={onRename} />;
   let greetingSub = 'what shall we get done today?';
 
   if (timer.active && timer.phase === 'break') {

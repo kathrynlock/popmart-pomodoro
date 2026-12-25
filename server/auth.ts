@@ -1,4 +1,5 @@
 import { defineAuth } from 'void/auth';
+import { z } from 'zod';
 
 // Google signs people in, and the app never calls Google for them afterwards, so its tokens
 // aren't kept.
@@ -26,6 +27,14 @@ export default defineAuth(({ defaults }) => ({
   session: { ...defaults.session, freshAge: 0 },
   user: {
     ...defaults.user,
+    additionalFields: {
+      // What the app calls the person. Null until they choose; empty means no name.
+      nickname: {
+        type: 'string',
+        required: false,
+        validator: { input: z.string().trim().max(30).nullable() },
+      },
+    },
     deleteUser: {
       enabled: true,
       // Saved data goes first, so a failure leaves the account in place to try again. It goes

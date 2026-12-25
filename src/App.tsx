@@ -30,14 +30,24 @@ function loadName(): string | null {
 
 type BoardProvider = ComponentType<{ children: ReactNode }>;
 
+// `save` is missing until the account can take a new name.
+export type AccountName = { name: string; save?: (name: string) => Promise<void> };
+
+const useNoAccountName = (): AccountName | null => null;
+
 interface AppProps {
   BoardProvider?: BoardProvider;
+  useAccountName?: (typedName: string | null) => AccountName | null; // null while signed out
   canShareShelf?: boolean; // the server has the /shelf page that links open
 }
 
-function AppContent({ BoardProvider = GuestBoard, canShareShelf = false }: AppProps) {
+function AppContent({
+  BoardProvider = GuestBoard,
+  canShareShelf = false,
+  useAccountName = useNoAccountName,
+}: AppProps) {
   const [storedName, setStoredName] = useState<string | null>(loadName);
-  const userName = storedName || undefined;
+  const accountName = useAccountName(storedName);
 
   const saveName = (name: string) => {
     setStoredName(name);
@@ -83,7 +93,10 @@ function AppContent({ BoardProvider = GuestBoard, canShareShelf = false }: AppPr
     <ParticleCanvas>
       <div {...stylex.props(styles.app)}>
         <Atmosphere />
-        <Header userName={userName} />
+        <Header
+          onRename={accountName ? accountName.save : saveName}
+          userName={accountName?.name ?? storedName ?? ''}
+        />
         <BoardProvider>
           <TaskBoard />
           <AddTaskModal />
@@ -95,7 +108,9 @@ function AppContent({ BoardProvider = GuestBoard, canShareShelf = false }: AppPr
         <CollectionModal />
         <FigureDetailModal />
         <SessionCompleteModal />
-        {storedName === null && <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />}
+        {storedName === null && !accountName && (
+          <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />
+        )}
       </div>
     </ParticleCanvas>
   );
