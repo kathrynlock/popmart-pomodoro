@@ -1,11 +1,13 @@
-import type { AppState, OwnedBox, Task } from '../types';
+import type { AppState, OwnedBox, SavedTimer, Task } from '../types';
 import { boxesFromCounts, type Collection, countBoxes, starterCollection } from './collection';
 import { isSession } from './history';
 
 const STORAGE_KEY = 'focus-friends-state';
+const TIMER_KEY = 'focus-friends-timer';
 const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
 
-// Only these keys are persisted; timer and modal/UI state always start fresh.
+// Only these keys are persisted here. The running timer has its own key, and modal/UI state always
+// starts fresh.
 const PERSISTED_KEYS = [
   'sessionMode',
   'timerMins',
@@ -71,6 +73,22 @@ function isBox(value: unknown): value is OwnedBox {
     typeof value.color === 'number' &&
     'figure' in value &&
     (value.figure === null || typeof value.figure === 'string')
+  );
+}
+
+function isRunningTimer(value: unknown): value is AppState['timer'] {
+  if (typeof value !== 'object' || value === null) return false;
+  const timer = value as Partial<Record<keyof AppState['timer'], unknown>>;
+  return (
+    typeof timer.id === 'string' &&
+    timer.id !== '' &&
+    (timer.mode === 'timer' || timer.mode === 'pomodoro') &&
+    (timer.phase === 'work' || timer.phase === 'break') &&
+    [timer.work, timer.brk, timer.total, timer.left, timer.endsAt, timer.box].every(
+      Number.isFinite,
+    ) &&
+    typeof timer.running === 'boolean' &&
+    timer.active === true
   );
 }
 
@@ -197,6 +215,22 @@ export const storage = {
       localStorage.removeItem(GUEST_OWNER_KEY);
     } catch {
       // Without storage nothing was claimed.
+    }
+  },
+
+  getTimer(): SavedTimer | null {
+    const { timer, focusTask } = (readSave(TIMER_KEY) ?? {}) as Partial<SavedTimer>;
+    if (!isRunningTimer(timer)) return null;
+    const picked = typeof focusTask?.id === 'number' && typeof focusTask.title === 'string';
+    return { timer, focusTask: picked ? focusTask : null };
+  },
+
+  setTimer(saved: SavedTimer | null): void {
+    if (saved) return writeSave(saved, TIMER_KEY);
+    try {
+      localStorage.removeItem(TIMER_KEY);
+    } catch {
+      // Without storage there is nothing to remove.
     }
   },
 

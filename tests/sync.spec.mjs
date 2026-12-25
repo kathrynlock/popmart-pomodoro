@@ -985,3 +985,38 @@ test('a session finished offline reaches the account, and deleting the account r
   await expect.poll(async () => (await savedCollection(page)).displayed).not.toBeNull();
   expect(await savedSessions(page)).toEqual([]);
 });
+
+test('a session that ran out while the app was closed reaches the account, and signing out forgets its task', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail('timer-closed'));
+  await addTask(page, 'Closed-app task');
+  const { waiting } = await savedCollection(page);
+  const start = async () => {
+    await page.getByRole('button', { name: 'start session', exact: true }).click();
+    await page.getByLabel("what's it for?").selectOption({ label: 'Closed-app task' });
+    await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  };
+  const savedTimer = () => page.evaluate(() => localStorage.getItem('focus-friends-timer'));
+  await start();
+  await expect.poll(savedTimer).toContain('Closed-app task');
+  await page.goto('/privacy');
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('focus-friends-timer'));
+    saved.timer.endsAt = Date.now() - 60_000;
+    localStorage.setItem('focus-friends-timer', JSON.stringify(saved));
+  });
+  await page.goto('/');
+  await expect(page.getByText('you focused on “Closed-app task”')).toBeVisible();
+  await expect.poll(() => savedSessions(page)).toEqual(['Closed-app task']);
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(waiting + 1);
+
+  await page.getByRole('button', { name: 'save it for later' }).click();
+  await start();
+  await expect.poll(savedTimer).toContain('Closed-app task');
+  await page.getByRole('button', { name: 'sign out' }).click();
+  await expect(googleButton(page)).toBeVisible();
+  await expect.poll(savedTimer).not.toContain('Closed-app task');
+  await expect(page.locator('header')).toContainText('/ 45:00');
+});

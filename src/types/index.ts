@@ -37,6 +37,7 @@ export interface OwnedBox {
 }
 
 interface Session {
+  id: string; // becomes the id of the box it earns, so finishing it twice earns one
   mode: SessionMode;
   phase: SessionPhase;
   work: number; // seconds
@@ -56,6 +57,8 @@ export interface FocusSession {
   seconds: number;
   task: string | null; // the title, so it outlives the task
 }
+
+export type SavedTimer = Pick<AppState, 'timer' | 'focusTask'>;
 
 export interface AppState {
   account: string | null; // whose collection this is; null = this browser's own
