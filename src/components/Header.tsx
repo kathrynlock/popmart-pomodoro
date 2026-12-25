@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useAppState, useAppActions } from '../context/AppContext';
 import { formatClock } from '../services/clock';
 import { Greeting } from './Greeting';
@@ -17,6 +17,21 @@ export function Header({ userName, onRename, still }: HeaderProps) {
     useAppActions();
   const timer = state.timer;
   const pendingCount = state.pending.length;
+
+  // Starting or ending a session, or opening the last box, swaps these controls. If the focus was on one, or in the window
+  // that swapped them, keep it here. React reports no blur for a removed button, so `focused` stays
+  // true only then.
+  const focused = useRef(false);
+  const inWindow = useRef(false);
+  const timerRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const windowOpen = state.showSessionPopup || state.showSessionComplete || state.showBlindbox;
+  useLayoutEffect(() => {
+    if ((focused.current || inWindow.current) && document.activeElement === document.body) {
+      (timerRef.current ?? startRef.current)?.focus();
+    }
+    inWindow.current = windowOpen;
+  }, [timer.active, windowOpen]);
 
   const nameSuffix = userName ? `, ${userName}` : '';
 
@@ -64,7 +79,11 @@ export function Header({ userName, onRename, still }: HeaderProps) {
         </div>
       </div>
 
-      <div {...stylex.props(styles.row, styles.actions)}>
+      <div
+        onFocus={() => (focused.current = true)}
+        onBlur={() => (focused.current = false)}
+        {...stylex.props(styles.row, styles.actions)}
+      >
         {pendingCount > 0 && (
           <button
             onClick={openBlindbox}
@@ -78,7 +97,13 @@ export function Header({ userName, onRename, still }: HeaderProps) {
         )}
 
         {timer.active ? (
-          <div {...stylex.props(styles.timer)}>
+          <div
+            ref={timerRef}
+            role="group"
+            aria-label="session timer"
+            tabIndex={-1}
+            {...stylex.props(styles.timer)}
+          >
             <div {...stylex.props(styles.timerText)}>
               <div {...stylex.props(styles.timerLabel)}>
                 {timer.phase === 'break'
@@ -113,7 +138,7 @@ export function Header({ userName, onRename, still }: HeaderProps) {
             </div>
           </div>
         ) : (
-          <button onClick={toggleSessionPopup} {...stylex.props(styles.startButton)}>
+          <button ref={startRef} onClick={toggleSessionPopup} {...stylex.props(styles.startButton)}>
             start session
           </button>
         )}

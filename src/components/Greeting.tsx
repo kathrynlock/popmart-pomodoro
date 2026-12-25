@@ -9,14 +9,22 @@ interface GreetingProps {
 
 export function Greeting({ name, onRename }: GreetingProps) {
   const [editing, setEditing] = useState(false);
+  const [edited, setEdited] = useState(false);
+
+  const close = () => {
+    setEditing(false);
+    setEdited(true);
+  };
 
   if (editing && onRename) {
-    return <NameForm name={name} onClose={() => setEditing(false)} onRename={onRename} />;
+    return <NameForm name={name} onClose={close} onRename={onRename} />;
   }
   return (
     <>
       hey there{name && `, ${name}`}!
       <button
+        // Takes the focus back from the form it replaces.
+        autoFocus={edited}
         disabled={!onRename}
         onClick={() => setEditing(true)}
         aria-label={name ? 'change your name' : 'add your name'}

@@ -68,7 +68,9 @@ export function TaskColumn({
               fill={col.dot}
             />
           </svg>
-          <h2 {...stylex.props(styles.title)}>{col.title}</h2>
+          <h2 tabIndex={-1} {...stylex.props(styles.title)}>
+            {col.title}
+          </h2>
         </div>
 
         <div {...stylex.props(styles.titleRow, styles.actions)}>

@@ -61,9 +61,23 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
     onMove(task.id, nextStatus);
   };
 
+  const handleDelete = () => {
+    // The keyboard goes on to the next card, or the column's title when this was the last one.
+    const item = cardRef.current?.closest('li');
+    const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
+    const landing =
+      neighbour?.querySelector<HTMLElement>('[data-task-id]') ??
+      item?.closest('section')?.querySelector('h2');
+    deleteTask(task.id);
+    landing?.focus();
+  };
+
   return (
     <div
       data-task-id={task.id}
+      role="group"
+      aria-label={task.title}
+      tabIndex={-1}
       ref={(node) => {
         cardRef.current = node;
         setNodeRef(node);
@@ -79,7 +93,7 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
           {task.desc && <div {...stylex.props(styles.desc)}>{task.desc}</div>}
         </div>
         <button
-          onClick={() => deleteTask(task.id)}
+          onClick={handleDelete}
           aria-label={`remove ${task.title}`}
           title="remove"
           {...stylex.props(styles.remove)}

@@ -811,6 +811,47 @@ test('text grows with the browser’s own text size, and nothing is cut off', as
   expect(await more.evaluate((element) => element.offsetWidth)).toBe(44);
 });
 
+test('the keyboard keeps its place when what it pressed goes away', async ({ page }) => {
+  const press = async (locator) => {
+    await locator.focus();
+    await page.keyboard.press('Enter');
+  };
+  // A moving card has a copy outside #root.
+  const app = page.locator('#root');
+  const button = (name) => app.getByRole('button', { name });
+  const task = (title) => app.getByRole('group', { name: title });
+
+  await press(button('start Sketch the onboarding flow'));
+  await expect(button('done Sketch the onboarding flow')).toBeVisible();
+  await expect(task('Sketch the onboarding flow')).toBeFocused();
+  await press(button('remove Write the blog intro'));
+  await expect(task('Water the plants')).toBeFocused();
+  await press(button('remove Morning pages'));
+  await expect(page.getByRole('heading', { name: 'done' })).toBeFocused();
+
+  await press(button('add your name'));
+  await page.keyboard.type('Sam');
+  await page.keyboard.press('Enter');
+  await expect(button('change your name')).toBeFocused();
+
+  await press(button('start session'));
+  await press(button(/^start ·/));
+  await expect(page.getByRole('group', { name: 'session timer' })).toBeFocused();
+  await press(button('end session'));
+  await expect(button('start session')).toBeFocused();
+
+  await press(button(/^open your blind boxes/));
+  await press(page.getByTitle(/^open a/).first());
+  await expect(page.getByRole('heading', { name: 'ooh… what could it be?' })).toBeFocused();
+  const next = button('all done!');
+  await expect(next).toBeFocused();
+  const figure = await page.getByRole('dialog').getByRole('heading').innerText();
+  await expect(next).toHaveAccessibleDescription(new RegExp(`^${figure} .+`));
+  await page.keyboard.press('Enter');
+  // The gift button went with the last box.
+  await expect(button('start session')).toBeFocused();
+});
+
 const focusIn = (locator) =>
   locator.evaluate((element) => element.contains(document.activeElement));
 
