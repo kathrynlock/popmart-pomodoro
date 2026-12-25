@@ -77,21 +77,18 @@ test('two signed-in devices share creates, moves and deletes', async ({ browser 
   await card(phone, 'Shared errand').getByRole('button', { name: 'start ›' }).click();
   await expect(card(phone, 'Shared errand').getByRole('button', { name: 'done ›' })).toBeVisible();
 
-  await laptop.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(card(laptop, 'Shared errand').getByRole('button', { name: 'done ›' })).toBeVisible();
 
   await drag(laptop, 'Second errand', 'Shared errand');
   await expect(card(laptop, 'Second errand').getByRole('button', { name: '‹ back' })).toBeVisible();
   await expect.poll(() => savedTitles(laptop)).toEqual(['Second errand', 'Shared errand']);
-  await phone.reload();
   await expect(phone.getByText(/errand$/)).toHaveText(['Second errand', 'Shared errand']);
   await expect(card(phone, 'Second errand').getByRole('button', { name: '‹ back' })).toBeVisible();
 
   await card(phone, 'Shared errand').getByTitle('remove').click();
   await expect(task(phone, 'Shared errand')).toHaveCount(0);
-  await laptop.reload();
-  await expect(task(laptop, 'Second errand')).toBeVisible();
   await expect(task(laptop, 'Shared errand')).toHaveCount(0);
+  await expect(task(laptop, 'Second errand')).toBeVisible();
 });
 
 test('a device with an out-of-date board cannot overwrite newer changes', async ({ browser }) => {
@@ -99,6 +96,8 @@ test('a device with an out-of-date board cannot overwrite newer changes', async 
   const laptop = await openDevice(browser);
   await signUp(laptop, email);
   const phone = await openDevice(browser);
+  // Without live updates the phone keeps showing the board it loaded.
+  await phone.route('**/fate-live**', (route) => route.abort());
   await signIn(phone, email);
 
   await addTask(laptop, 'Laptop change');
@@ -161,6 +160,7 @@ test('a board that fails to load keeps the app usable and can be retried', async
   const email = newEmail('offline');
   await signUp(page, email);
   await addTask(page, 'Survives an outage');
+  await expect.poll(() => savedTitles(page)).toEqual(['Survives an outage']);
 
   await page.route('**/fate', (route) => route.abort());
   await page.reload();
@@ -170,6 +170,25 @@ test('a board that fails to load keeps the app usable and can be retried', async
   await page.unroute('**/fate');
   await page.getByRole('button', { name: 'try again' }).click();
   await expect(task(page, 'Survives an outage')).toBeVisible();
+});
+
+test('a device that loses its live connection catches up when it reconnects', async ({
+  browser,
+}) => {
+  const email = newEmail('reconnect');
+  const laptop = await openDevice(browser);
+  await signUp(laptop, email);
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+  await addTask(laptop, 'Before the tunnel');
+  await expect(task(phone, 'Before the tunnel')).toBeVisible();
+
+  await phone.context().setOffline(true);
+  await addTask(laptop, 'In the tunnel');
+  await expect.poll(() => savedTitles(laptop)).toEqual(['Before the tunnel', 'In the tunnel']);
+  await expect(task(phone, 'In the tunnel')).toHaveCount(0);
+  await phone.context().setOffline(false);
+  await expect(task(phone, 'In the tunnel')).toBeVisible({ timeout: 15_000 });
 });
 
 test('separate accounts never see or change each other’s boards', async ({ browser }) => {
@@ -191,6 +210,25 @@ test('separate accounts never see or change each other’s boards', async ({ bro
     input: { id: ownerBoard.id, revision: ownerBoard.revision, tasks: [] },
   });
   expect(write.error.code).toBe('FORBIDDEN');
+
+  const subscribe = (page, id) =>
+    page.evaluate(async (topic) => {
+      const connectionId = crypto.randomUUID();
+      const stream = new EventSource(`/fate-live?connectionId=${connectionId}`);
+      await new Promise((resolve) => stream.addEventListener('open', resolve));
+      const response = await fetch('/fate-live', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          connectionId,
+          operations: [{ id: 'test', kind: 'subscribe', topic }],
+        }),
+      });
+      stream.close();
+      return JSON.stringify(await response.json());
+    }, `entity:TaskBoard:${id}`);
+  expect(await subscribe(owner, ownerBoard.id)).not.toContain('FORBIDDEN');
+  expect(await subscribe(other, ownerBoard.id)).toContain('FORBIDDEN');
 
   const signedOut = await openDevice(browser);
   expect((await fate(signedOut, { kind: 'query', name: 'board' })).error.code).toBe('UNAUTHORIZED');

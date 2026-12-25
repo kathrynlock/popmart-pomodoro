@@ -1,5 +1,6 @@
 import { createFateServer, dataView, type Entity, FateRequestError } from '@nkzw/fate/server';
 import { createDrizzleSourceAdapter } from '@nkzw/fate/server/drizzle';
+import { createVoidFateLive } from 'void-fate/server';
 import { getSession } from 'void/auth';
 import { and, db, eq, sql } from 'void/db';
 import * as schema from '../db/schema.ts';
@@ -39,6 +40,8 @@ const sources = createDrizzleSourceAdapter<Context>({
   views: Root,
 });
 
+export const fateLive = createVoidFateLive();
+
 const { taskBoard } = schema;
 
 const requireUser = ({ userId }: Context) => {
@@ -58,7 +61,8 @@ const ensureBoard = (userId: string) =>
     .values({ guestImports: [], id: userId, revision: 0, tasks: [] })
     .onConflictDoNothing();
 
-// Compare-and-swap: the write lands only if nobody saved since `revision` was read.
+// Compare-and-swap: the write lands only if nobody saved since `revision` was read. A saved write
+// tells the account's other devices to reload the board.
 const saveBoard = async (
   userId: string,
   revision: number,
@@ -69,7 +73,9 @@ const saveBoard = async (
     .set({ ...next, revision: revision + 1 })
     .where(and(eq(taskBoard.id, userId), eq(taskBoard.revision, revision)))
     .returning({ id: taskBoard.id });
-  return saved.length > 0;
+  if (saved.length === 0) return false;
+  fateLive.live.update('TaskBoard', userId);
+  return true;
 };
 
 const resolveBoard = (ctx: Context, userId: string, select: Array<string>) =>
@@ -77,6 +83,11 @@ const resolveBoard = (ctx: Context, userId: string, select: Array<string>) =>
 
 export const fateServer = createFateServer({
   context: (): Context => ({ userId: getSession()?.user.id ?? null }),
+  live: {
+    authorize: ({ ctx, topic }) =>
+      topic.kind === 'entity' && topic.type === 'TaskBoard' && topic.id === ctx.userId,
+    bus: fateLive.live,
+  },
   mutations: {
     'board.importGuest': {
       input: importGuestInput,
@@ -112,6 +123,7 @@ export const fateServer = createFateServer({
       type: 'TaskBoard',
     },
   },
+  onError: (error, { kind, name }) => console.error(`Fate ${kind} ${name ?? ''} failed:`, error),
   queries: {
     board: {
       resolve: async ({ ctx, select }: Omit<Resolve, 'input'>) => {
