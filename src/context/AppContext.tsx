@@ -35,7 +35,6 @@ type Action =
   | { type: 'MERGE_COLLECTION'; payload: Partial<Collection> & Pick<Collection, 'boxes'> }
   | { type: 'TOGGLE_SHELF'; payload: string }
   | { type: 'REORDER_SHELF'; payload: string[] }
-  | { type: 'MARK_JUST_DONE'; payload: number | null }
   | { type: 'BLIND_BOX_SHAKE' }
   | { type: 'BLIND_BOX_REVEAL'; payload: Figure }
   | { type: 'BLIND_BOX_NEXT' };
@@ -45,7 +44,6 @@ const initialState: AppState = {
   ...countBoxes(starterCollection.boxes),
   displayed: starterCollection.displayed,
   selectedFigureId: null,
-  draggingId: null,
   timer: {
     mode: 'timer',
     phase: 'work',
@@ -62,7 +60,6 @@ const initialState: AppState = {
   pomoWork: 25,
   pomoBreak: 5,
   sessionBox: 0,
-  justDone: null,
   showSessionPopup: false,
   showSessionComplete: false,
   showCollection: false,
@@ -213,9 +210,6 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'REORDER_SHELF':
       return { ...state, displayed: action.payload };
 
-    case 'MARK_JUST_DONE':
-      return { ...state, justDone: action.payload };
-
     case 'BLIND_BOX_SHAKE':
       return {
         ...state,
@@ -251,7 +245,7 @@ interface AppContextType {
   dispatch: React.Dispatch<Action>;
 }
 
-export const AppContext = createContext<AppContextType | undefined>(undefined);
+const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState, (defaults) => ({
@@ -285,8 +279,6 @@ export function useAppActions() {
     updateNewTask: (title?: string, desc?: string) =>
       dispatch({ type: 'UPDATE_NEW_TASK', payload: { title, desc } }),
     tickTimer: () => dispatch({ type: 'TICK_TIMER' }),
-    pauseTimer: () => dispatch({ type: 'PAUSE_TIMER' }),
-    resumeTimer: () => dispatch({ type: 'RESUME_TIMER' }),
     toggleTimer: () => {
       if (state.timer.active) {
         if (state.timer.running) {
@@ -314,7 +306,6 @@ export function useAppActions() {
     openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX', payload: 0 }),
     toggleShelf: (id: string) => dispatch({ type: 'TOGGLE_SHELF', payload: id }),
     reorderShelf: (ids: string[]) => dispatch({ type: 'REORDER_SHELF', payload: ids }),
-    markJustDone: (id: number | null) => dispatch({ type: 'MARK_JUST_DONE', payload: id }),
     startWork: () => {
       const t = state.timer;
       dispatch({

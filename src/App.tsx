@@ -3,13 +3,11 @@ import { Suspense, useEffect, useState, type ComponentType, type ReactNode } fro
 import { GuestBoard } from './services/GuestBoard';
 import { NamePrompt } from './components/modals/NamePrompt';
 import { AppProvider, useAppState, useAppActions } from './context/AppContext';
-import { DragProvider } from './context/DragContext';
 import { Header } from './components/Header';
 import { TaskBoard } from './components/TaskBoard';
 import { Shelf } from './components/Shelf';
 import { ParticleCanvas } from './components/ParticleCanvas';
 import { Atmosphere } from './components/Atmosphere';
-import { DragGhost } from './components/DragGhost';
 import { SessionModal } from './components/modals/SessionModal';
 import { AddTaskModal } from './components/modals/AddTaskModal';
 import { BlindBoxModal } from './components/modals/BlindBoxModal';
@@ -120,10 +118,7 @@ function App(props: AppProps) {
   return (
     <Suspense>
       <AppProvider>
-        <DragProvider>
-          <AppContent {...props} />
-          <DragGhost />
-        </DragProvider>
+        <AppContent {...props} />
       </AppProvider>
     </Suspense>
   );

@@ -4,7 +4,6 @@ import type { ClientRect } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Task, TaskStatus } from '../types';
-import { useAppState } from '../context/AppContext';
 import { useTaskActions } from '../services/tasks';
 import { ParticleContext } from '../context/ParticleContext';
 
@@ -12,8 +11,6 @@ interface TaskCardProps {
   task: Task;
   columnIndex: number;
   landFrom?: ClientRect | null;
-  onDragStart: () => void;
-  onDragEnd: () => void;
 }
 
 const TASK_ORDER: TaskStatus[] = ['backlog', 'progress', 'done'];
@@ -25,7 +22,6 @@ export interface Landing {
 
 export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
   const { deleteTask, moveTask } = useTaskActions();
-  const { state } = useAppState();
   const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);
   const canBack = columnIndex > 0;
@@ -34,7 +30,6 @@ export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
   const prevStatus = TASK_ORDER[columnIndex - 1] as TaskStatus;
 
   const isDone = task.status === 'done';
-  const showLanding = state.justDone === task.id;
 
   const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({
     id: `task-${task.id}`,
@@ -74,11 +69,7 @@ export function TaskCard({ task, columnIndex, landFrom }: TaskCardProps) {
       }}
       {...listeners}
       {...attributes}
-      {...stylex.props(
-        styles.card,
-        isDragging && styles.dragging,
-        showLanding && !isDragging && styles.landing,
-      )}
+      {...stylex.props(styles.card, isDragging && styles.dragging)}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div {...stylex.props(styles.row)}>
@@ -134,9 +125,6 @@ const styles = stylex.create({
   dragging: {
     opacity: 0.5,
     cursor: 'grabbing',
-  },
-  landing: {
-    animation: 'ffLand 0.5s ease',
   },
   row: {
     display: 'flex',

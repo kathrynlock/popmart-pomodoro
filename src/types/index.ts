@@ -1,7 +1,7 @@
 export type TaskStatus = 'backlog' | 'progress' | 'done';
 export type Rarity = 'common' | 'rare' | 'secret';
 export type SessionMode = 'timer' | 'pomodoro';
-export type SessionPhase = 'work' | 'break';
+type SessionPhase = 'work' | 'break';
 export type BlindBoxPhase = 'ready' | 'shake' | 'reveal' | 'empty';
 
 export interface Task {
@@ -29,12 +29,6 @@ export interface FigureSet {
   figures: Figure[];
 }
 
-export interface BlindBox {
-  id: number;
-  color: string;
-  name: string;
-}
-
 // A box someone earned. `figure` is the id of what was inside, or null until it's opened.
 export interface OwnedBox {
   id: string;
@@ -60,7 +54,6 @@ export interface AppState {
   collection: Record<string, number>; // figureId -> count
   displayed: string[]; // figured ids on shelf
   selectedFigureId: string | null;
-  draggingId: string | null;
   pending: number[]; // colors of the boxes still to open
   timer: Session;
   sessionMode: SessionMode;
@@ -68,7 +61,6 @@ export interface AppState {
   pomoWork: number;
   pomoBreak: number;
   sessionBox: number;
-  justDone: number | null; // task id
   showSessionPopup: boolean;
   showSessionComplete: boolean;
   showCollection: boolean;

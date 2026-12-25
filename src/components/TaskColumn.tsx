@@ -13,8 +13,6 @@ interface TaskColumnProps {
   draggedTaskId: number | null;
   hoveredColumn: TaskStatus | null;
   landing: Landing | null;
-  onDragStart: (id: number) => void;
-  onDragEnd: () => void;
 }
 
 const COLS = {
@@ -41,8 +39,6 @@ export function TaskColumn({
   draggedTaskId,
   hoveredColumn,
   landing,
-  onDragStart,
-  onDragEnd,
 }: TaskColumnProps) {
   const boardTasks = useTasks();
   const { openAddTask } = useAppActions();
@@ -102,8 +98,6 @@ export function TaskColumn({
                   task={task}
                   columnIndex={columnIndex}
                   landFrom={landing?.taskId === task.id ? landing.from : null}
-                  onDragStart={() => onDragStart(task.id)}
-                  onDragEnd={onDragEnd}
                 />
               ))
             )}
