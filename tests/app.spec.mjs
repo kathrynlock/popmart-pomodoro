@@ -241,3 +241,57 @@ test('the focus history adds up the last seven days', async ({ page }) => {
     '25 min',
   );
 });
+
+test.describe('with motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  // The floating decorations: five in the background and the gift icon.
+  const floats = (page) =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.animationName === 'ffFloat')
+        .map((a) => ({ state: a.playState, time: a.currentTime })),
+    );
+  const states = async (page) => [...new Set((await floats(page)).map((a) => a.state))];
+
+  test('decorations hold still behind modals and pick up where they stopped', async ({ page }) => {
+    await expect.poll(async () => (await floats(page)).length).toBe(6);
+    await expect.poll(() => states(page)).toEqual(['running']);
+
+    await page.getByRole('button', { name: /view my collection/ }).click();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    const stopped = await floats(page);
+    await page.waitForTimeout(2_000);
+    expect(await floats(page)).toEqual(stopped);
+    // Task cards have × buttons too; the modal's close button comes last.
+    await page.getByRole('button', { name: '×', exact: true }).last().click();
+    await expect(page.getByText('all your figures')).toBeHidden();
+    await expect.poll(() => states(page)).toEqual(['running']);
+    const resumed = await floats(page);
+    resumed.forEach(({ time }, i) => expect(time - stopped[i].time).toBeLessThan(1_000));
+
+    await page.getByRole('button', { name: 'focus history' }).click();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    await page.getByTitle('close').click();
+    await expect.poll(() => states(page)).toEqual(['running']);
+
+    // They stay still when a modal closes because the timer it started is running.
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.getByRole('button', { name: 'start session', exact: true }).click();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+    await expect(page.getByText('focusing…')).toBeVisible();
+    expect(await states(page)).toEqual(['paused']);
+  });
+
+  test('decorations hold still behind the first-run name prompt', async ({ page }) => {
+    await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+    await page.reload();
+    await expect(page.getByText('what should we call you?')).toBeVisible();
+    await expect.poll(() => states(page)).toEqual(['paused']);
+    await page.getByRole('button', { name: 'skip', exact: true }).click();
+    await expect.poll(() => states(page)).toEqual(['running']);
+  });
+});

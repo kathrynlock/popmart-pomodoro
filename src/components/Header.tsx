@@ -7,6 +7,7 @@ import { breakpoints } from '../styles/breakpoints.stylex';
 interface HeaderProps {
   userName: string;
   onRename?: (name: string) => Promise<void> | void;
+  still: boolean;
 }
 
 function formatTime(seconds: number): string {
@@ -15,7 +16,7 @@ function formatTime(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function Header({ userName, onRename }: HeaderProps) {
+export function Header({ userName, onRename, still }: HeaderProps) {
   const { state } = useAppState();
   const { toggleSessionPopup, toggleTimer, resetTimer, openBlindbox, toggleHistory } =
     useAppActions();
@@ -73,7 +74,7 @@ export function Header({ userName, onRename }: HeaderProps) {
           <button
             onClick={openBlindbox}
             title="open your blind boxes"
-            {...stylex.props(styles.gift, timer.running && styles.still)}
+            {...stylex.props(styles.gift, still && styles.still)}
           >
             <span {...stylex.props(styles.giftIcon)}>🎁</span>
             <span {...stylex.props(styles.giftCount)}>×{pendingCount}</span>

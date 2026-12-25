@@ -89,13 +89,28 @@ function AppContent({
     completeBreakPhase,
   ]);
 
+  const askingName = storedName === null && !accountName;
+  const modalOpen =
+    askingName ||
+    state.showSessionPopup ||
+    state.showSessionComplete ||
+    state.showCollection ||
+    state.showAddTask ||
+    state.showBlindbox ||
+    state.showFigureDetail ||
+    state.showHistory;
+  // Each frame the floating decorations move costs CPU and GPU, and under a modal it also redraws
+  // the modal's full-screen backdrop blur. Hold them still while the timer runs or a modal is open.
+  const decorationsStill = state.timer.running || modalOpen;
+
   return (
     <ParticleCanvas>
       <div {...stylex.props(styles.app)}>
-        <Atmosphere />
+        <Atmosphere still={decorationsStill} />
         <Header
           onRename={accountName ? accountName.save : saveName}
           userName={accountName?.name ?? storedName ?? ''}
+          still={decorationsStill}
         />
         <BoardProvider>
           <TaskBoard />
@@ -110,9 +125,7 @@ function AppContent({
         <HistoryModal />
         <FigureDetailModal />
         <SessionCompleteModal />
-        {storedName === null && !accountName && (
-          <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />
-        )}
+        {askingName && <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />}
       </div>
     </ParticleCanvas>
   );
