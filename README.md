@@ -63,9 +63,13 @@ D1 database:
 | Production | `focus-friends`                 | a push to `main`, or `npm run deploy` |
 | Preview    | `popmart-pomodoro-void-preview` | `npm run deploy:void-preview`         |
 
-The old `popmart-pomodoro` Worker still holds the last version without sign-in. To fall back to it,
-turn off automatic builds for `focus-friends`, then move the custom domain back to it in the
-Cloudflare dashboard.
+The app's first address, `popmart-pomodoro.kathrynerynlock.workers.dev`, sends people to
+`focus.katelock.com`. Its settings are in `old-address/`, deployed by hand with
+`cd old-address && npx cf deploy site`. Pull request previews use the same Worker but have addresses
+of their own.
+
+To undo a bad production deploy, roll `focus-friends` back to an earlier version in the Cloudflare
+dashboard.
 
 ### Accounts and sync
 
