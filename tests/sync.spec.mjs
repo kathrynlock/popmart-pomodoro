@@ -157,20 +157,22 @@ test('quick changes on one device all save, in order, while earlier ones are in 
   await signUp(page, newEmail('quick'));
   await addTask(page, 'First quick');
   await addTask(page, 'Second quick');
+  const added = page.waitForResponse((response) =>
+    response.request().postData()?.includes('Third quick'),
+  );
   await addTask(page, 'Third quick');
+  // Nothing is in flight now, so the hold catches the first save of the changes below.
+  await added;
 
   // The first write is slowest, so writes sent concurrently would reach the server out of order.
-  const delays = [900, 100, 100, 100];
-  await page.route('**/fate', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, delays.shift() ?? 100));
-    await route.continue();
-  });
+  const release = await holdNextSave(page);
+  const saves = countSaves(page);
   for (const title of ['First quick', 'Second quick', 'Third quick']) {
     await card(page, title).getByRole('button', { name: 'start ›' }).click();
   }
   await card(page, 'Second quick').getByTitle('remove').click();
   await expect(page.getByRole('button', { name: 'done ›', exact: true })).toHaveCount(2);
-  await page.unrouteAll({ behavior: 'wait' });
+  release();
 
   await expect
     .poll(async () => (await savedBoard(page)).tasks)
@@ -178,7 +180,277 @@ test('quick changes on one device all save, in order, while earlier ones are in 
       { id: 1, title: 'First quick', desc: '', status: 'progress' },
       { id: 3, title: 'Third quick', desc: '', status: 'progress' },
     ]);
-  await expect(page.getByText(/changed on another device|Couldn't reach/)).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' });
+  await expect(notice(page)).toHaveCount(0);
+  // The three changes made while the first save was in flight went out together.
+  expect(saves).toHaveLength(2);
+});
+
+// Counts the saves a page sends from now on.
+function countSaves(page) {
+  const saves = [];
+  page.on('request', (request) => {
+    if (request.postData()?.includes('board.replaceTasks')) saves.push(request);
+  });
+  return saves;
+}
+
+// Adds round-trip time to every request the page makes, the way a slow connection does.
+async function addLatency(page, latency) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  });
+  return () =>
+    cdp.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+}
+
+// Holds the page's next save before it reaches the server, so the changes after it wait.
+async function holdNextSave(page, answer = (route) => route.continue()) {
+  let release;
+  const released = new Promise((resolve) => (release = resolve));
+  let held = false;
+  await page.route('**/fate', async (route) => {
+    if (held || !route.request().postData()?.includes('board.replaceTasks')) {
+      return route.continue();
+    }
+    held = true;
+    await released;
+    await answer(route);
+  });
+  return release;
+}
+
+const seededTasks = [
+  { id: 1, title: 'Alpha', desc: '', status: 'backlog' },
+  { id: 2, title: 'Bravo', desc: '', status: 'backlog' },
+  { id: 3, title: 'Charlie', desc: '', status: 'backlog' },
+  { id: 4, title: 'Delta', desc: '', status: 'progress' },
+  { id: 5, title: 'Echo', desc: 'a note', status: 'progress' },
+];
+
+// Saves a board for the page's account the way another device would, and returns it.
+async function saveElsewhere(page, change) {
+  const board = await savedBoard(page);
+  const saved = await fate(page, {
+    kind: 'mutation',
+    name: 'board.replaceTasks',
+    input: { id: board.id, revision: board.revision, tasks: change(board.tasks) },
+  });
+  expect(saved.error).toBeUndefined();
+  return saved.data;
+}
+
+async function openSeededBoard(browser, label) {
+  const page = await openDevice(browser);
+  await signUp(page, newEmail(label));
+  await saveElsewhere(page, () => seededTasks);
+  await page.reload();
+  await expect(task(page, 'Echo')).toBeVisible();
+  return page;
+}
+
+const start = (page, title) => card(page, title).getByRole('button', { name: 'start ›' }).click();
+const finish = (page, title) => card(page, title).getByRole('button', { name: 'done ›' }).click();
+const remove = (page, title) => card(page, title).getByTitle('remove').click();
+// Card ids in the order the board shows them, column by column.
+const shownIds = (page) =>
+  page
+    .locator('main [data-task-id]')
+    .evaluateAll((cards) => cards.map((card) => Number(card.dataset.taskId)));
+const byColumn = (tasks) =>
+  ['backlog', 'progress', 'done'].flatMap((status) =>
+    tasks.filter((saved) => saved.status === status).map(({ id }) => id),
+  );
+const notice = (page) => page.getByText(/changed on another device|Couldn't reach/);
+
+for (const latency of [0, 100, 400]) {
+  test(`ten quick changes of every kind all save at +${latency} ms`, async ({ browser }) => {
+    test.setTimeout(60_000);
+    const page = await openSeededBoard(browser, 'mixed');
+    // Tall enough that no column scrolls, so the drag lands where it aims.
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    const restore = await addLatency(page, latency);
+
+    // Each step waits for the board to show it, the way a person sees a change before the next.
+    await start(page, 'Alpha');
+    await expect(card(page, 'Alpha').getByRole('button', { name: 'start ›' })).toHaveCount(0);
+    await drag(page, 'Echo', 'Delta');
+    await expect
+      .poll(async () => ((ids) => ids.indexOf(5) < ids.indexOf(4))(await shownIds(page)))
+      .toBe(true);
+    // dnd-kit ignores clicks for 50 ms after a drop.
+    await page.waitForTimeout(100);
+    await remove(page, 'Bravo');
+    await expect(task(page, 'Bravo')).toHaveCount(0);
+    await addTask(page, 'Foxtrot');
+    // The new task's id comes from the board it was added to, and the next change uses it.
+    await start(page, 'Foxtrot');
+    await addTask(page, 'Golf');
+    await remove(page, 'Charlie');
+    await expect(task(page, 'Charlie')).toHaveCount(0);
+    await finish(page, 'Delta');
+    await start(page, 'Golf');
+    await finish(page, 'Alpha');
+    await expect(card(page, 'Alpha').getByRole('button', { name: 'done ›' })).toHaveCount(0);
+    const shown = await shownIds(page);
+
+    const expected = [
+      { id: 1, title: 'Alpha', desc: '', status: 'done' },
+      { id: 4, title: 'Delta', desc: '', status: 'done' },
+      { id: 5, title: 'Echo', desc: 'a note', status: 'progress' },
+      { id: 6, title: 'Foxtrot', desc: '', status: 'progress' },
+      { id: 7, title: 'Golf', desc: '', status: 'progress' },
+    ];
+    const byId = (tasks) => tasks.toSorted((a, b) => a.id - b.id);
+    await expect.poll(async () => byId((await savedBoard(page)).tasks)).toEqual(expected);
+    expect(byColumn((await savedBoard(page)).tasks)).toEqual(shown);
+    await expect(notice(page)).toHaveCount(0);
+
+    await restore();
+    await page.reload();
+    await expect(task(page, 'Golf')).toBeVisible();
+    expect(await shownIds(page)).toEqual(shown);
+    await expect(page.getByText(/^(Bravo|Charlie)$/)).toHaveCount(0);
+    await expect(card(page, 'Golf').getByRole('button', { name: 'done ›' })).toBeVisible();
+    await expect(card(page, 'Alpha').getByRole('button', { name: '‹ back' })).toBeVisible();
+  });
+}
+
+test('changes waiting behind a save that another device beat are dropped with a notice', async ({
+  browser,
+}) => {
+  const page = await openSeededBoard(browser, 'beaten');
+  const release = await holdNextSave(page);
+  await start(page, 'Alpha');
+  await addTask(page, 'Waiting add');
+  await remove(page, 'Bravo');
+
+  await saveElsewhere(page, (tasks) => [
+    ...tasks,
+    { id: 9, title: 'Laptop', desc: '', status: 'done' },
+  ]);
+  release();
+
+  await expect(page.getByText(/changed on another device/)).toBeVisible();
+  await expect
+    .poll(() => savedTitles(page))
+    .toEqual([...seededTasks.map(({ title }) => title), 'Laptop']);
+  await expect(task(page, 'Laptop')).toBeVisible();
+  await expect(task(page, 'Waiting add')).toHaveCount(0);
+  await expect(task(page, 'Bravo')).toBeVisible();
+  await expect(card(page, 'Alpha').getByRole('button', { name: 'start ›' })).toBeVisible();
+
+  // The board works again from the newer version.
+  await page.unrouteAll({ behavior: 'wait' });
+  await start(page, 'Alpha');
+  await expect.poll(async () => (await savedBoard(page)).tasks[0].status).toBe('progress');
+});
+
+test('a save that fails before reaching the server drops the changes behind it, with a notice', async ({
+  browser,
+}) => {
+  const page = await openSeededBoard(browser, 'dropped');
+  const release = await holdNextSave(page, (route) => route.abort('connectionreset'));
+  await start(page, 'Alpha');
+  await addTask(page, 'Never sent');
+  await remove(page, 'Bravo');
+  release();
+
+  await expect(page.getByText(/Couldn't reach the sync server/)).toBeVisible();
+  await expect(task(page, 'Never sent')).toHaveCount(0);
+  await expect(task(page, 'Bravo')).toBeVisible();
+  await expect(card(page, 'Alpha').getByRole('button', { name: 'start ›' })).toBeVisible();
+  expect((await savedBoard(page)).tasks).toEqual(seededTasks);
+});
+
+test('a save whose answer is lost still saves the changes behind it', async ({ browser }) => {
+  const page = await openSeededBoard(browser, 'lost-answer');
+  const release = await holdNextSave(page, async (route) => {
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  await addTask(page, 'First add');
+  await addTask(page, 'Second add');
+  await start(page, 'Second add');
+  release();
+
+  await expect
+    .poll(async () => (await savedBoard(page)).tasks.slice(5))
+    .toEqual([
+      { id: 6, title: 'First add', desc: '', status: 'backlog' },
+      { id: 7, title: 'Second add', desc: '', status: 'progress' },
+    ]);
+  await expect(task(page, 'Second add')).toBeVisible();
+  await expect(card(page, 'Second add').getByRole('button', { name: 'done ›' })).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+});
+
+test('changes from the session window save with the board changes waiting beside them', async ({
+  browser,
+}) => {
+  const page = await openSeededBoard(browser, 'session-window');
+  await page.clock.install();
+  const saves = countSaves(page);
+  const release = await holdNextSave(page);
+  await start(page, 'Alpha');
+  // Picking a backlog task for a session starts it, and the session window can finish it.
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByLabel("what's it for?").selectOption({ label: 'Bravo' });
+  await page.getByRole('button', { name: '15 min', exact: true }).click();
+  await page.getByRole('button', { name: 'start · 15 min' }).click();
+  await page.clock.runFor(15 * 60_000 + 1_000);
+  await page.getByRole('button', { name: 'mark it done' }).click();
+  await expect(page.getByText('“Bravo” is done!')).toBeVisible();
+  await page.getByRole('button', { name: 'save it for later' }).click();
+  await remove(page, 'Charlie');
+  release();
+
+  const expected = seededTasks
+    .filter(({ title }) => title !== 'Charlie')
+    .map((saved) => ({
+      ...saved,
+      status: { Alpha: 'progress', Bravo: 'done' }[saved.title] ?? saved.status,
+    }));
+  await expect.poll(async () => (await savedBoard(page)).tasks).toEqual(expected);
+  await expect(notice(page)).toHaveCount(0);
+  expect(saves).toHaveLength(2);
+  await page.reload();
+  await expect(card(page, 'Bravo').getByRole('button', { name: '‹ back' })).toBeVisible();
+  await expect(task(page, 'Charlie')).toHaveCount(0);
+});
+
+test('a session that ends while changes wait shows what was really saved', async ({ browser }) => {
+  const email = newEmail('ended');
+  const page = await openDevice(browser);
+  await signUp(page, email);
+  await saveElsewhere(page, () => seededTasks);
+  await page.reload();
+  await expect(task(page, 'Echo')).toBeVisible();
+
+  const release = await holdNextSave(page);
+  await start(page, 'Alpha');
+  await remove(page, 'Bravo');
+  await page.request.post('/api/auth/sign-out', {
+    headers: { origin: new URL(page.url()).origin },
+  });
+  release();
+
+  await expect(googleButton(page)).toBeVisible();
+  await expect(task(page, 'Bravo')).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' });
+  await signIn(page, email);
+  await expect(task(page, 'Bravo')).toBeVisible();
+  await expect(card(page, 'Alpha').getByRole('button', { name: 'start ›' })).toBeVisible();
+  expect((await savedBoard(page)).tasks).toEqual(seededTasks);
 });
 
 test('a board that fails to load keeps the app usable and can be retried', async ({ browser }) => {

@@ -1,12 +1,21 @@
 import * as stylex from '@stylexjs/stylex';
-import { Component, Suspense, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
 import { VoidFateClient } from 'void-fate/react';
 import { storage } from '../../src/services/storage.ts';
 import { GuestBoard, LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
-import { BoardWriter, createReadOnlyBoard, type TaskChange } from '../../src/services/tasks.ts';
+import { createReadOnlyBoard, type TaskChange } from '../../src/services/tasks.ts';
+import type { Task } from '../../src/types/index.ts';
 import type { TaskBoard } from '../fate/server.ts';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
@@ -42,6 +51,27 @@ function rememberGuestBoardId() {
 
 const refreshBoard = (client: AccountClient) =>
   client.request(boardRequest, { mode: 'network-only' }).catch(() => undefined);
+
+const applyChanges = (tasks: Task[], changes: TaskChange[]) =>
+  changes.reduce((next, change) => change(next), tasks);
+
+const sameTasks = (a: Task[], b: Task[]) =>
+  a.length === b.length &&
+  a.every(
+    ({ desc, id, status, title }, index) =>
+      id === b[index].id &&
+      title === b[index].title &&
+      desc === b[index].desc &&
+      status === b[index].status,
+  );
+
+// Changes the server hasn't confirmed: the ones in the save in flight, built on revision `base`,
+// and the ones made since, which wait for the next save.
+type Unsaved = {
+  idle: Array<() => void>;
+  sending: { base: number; changes: TaskChange[] } | null;
+  waiting: TaskChange[];
+};
 
 // The Fate server runs a batch's operations concurrently, so two writes in flight could reach
 // it out of order. One request at a time keeps every revision check meaningful.
@@ -168,7 +198,25 @@ function SyncedBoard({
   const [guestTasks] = useState(() => storage.getTasks());
   const [guestBoardId, setGuestBoardId] = useState(readGuestBoardId);
   const [importing, setImporting] = useState(false);
+  // The board on screen is a local copy: the saved board plus the changes not saved yet.
+  const [shown] = useState(() => createReadOnlyBoard(board.tasks).client);
+  const unsaved = useRef<Unsaved>({ idle: [], sending: null, waiting: [] });
 
+  const savedBoard = () => client.peekView(boardRequest.board.view, boardRef)?.data;
+
+  // A revision newer than the one the save in flight was built on either holds that save or
+  // comes from another device, which the save can't land on. Either way its changes stop showing.
+  const show = () => {
+    const saved = savedBoard();
+    if (!saved) return;
+    const { sending, waiting } = unsaved.current;
+    const pending =
+      sending && saved.revision <= sending.base ? [...sending.changes, ...waiting] : waiting;
+    void shown.mutations.board.replaceTasks({ input: applyChanges(saved.tasks, pending) });
+  };
+
+  const showSaved = useEffectEvent(show);
+  useEffect(() => showSaved(), [board.revision, board.tasks]);
   useEffect(() => storage.setAccountTasks(userId, board.tasks), [board.tasks, userId]);
   // Signing out unmounts this board; closing the page doesn't.
   useEffect(() => () => storage.removeAccountCopies(userId), [userId]);
@@ -192,33 +240,62 @@ function SyncedBoard({
     };
   }, [client]);
 
-  // Fate rolls back the optimistic change on any failure; reload the saved board and say why.
-  const settle = async (pending: MutationResponse) => {
+  // On a failure, reload the saved board and say why. Resolves to true when the change was saved.
+  const settle = async (pending: MutationResponse, landed?: () => boolean) => {
     try {
       const { error } = await pending;
-      if (!error) return;
+      if (!error) return true;
       setNotice(error.message);
+      await refreshBoard(client);
     } catch (error) {
       console.error('Task sync failed:', error);
-      setNotice("Couldn't reach the sync server, so this is your last saved board.");
       onSessionLost();
+      await refreshBoard(client);
+      if (landed?.()) return true;
+      setNotice("Couldn't reach the sync server, so this is your last saved board.");
     }
-    await refreshBoard(client);
+    return false;
+  };
+
+  // One save at a time. Changes made while a save is in flight wait, and the next save sends them
+  // together, applied to the board the server confirmed. Each save names the revision it was
+  // built on, so the server refuses it if another device saved first.
+  const send = () => {
+    const state = unsaved.current;
+    const saved = savedBoard();
+    if (state.sending || !saved) return;
+    if (!state.waiting.length) {
+      for (const resolve of state.idle.splice(0)) resolve();
+      return;
+    }
+    const sending = { base: saved.revision, changes: state.waiting };
+    const tasks = applyChanges(saved.tasks, sending.changes);
+    state.sending = sending;
+    state.waiting = [];
+    // A save whose answer was lost may still have landed. Only a board that is exactly the one it
+    // would make can take the waiting changes.
+    const landed = () => {
+      const now = savedBoard();
+      return now?.revision === saved.revision + 1 && sameTasks(now.tasks, tasks);
+    };
+    const pending = client.mutations.board.replaceTasks({
+      input: { id: userId, revision: saved.revision, tasks },
+      view: boardRequest.board.view,
+    });
+    void settle(pending, landed).then((ok) => {
+      state.sending = null;
+      // The waiting changes were made on top of the failed ones, so they can't be saved either.
+      // The notice says so.
+      if (!ok) state.waiting = [];
+      show();
+      send();
+    });
   };
 
   const write = (change: TaskChange) => {
-    const current = client.peekView(boardRequest.board.view, boardRef)?.data;
-    if (!current) return;
-    void settle(
-      client.mutations.board.replaceTasks({
-        input: { id: userId, revision: current.revision, tasks: change(current.tasks) },
-        optimistic: ({ revision, tasks }) =>
-          revision === undefined || tasks === undefined
-            ? undefined
-            : { revision: revision + 1, tasks: change(tasks) },
-        view: boardRequest.board.view,
-      }),
-    );
+    unsaved.current.waiting.push(change);
+    show();
+    send();
   };
 
   const importGuest = async () => {
@@ -226,6 +303,9 @@ function SyncedBoard({
     const importId = rememberGuestBoardId();
     setGuestBoardId(importId);
     setImporting(true);
+    // Changes saved after the import would be built on the board before it, so save them first.
+    const state = unsaved.current;
+    if (state.sending) await new Promise<void>((resolve) => state.idle.push(resolve));
     await settle(
       client.mutations.board.importGuest({
         input: { importId, tasks: guestTasks },
@@ -248,7 +328,7 @@ function SyncedBoard({
           </button>
         )}
       </AccountBar>
-      <BoardWriter value={write}>{children}</BoardWriter>
+      <LocalBoardProvider board={{ client: shown, write }}>{children}</LocalBoardProvider>
     </>
   );
 }
