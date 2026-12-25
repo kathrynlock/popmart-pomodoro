@@ -608,6 +608,90 @@ test('the focus history adds up the last seven days', async ({ page }) => {
   );
 });
 
+const focusIn = (locator) =>
+  locator.evaluate((element) => element.contains(document.activeElement));
+
+test('every window keeps the keyboard inside, closes on Escape and gives the focus back', async ({
+  page,
+}) => {
+  const button = (name) => page.getByRole('button', { name });
+  const windows = [
+    [button('start session'), 'start a session'],
+    [page.getByTitle('add a task').first(), 'add a task'],
+    [button(/^🎁/), 'blind box'],
+    [button('focus history'), 'focus history'],
+    [button(/view my collection/), 'my collection'],
+    [page.locator('section').getByRole('button', { name: 'Genesis' }), 'Genesis'],
+  ];
+  for (const [opener, name] of windows) {
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name, exact: true });
+    await expect(dialog).toBeVisible();
+    expect(await focusIn(dialog), name).toBe(true);
+    // The browser's own toolbar comes after the last button, and the page never does.
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(
+          () =>
+            document.activeElement === document.body || !!document.activeElement.closest('dialog'),
+        ),
+        name,
+      ).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  }
+});
+
+test('a figure opened from the collection closes back to it', async ({ page }) => {
+  await page.getByRole('button', { name: /view my collection/ }).click();
+  const collection = page.getByRole('dialog', { name: 'my collection' });
+  await collection.getByRole('button', { name: 'Genesis' }).click();
+  await expect(page.getByRole('dialog', { name: 'Genesis' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Genesis' })).toHaveCount(0);
+  await expect(collection).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(collection).toHaveCount(0);
+});
+
+test('Escape can’t skip the welcome or an opening box, and confetti falls in front', async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+  await page.reload();
+  const welcome = page.getByRole('dialog', { name: 'welcome' });
+  await expect(page.getByPlaceholder('your name')).toBeFocused();
+  // Chrome lets a second Escape past a dialog that refuses the first.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: 'skip' }).click();
+
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByRole('button', { name: /^🎁/ }).click();
+  const box = page.getByRole('dialog', { name: 'blind box' });
+  await box
+    .getByTitle(/^open a/)
+    .first()
+    .click();
+  await expect(box.getByText('ooh… what could it be?')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await page.clock.runFor(2_000);
+  const button = box.getByRole('button', { name: 'all done!' });
+  await expect(button).toBeVisible();
+
+  // The button sits on the opaque card, so only a canvas in front of it can change how it looks.
+  const canvas = page.locator('canvas');
+  await canvas.evaluate((element) => (element.style.background = 'rgb(255, 0, 0)'));
+  const covered = await button.screenshot({ animations: 'disabled' });
+  await canvas.evaluate((element) => (element.style.visibility = 'hidden'));
+  expect(covered.equals(await button.screenshot({ animations: 'disabled' }))).toBe(false);
+});
+
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
@@ -630,8 +714,7 @@ test.describe('with motion', () => {
     const stopped = await floats(page);
     await page.waitForTimeout(2_000);
     expect(await floats(page)).toEqual(stopped);
-    // Task cards have × buttons too; the modal's close button comes last.
-    await page.getByRole('button', { name: '×', exact: true }).last().click();
+    await page.getByRole('button', { name: 'close', exact: true }).click();
     await expect(page.getByText('all your figures')).toBeHidden();
     await expect.poll(() => states(page)).toEqual(['running']);
     const resumed = await floats(page);

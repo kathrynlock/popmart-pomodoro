@@ -6,6 +6,7 @@ import { useParticleEffects } from '../../hooks/useParticleEffects';
 import { BLIND_BOXES } from '../../data/figures';
 import type { Figure } from '../../types';
 import { largeImg, smallImg } from '../../data/imageSrc';
+import { Modal } from './Modal';
 
 export function BlindBoxModal() {
   const { state } = useAppState();
@@ -99,9 +100,9 @@ export function BlindBoxModal() {
   const pendingCount = state.pending.length;
 
   return (
-    <div onClick={toggleBlindbox} {...stylex.props(styles.backdrop)}>
-      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
-        <button onClick={toggleBlindbox} {...stylex.props(styles.close)}>
+    <Modal label="blind box" onClose={state.bbPhase === 'shake' ? undefined : toggleBlindbox}>
+      <div {...stylex.props(styles.card)}>
+        <button onClick={toggleBlindbox} aria-label="close" {...stylex.props(styles.close)}>
           ×
         </button>
 
@@ -258,7 +259,7 @@ export function BlindBoxModal() {
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -275,18 +276,6 @@ function RevealImage({ fig, hidden = false }: { fig: Figure; hidden?: boolean })
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 70,
-    background: 'rgba(74, 59, 82, 0.42)',
-    backdropFilter: 'blur(4px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    animation: 'ffFade 0.2s ease',
-  },
   card: {
     background: 'linear-gradient(180deg, #FFFDF9, #FDF4FA)',
     borderRadius: '32px',

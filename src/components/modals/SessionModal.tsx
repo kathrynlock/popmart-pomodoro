@@ -11,6 +11,7 @@ import {
   playChime,
   prepareSound,
 } from '../../services/alerts';
+import { Modal } from './Modal';
 
 const TASK_GROUPS = [
   { label: 'in progress', status: 'progress' },
@@ -66,8 +67,8 @@ export function SessionModal() {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
   return (
-    <div onClick={toggleSessionPopup} {...stylex.props(styles.backdrop)}>
-      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
+    <Modal label="start a session" onClose={toggleSessionPopup}>
+      <div {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.title)}>start a session</div>
         <div {...stylex.props(styles.subtitle)}>pick your focus style</div>
 
@@ -281,23 +282,11 @@ export function SessionModal() {
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 70,
-    background: 'rgba(74, 59, 82, 0.32)',
-    backdropFilter: 'blur(3px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    animation: 'ffFade 0.2s ease',
-  },
   card: {
     background: '#fff',
     borderRadius: '30px',

@@ -4,6 +4,7 @@ import { useAppState, useAppActions } from '../../context/AppContext';
 import { useBoardLink } from '../../services/boardLink';
 import { prepareSound } from '../../services/alerts';
 import { useParticleEffects } from '../../hooks/useParticleEffects';
+import { Modal } from './Modal';
 
 export function SessionCompleteModal() {
   const { state } = useAppState();
@@ -71,8 +72,8 @@ export function SessionCompleteModal() {
   }
 
   return (
-    <div onClick={closeComplete} {...stylex.props(styles.backdrop)}>
-      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
+    <Modal label={title} onClose={closeComplete}>
+      <div {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.title)}>{title}</div>
         <div {...stylex.props(styles.text)}>{text}</div>
 
@@ -99,23 +100,11 @@ export function SessionCompleteModal() {
           {finishLabel}
         </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 70,
-    background: 'rgba(74, 59, 82, 0.32)',
-    backdropFilter: 'blur(3px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    animation: 'ffFade 0.2s ease',
-  },
   card: {
     background: '#fff',
     borderRadius: '30px',

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useFigures } from '../../hooks/useFigures';
 import { largeImg, smallImg } from '../../data/imageSrc';
+import { Modal } from './Modal';
 
 export function FigureDetailModal() {
   const { state } = useAppState();
@@ -39,9 +40,13 @@ export function FigureDetailModal() {
     });
 
   return (
-    <div onClick={() => toggleFigureDetail()} {...stylex.props(styles.backdrop)}>
-      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
-        <button onClick={() => toggleFigureDetail()} {...stylex.props(styles.close)}>
+    <Modal label={fig.name} onClose={() => toggleFigureDetail()}>
+      <div {...stylex.props(styles.card)}>
+        <button
+          onClick={() => toggleFigureDetail()}
+          aria-label="close"
+          {...stylex.props(styles.close)}
+        >
           ×
         </button>
 
@@ -119,23 +124,11 @@ export function FigureDetailModal() {
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 75,
-    background: 'rgba(74, 59, 82, 0.4)',
-    backdropFilter: 'blur(4px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    animation: 'ffFade 0.2s ease',
-  },
   card: {
     background: '#fff',
     borderRadius: '30px',

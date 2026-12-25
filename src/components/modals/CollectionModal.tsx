@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { FIGURE_SETS } from '../../data/figures';
 import { smallImg } from '../../data/imageSrc';
+import { Modal } from './Modal';
 
 export function CollectionModal() {
   const { state } = useAppState();
@@ -13,10 +14,10 @@ export function CollectionModal() {
   const scroll = stylex.props(styles.scroll);
 
   return (
-    <div onClick={toggleCollection} {...stylex.props(styles.backdrop)}>
-      <div onClick={(e) => e.stopPropagation()} {...stylex.props(styles.card)}>
+    <Modal label="my collection" onClose={toggleCollection}>
+      <div {...stylex.props(styles.card)}>
         <div {...scroll} className={`ff-scroll ${scroll.className}`}>
-          <button onClick={toggleCollection} {...stylex.props(styles.close)}>
+          <button onClick={toggleCollection} aria-label="close" {...stylex.props(styles.close)}>
             ×
           </button>
 
@@ -92,23 +93,11 @@ export function CollectionModal() {
           })}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 const styles = stylex.create({
-  backdrop: {
-    position: 'fixed',
-    inset: 0,
-    zIndex: 70,
-    background: 'rgba(74, 59, 82, 0.36)',
-    backdropFilter: 'blur(3px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '20px',
-    animation: 'ffFade 0.2s ease',
-  },
   card: {
     background: '#fff',
     borderRadius: '32px',
