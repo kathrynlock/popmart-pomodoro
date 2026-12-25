@@ -18,5 +18,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": [".fate/**/*.ts", ".void/**/*.d.ts", "client", "db", "fate", "routes"]
+  "include": ["env.ts", ".fate/**/*.ts", ".void/**/*.d.ts", "client", "db", "fate", "routes"]
 }
