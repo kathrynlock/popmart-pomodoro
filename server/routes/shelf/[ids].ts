@@ -45,6 +45,8 @@ export const GET = defineHandler(async (c) => {
           <meta charset="UTF-8" />
           <link rel="icon" type="image/png" href="/favicon.png" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <!-- Follows the phone's own text size, where browsers support it. -->
+          <meta name="text-scale" content="scale" />
           <meta name="robots" content="noindex" />
           <title>${title}</title>
           <meta name="description" content="${description}" />
@@ -125,7 +127,7 @@ export const GET = defineHandler(async (c) => {
               border-radius: 20px;
               background: white;
               box-shadow: 0 4px 10px #65466812;
-              font-size: 16px;
+              font-size: 1rem;
               line-height: 1.2;
               overflow-wrap: anywhere;
             }
@@ -141,7 +143,7 @@ export const GET = defineHandler(async (c) => {
               display: block;
               margin-top: 5px;
               color: #755e7b;
-              font-size: 12px;
+              font-size: 0.75rem;
             }
             strong {
               position: absolute;
@@ -151,7 +153,7 @@ export const GET = defineHandler(async (c) => {
               border-radius: 20px;
               background: #ffe09b;
               color: #704323;
-              font-size: 13px;
+              font-size: 0.8125rem;
             }
             .start {
               margin-top: 36px;

@@ -371,6 +371,7 @@ const styles = stylex.create({
   step: {
     border: 'none',
     cursor: 'pointer',
+    flex: 'none',
     width: '44px',
     height: '44px',
     borderRadius: '50%',
@@ -394,7 +395,9 @@ const styles = stylex.create({
   minutes: {
     fontFamily: 'Nunito, sans-serif',
     fontWeight: 900,
-    fontSize: '52px',
+    // Already large, and there's no room beside it on a phone. In points, 52px, because the build
+    // turns every pixel here into rem.
+    fontSize: 'min(3.25rem, 39pt)',
     lineHeight: 1,
     color: '#4A3B52',
     fontVariantNumeric: 'tabular-nums',

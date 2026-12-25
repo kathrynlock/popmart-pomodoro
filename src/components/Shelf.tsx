@@ -280,7 +280,7 @@ const styles = stylex.create({
     maxWidth: '88px',
     textAlign: 'center',
     lineHeight: '1.1',
-    height: '13px',
+    height: 'calc(13em / 11)',
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',

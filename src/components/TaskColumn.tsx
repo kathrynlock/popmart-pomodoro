@@ -161,8 +161,8 @@ const styles = stylex.create({
     color: '#4A3B52',
   },
   count: {
-    minWidth: '26px',
-    height: '26px',
+    minWidth: '2em',
+    height: '2em',
     padding: '0 8px',
     borderRadius: '13px',
     background: '#fff',

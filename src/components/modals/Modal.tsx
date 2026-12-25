@@ -63,7 +63,8 @@ const styles = stylex.create({
     maxWidth: 'none',
     maxHeight: 'none',
     display: 'flex',
-    alignItems: 'center',
+    // A window taller than the screen scrolls from its top edge.
+    alignItems: 'safe center',
     justifyContent: 'center',
     padding: '20px',
     color: 'inherit',
