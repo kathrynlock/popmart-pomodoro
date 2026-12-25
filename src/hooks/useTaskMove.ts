@@ -95,23 +95,27 @@ export function useTaskMove(
     if (!from) return;
 
     const to = card.getBoundingClientRect();
-    const flight = flyCard(card, from, to);
-    active.current = [flight];
-    flight.addEventListener('finish', () => {
-      if (active.current[0] === flight) active.current = [];
-    });
-
     // On stacked boards the whole column moves when the board scrolls.
+    // Read every position before starting an animation: reading after one lays the board out again.
+    const shifts: [HTMLElement, number][] = [];
     if (from.left !== to.left) {
       current.forEach((other, id) => {
         const before = move.before.get(id);
         if (!before || id === move.id) return;
         const dy = before.top - other.getBoundingClientRect().top;
-        if (!dy) return;
-        active.current.push(
-          other.animate([{ translate: `0 ${dy}px` }, { translate: 'none' }], timing),
-        );
+        if (dy) shifts.push([other, dy]);
       });
+    }
+
+    const flight = flyCard(card, from, to);
+    active.current = [flight];
+    flight.addEventListener('finish', () => {
+      if (active.current[0] === flight) active.current = [];
+    });
+    for (const [other, dy] of shifts) {
+      active.current.push(
+        other.animate([{ translate: `0 ${dy}px` }, { translate: 'none' }], timing),
+      );
     }
   }, [tasks]);
 
