@@ -49,7 +49,7 @@ export function Header({ userName, onRename, still }: HeaderProps) {
     <header {...stylex.props(styles.header)}>
       <div {...stylex.props(styles.row, styles.greetingRow)}>
         <div>
-          <div {...stylex.props(styles.greeting)}>{greetingMain}</div>
+          <h1 {...stylex.props(styles.greeting)}>{greetingMain}</h1>
           <div
             title={focusTask?.title}
             {...stylex.props(styles.greetingSub, focusTask && styles.focusTask)}
@@ -68,6 +68,7 @@ export function Header({ userName, onRename, still }: HeaderProps) {
         {pendingCount > 0 && (
           <button
             onClick={openBlindbox}
+            aria-label={`open your blind boxes (${pendingCount})`}
             title="open your blind boxes"
             {...stylex.props(styles.gift, still && styles.still)}
           >
@@ -96,12 +97,14 @@ export function Header({ userName, onRename, still }: HeaderProps) {
             <div {...stylex.props(styles.timerButtons)}>
               <button
                 onClick={toggleTimer}
+                aria-label={timer.running ? 'pause' : 'resume'}
                 {...stylex.props(styles.timerButton, styles.playButton)}
               >
                 {timer.running ? 'II' : '▶'}
               </button>
               <button
                 onClick={resetTimer}
+                aria-label="end session"
                 title="end session"
                 {...stylex.props(styles.timerButton, styles.resetButton)}
               >
@@ -177,7 +180,8 @@ const styles = stylex.create({
     fontSize: '13px',
     fontWeight: 800,
     marginLeft: '6px',
-    padding: '0 4px',
+    padding: '4px',
+    marginBlock: '-4px',
     textDecoration: 'underline',
   },
   actions: {

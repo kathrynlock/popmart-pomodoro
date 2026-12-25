@@ -32,7 +32,7 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
 
   const isDone = task.status === 'done';
 
-  const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({
+  const { listeners, setNodeRef, isDragging, transform, transition } = useSortable({
     id: `task-${task.id}`,
     data: { task },
   });
@@ -69,7 +69,6 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
         setNodeRef(node);
       }}
       {...listeners}
-      {...attributes}
       {...stylex.props(styles.card, isDragging && styles.dragging)}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
@@ -79,7 +78,12 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
           <div {...stylex.props(styles.title, isDone && styles.doneTitle)}>{task.title}</div>
           {task.desc && <div {...stylex.props(styles.desc)}>{task.desc}</div>}
         </div>
-        <button onClick={() => deleteTask(task.id)} title="remove" {...stylex.props(styles.remove)}>
+        <button
+          onClick={() => deleteTask(task.id)}
+          aria-label={`remove ${task.title}`}
+          title="remove"
+          {...stylex.props(styles.remove)}
+        >
           ×
         </button>
       </div>
@@ -91,6 +95,7 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
               e.stopPropagation();
               onMove(task.id, prevStatus);
             }}
+            aria-label={`back ${task.title}`}
             {...stylex.props(styles.move, styles.back)}
           >
             ‹ back
@@ -102,6 +107,7 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
               e.stopPropagation();
               handleMoveToNext();
             }}
+            aria-label={`${nextStatus === 'done' ? 'done' : 'start'} ${task.title}`}
             {...stylex.props(styles.move, nextStatus === 'done' ? styles.finish : styles.start)}
           >
             {nextStatus === 'done' ? 'done' : 'start'} ›
@@ -174,7 +180,10 @@ const styles = stylex.create({
     fontSize: '16px',
     fontWeight: 900,
     lineHeight: 1,
-    padding: '2px',
+    // Easy to tap, without taking more room than the ×.
+    width: '30px',
+    height: '30px',
+    margin: '-5px -8px',
     transition: 'color 0.2s ease',
   },
   actions: {

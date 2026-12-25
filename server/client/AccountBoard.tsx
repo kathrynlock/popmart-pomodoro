@@ -631,6 +631,7 @@ const styles = stylex.create({
   },
   aboutLink: {
     color: 'inherit',
+    paddingBlock: '4px',
   },
   googleButton: {
     display: 'inline-flex',

@@ -68,7 +68,7 @@ export function TaskColumn({
               fill={col.dot}
             />
           </svg>
-          <span {...stylex.props(styles.title)}>{col.title}</span>
+          <h2 {...stylex.props(styles.title)}>{col.title}</h2>
         </div>
 
         <div {...stylex.props(styles.titleRow, styles.actions)}>
@@ -78,6 +78,7 @@ export function TaskColumn({
               onClick={() =>
                 dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: true, target: status } })
               }
+              aria-label="add a task"
               title="add a task"
               {...stylex.props(styles.addButton)}
             >
@@ -92,21 +93,25 @@ export function TaskColumn({
           items={tasks.map((t) => `task-${t.id}`)}
           strategy={verticalListSortingStrategy}
         >
-          <div {...list} className={`ff-scroll ${list.className}`}>
-            {tasks.length === 0 ? (
+          {tasks.length === 0 ? (
+            <div {...list} className={`ff-scroll ${list.className}`}>
               <div {...stylex.props(styles.empty)}>{col.emptyMsg}</div>
-            ) : (
-              tasks.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  onMove={onMove}
-                  columnIndex={columnIndex}
-                  landFrom={landing?.taskId === task.id ? landing.from : null}
-                />
-              ))
-            )}
-          </div>
+            </div>
+          ) : (
+            // Safari only reads an unstyled list as a list when it has the role.
+            <ul role="list" {...list} className={`ff-scroll ${list.className}`}>
+              {tasks.map((task) => (
+                <li key={task.id}>
+                  <TaskCard
+                    task={task}
+                    onMove={onMove}
+                    columnIndex={columnIndex}
+                    landFrom={landing?.taskId === task.id ? landing.from : null}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </SortableContext>
         {isHovered && <div {...stylex.props(styles.dropPlaceholder)} />}
       </div>

@@ -31,35 +31,51 @@ export function AddTaskModal() {
 
   return (
     <Modal label="add a task" onClose={closeAddTask}>
-      <div {...stylex.props(styles.card)}>
-        <div {...stylex.props(styles.title)}>a new little task {col.emoji}</div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSubmit();
+        }}
+        {...stylex.props(styles.card)}
+      >
+        <h1 {...stylex.props(styles.title)}>a new little task {col.emoji}</h1>
         <div {...stylex.props(styles.subtitle)}>adding to {col.title}</div>
 
+        <label htmlFor="new-task-title" {...stylex.props(styles.label)}>
+          what needs doing?
+        </label>
         <input
+          id="new-task-title"
           type="text"
           value={state.newTaskTitle}
           onChange={(e) => updateNewTask(e.target.value, undefined)}
-          placeholder="what needs doing?"
           {...stylex.props(styles.field, styles.titleField)}
         />
 
+        <label htmlFor="new-task-note" {...stylex.props(styles.label)}>
+          a note or two (optional)
+        </label>
         <textarea
+          id="new-task-note"
           value={state.newTaskDesc}
           onChange={(e) => updateNewTask(undefined, e.target.value)}
-          placeholder="a note or two (optional)"
           rows={3}
           {...stylex.props(styles.field, styles.descField)}
         />
 
         <div {...stylex.props(styles.actions)}>
-          <button onClick={closeAddTask} {...stylex.props(styles.button, styles.cancel)}>
+          <button
+            type="button"
+            onClick={closeAddTask}
+            {...stylex.props(styles.button, styles.cancel)}
+          >
             cancel
           </button>
-          <button onClick={handleSubmit} {...stylex.props(styles.button, styles.submit)}>
+          <button type="submit" {...stylex.props(styles.button, styles.submit)}>
             add it
           </button>
         </div>
-      </div>
+      </form>
     </Modal>
   );
 }
@@ -85,8 +101,18 @@ const styles = stylex.create({
     fontWeight: 700,
     marginTop: '2px',
   },
+  label: {
+    display: 'block',
+    marginTop: '16px',
+    fontSize: '14px',
+    fontWeight: 800,
+    color: '#8D7596',
+  },
   field: {
     width: '100%',
+    marginTop: '6px',
+    // Smaller fields make iPhones zoom in.
+    fontSize: '16px',
     border: {
       default: '2px solid #EEE4F2',
       ':focus': '2px solid #D3B6F0',
@@ -102,13 +128,9 @@ const styles = stylex.create({
     transition: 'all 0.2s ease',
   },
   titleField: {
-    marginTop: '18px',
-    fontSize: '15px',
     fontWeight: 700,
   },
   descField: {
-    marginTop: '12px',
-    fontSize: '14px',
     fontWeight: 600,
     resize: 'none',
   },

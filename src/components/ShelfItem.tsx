@@ -12,7 +12,6 @@ interface ShelfItemProps {
 export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
   const { toggleFigureDetail } = useAppActions();
   const {
-    attributes,
     listeners,
     setNodeRef,
     transform,
@@ -36,7 +35,6 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
         isDragging && styles.hidden,
       )}
       onClick={() => toggleFigureDetail(figure.id)}
-      {...attributes}
       {...listeners}
     >
       <div {...stylex.props(styles.figure)}>

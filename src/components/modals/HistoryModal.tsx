@@ -24,7 +24,7 @@ export function HistoryModal() {
             ×
           </button>
           <div {...stylex.props(styles.eyebrow)}>focus history</div>
-          <div {...stylex.props(styles.heading)}>time you've spent</div>
+          <h1 {...stylex.props(styles.heading)}>time you've spent</h1>
           <History sessions={state.sessions} />
         </div>
       </div>
@@ -83,7 +83,7 @@ function History({ sessions }: { sessions: FocusSession[] }) {
       </ol>
       <div {...stylex.props(styles.unit)}>minutes a day</div>
 
-      <div {...stylex.props(styles.eyebrow, styles.tasksHeading)}>what you worked on</div>
+      <h2 {...stylex.props(styles.eyebrow, styles.tasksHeading)}>what you worked on</h2>
       <ul {...stylex.props(styles.tasks)}>
         {tasks.map(({ seconds, title }) => (
           <li key={title === null ? 'none' : `task-${title}`} {...stylex.props(styles.task)}>

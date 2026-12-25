@@ -24,7 +24,7 @@ export function CollectionModal() {
           <div {...stylex.props(styles.header)}>
             <div>
               <div {...stylex.props(styles.eyebrow)}>my collection</div>
-              <div {...stylex.props(styles.heading)}>all your figures</div>
+              <h1 {...stylex.props(styles.heading)}>all your figures</h1>
             </div>
           </div>
 
@@ -35,7 +35,7 @@ export function CollectionModal() {
               <div key={set.id} {...stylex.props(styles.set)}>
                 <div {...stylex.props(styles.setHeader)}>
                   <div>
-                    <div {...stylex.props(styles.setName)}>{set.name}</div>
+                    <h2 {...stylex.props(styles.setName)}>{set.name}</h2>
                     <div {...stylex.props(styles.series)}>{set.series}</div>
                   </div>
                   <div {...stylex.props(styles.setCount)}>
@@ -52,7 +52,8 @@ export function CollectionModal() {
                     return (
                       <button
                         key={f.id}
-                        onClick={() => isOwned && toggleFigureDetail(f.id)}
+                        disabled={!isOwned}
+                        onClick={() => toggleFigureDetail(f.id)}
                         {...stylex.props(
                           styles.figure,
                           isOwned && styles.owned,

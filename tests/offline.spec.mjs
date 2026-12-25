@@ -77,7 +77,7 @@ async function signUp(page, email, action = 'sign-up') {
 
 async function addTask(page, title) {
   await addButton(page).click();
-  await page.getByPlaceholder('what needs doing?').fill(title);
+  await page.getByLabel('what needs doing?').fill(title);
   await page.getByRole('button', { name: 'add it' }).click();
   await expect(task(page, title)).toBeVisible();
 }

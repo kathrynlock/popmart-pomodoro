@@ -25,8 +25,11 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
           A cozy focus timer and task board. Finish a session to open a blind box and grow your
           shelf of friends. It's free, and you don't need an account.
         </p>
-        <div {...stylex.props(styles.question)}>what should we call you?</div>
+        <label htmlFor="welcome-name" {...stylex.props(styles.question)}>
+          what should we call you?
+        </label>
         <input
+          id="welcome-name"
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -94,6 +97,7 @@ const styles = stylex.create({
   },
   link: {
     color: 'inherit',
+    paddingBlock: '4px',
   },
   question: {
     fontSize: '14px',
