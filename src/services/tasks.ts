@@ -10,25 +10,18 @@ import {
 } from 'react-fate';
 import { defaultTasks } from '../data/defaultTasks';
 import type { Task, TaskStatus } from '../types';
-import { isTask, storage } from './storage';
+import { isTask, onSaveInOtherTab, storage } from './storage';
 import { applyChange, newTaskId, type TaskChange } from './taskChanges';
 
 type Board = { id: string; tasks: Task[] };
 const boardId = 'focus-friends';
 
-type TaskSource = { load: () => Task[]; save: (tasks: Task[]) => void };
-
-const browserTasks: TaskSource = {
-  load: () => storage.getTasks() ?? defaultTasks,
-  save: (tasks) => storage.setTasks(tasks),
-};
-
-function createTaskClient({ load, save }: TaskSource) {
+function createTaskClient(tasks: Task[]) {
   const schema = clientSchema({
     roots: { board: { id: boardId, type: 'TaskBoard' } },
     types: {
       TaskBoard: {
-        defaults: (id) => ({ id, tasks: load() }),
+        defaults: (id) => ({ id, tasks }),
         view: dataView<Board>('TaskBoard')({ id: true, tasks: true }),
       },
     },
@@ -42,9 +35,7 @@ function createTaskClient({ load, save }: TaskSource) {
         },
       },
       resolve({ input, store }) {
-        const board = store.update('TaskBoard', boardId, { tasks: input });
-        save(input);
-        return board;
+        return store.update('TaskBoard', boardId, { tasks: input });
       },
     }),
   }));
@@ -64,28 +55,52 @@ const boardView = view<EntityOf<ReturnType<typeof createTaskClient>, 'TaskBoard'
   tasks: true,
 });
 
-function createLocalBoard(source: TaskSource) {
-  const client = createTaskClient(source);
-  const write = (change: TaskChange) => {
-    const current = client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data;
-    void client.mutations.board.replaceTasks({
-      input: applyChange(current?.tasks ?? source.load(), change),
-    });
-  };
+function createLocalBoard(tasks: Task[]) {
+  const client = createTaskClient(tasks);
   // Loading before React renders keeps the first render from suspending. A suspended first render
   // commits an empty page, and React then holds the real one back for 300 ms.
   void client.request({ board: { view: boardView } });
-  return { client, write };
+  return client;
 }
 
-export type LocalBoard = ReturnType<typeof createLocalBoard>;
+export type LocalBoard = {
+  client: ReturnType<typeof createLocalBoard>;
+  write: (change: TaskChange) => void;
+};
 
-export const guestBoard = createLocalBoard(browserTasks);
+function createGuestBoard(): LocalBoard {
+  const client = createLocalBoard(storage.getTasks() ?? defaultTasks);
+  const shown = () =>
+    client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data.tasks ??
+    defaultTasks;
+  const show = (tasks: Task[]) => void client.mutations.board.replaceTasks({ input: tasks });
+
+  onSaveInOtherTab({
+    state: () => {
+      const tasks = storage.getTasks();
+      // Most saves are about something else, such as a setting.
+      if (tasks && JSON.stringify(tasks) !== JSON.stringify(shown())) show(tasks);
+    },
+  });
+
+  return {
+    client,
+    // Starts from what's saved, not what's shown: another tab may have saved since. Without browser
+    // storage, only this tab has the tasks.
+    write: (change) => {
+      const tasks = applyChange(storage.getTasks() ?? shown(), change);
+      storage.setTasks(tasks);
+      show(tasks);
+    },
+  };
+}
+
+export const guestBoard = createGuestBoard();
 
 export const readOnlyWrite = () => {};
 
 export const createReadOnlyBoard = (tasks: Task[]): LocalBoard => ({
-  ...createLocalBoard({ load: () => tasks, save: () => {} }),
+  client: createLocalBoard(tasks),
   write: readOnlyWrite,
 });
 

@@ -40,8 +40,5 @@ export function useSharedTimer(): void {
     dispatch({ type: 'MERGE_COLLECTION', payload: { ...next, archived: [] } });
   });
 
-  useEffect(
-    () => onSaveInOtherTab({ timer: () => followTimer(), collection: () => followGuest() }),
-    [],
-  );
+  useEffect(() => onSaveInOtherTab({ timer: () => followTimer(), state: () => followGuest() }), []);
 }

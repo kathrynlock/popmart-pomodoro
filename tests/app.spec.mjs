@@ -25,6 +25,48 @@ test('creates, moves and deletes a task across reloads', async ({ page }) => {
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
 });
 
+test('two tabs share the tasks, and neither overwrites the other', async ({ page }) => {
+  const second = await page.context().newPage();
+  await second.goto('/');
+  const add = async (tab, title) => {
+    await tab.getByTitle('add a task').first().click();
+    await tab.getByPlaceholder('what needs doing?').fill(title);
+    await tab.getByRole('button', { name: 'add it' }).click();
+  };
+  await add(page, 'From tab one');
+  await expect(second.getByText('From tab one', { exact: true })).toBeVisible();
+  await add(second, 'From tab two');
+  await expect(page.getByText('From tab two', { exact: true })).toBeVisible();
+
+  // A tab that hasn't heard about the other's save yet still keeps it.
+  await second.evaluate(() =>
+    window.addEventListener('storage', (event) => event.stopImmediatePropagation(), true),
+  );
+  await card(page, 'From tab one').getByTitle('remove').click();
+  await add(second, 'Late');
+  await page.reload();
+  await expect(page.getByText('Late', { exact: true })).toBeVisible();
+  await expect(page.getByText('From tab two', { exact: true })).toBeVisible();
+  await expect(page.getByText('From tab one', { exact: true })).toHaveCount(0);
+});
+
+test('without browser storage, tasks last as long as the tab', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = Storage.prototype.setItem = () => {
+      throw new Error('Blocked');
+    };
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'skip', exact: true }).click();
+  for (const title of ['First', 'Second']) {
+    await page.getByTitle('add a task').first().click();
+    await page.getByPlaceholder('what needs doing?').fill(title);
+    await page.getByRole('button', { name: 'add it' }).click();
+  }
+  await expect(page.getByText('First', { exact: true })).toBeVisible();
+  await expect(page.getByText('Second', { exact: true })).toBeVisible();
+});
+
 test('starting a task reveals it in a full in-progress column', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 680 });
   const title = 'Pack a lunch';

@@ -250,10 +250,10 @@ export const storage = {
 };
 
 // Calls back when another tab of this browser saves. A tab never hears its own saves.
-export function onSaveInOtherTab(on: { timer: () => void; collection: () => void }): () => void {
+export function onSaveInOtherTab(on: { timer?: () => void; state?: () => void }): () => void {
   const listen = ({ key }: StorageEvent) => {
-    if (key === TIMER_KEY) on.timer();
-    if (key === STORAGE_KEY) on.collection();
+    if (key === TIMER_KEY) on.timer?.();
+    if (key === STORAGE_KEY) on.state?.();
   };
   window.addEventListener('storage', listen);
   return () => window.removeEventListener('storage', listen);
