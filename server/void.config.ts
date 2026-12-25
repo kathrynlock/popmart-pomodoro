@@ -9,11 +9,13 @@ const targets = {
     name: 'popmart-pomodoro-void-preview',
     database_name: 'popmart-pomodoro-void-preview-db',
     database_id: '1f06b613-fd2c-4bd2-85ff-62e52f007d31',
+    routes: [],
   },
   production: {
     name: 'focus-friends',
     database_name: 'focus-friends-db',
     database_id: 'a0c72e64-88fb-4323-9a43-e16dd8d26cf4',
+    routes: [{ pattern: 'focus.katelock.com', custom_domain: true }],
   },
 };
 
@@ -24,7 +26,7 @@ if (targetName !== 'preview' && targetName !== 'production') {
 if (testing && process.env.DEPLOY_TARGET) {
   throw new Error('TEST_PASSWORD_SIGN_IN is only for the test dev server.');
 }
-const { name, ...database } = targets[targetName];
+const { name, routes, ...database } = targets[targetName];
 
 export default defineConfig({
   auth: { providers: testing ? ['google', 'email'] : ['google'] },
@@ -46,7 +48,7 @@ export default defineConfig({
     d1_databases: [{ binding: 'DB', migrations_dir: './db/migrations', ...database }],
     workers_dev: true,
     preview_urls: true,
-    routes: [],
+    routes,
     observability: { enabled: true },
   },
 });
