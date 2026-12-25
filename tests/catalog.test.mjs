@@ -162,9 +162,9 @@ await test('the bundled catalog uses unique, shareable figure IDs and real local
 });
 
 // `npm run images` makes these, and a catalog sync makes them for new art.
-await test('every local figure and box image has its WebP copies at the drawn size', async () => {
+await test('every figure and box image is hosted here, with its WebP copies at the drawn size', async () => {
   for (const img of FIGURE_SETS.flatMap((set) => [set.box, ...set.figures.map((f) => f.img)])) {
-    if (!img?.startsWith('/')) continue;
+    assert.match(img, /^\//);
     for (const [copy, size] of [
       [smallImg(img), 360],
       [largeImg(img), 1200],
