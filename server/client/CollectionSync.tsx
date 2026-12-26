@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useAppState } from '../../src/context/AppContext.tsx';
-import { findFigure } from '../../src/data/figures.ts';
-import { onReturn } from '../../src/services/onReturn.ts';
-import { type Collection, mergeAccountBoxes, mergeBoxes } from '../../src/services/collection.ts';
-import { mergeSessions } from '../../src/services/history.ts';
-import { storage } from '../../src/services/storage.ts';
+import { useAppState } from '../../src/state/AppContext.tsx';
+import { findFigure } from '../../src/figures/figures.ts';
+import { onReturn } from '../../src/state/onReturn.ts';
+import { type Collection, mergeAccountBoxes, mergeBoxes } from '../../src/figures/collection.ts';
+import { mergeSessions } from '../../src/timer/history.ts';
+import { storage } from '../../src/state/storage.ts';
 import { forgetBoard } from './forgetBoard.ts';
 
 type Saved = Pick<Collection, 'boxes' | 'sessions'> & { displayed: string[] | null };

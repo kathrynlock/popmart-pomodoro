@@ -1,7 +1,7 @@
 import { defineHandler } from 'void';
 import { html } from 'void/html';
 import { renderOgImage } from 'void/image';
-import { smallImg } from '../../../src/data/imageSrc.ts';
+import { smallImg } from '../../../src/figures/imageSrc.ts';
 import { readShelf, type SharedShelf } from '../../shelf.ts';
 
 const fredoka = {

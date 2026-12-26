@@ -9,11 +9,11 @@ import {
   type ReactNode,
 } from 'react';
 import { auth } from 'void/client/react';
-import { storage } from '../../src/services/storage.ts';
-import { GuestBoard, LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
-import { createReadOnlyBoard } from '../../src/services/tasks.ts';
-import { Modal } from '../../src/components/modals/Modal.tsx';
-import { ScrollingCard } from '../../src/components/modals/ScrollingCard.tsx';
+import { storage } from '../../src/state/storage.ts';
+import { GuestBoard, LocalBoardProvider } from '../../src/board/GuestBoard.tsx';
+import { createReadOnlyBoard } from '../../src/board/tasks.ts';
+import { Modal } from '../../src/ui/Modal.tsx';
+import { ScrollingCard } from '../../src/ui/ScrollingCard.tsx';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
 import { AboutLinks, AccountBar } from './AccountBar.tsx';
 import { BarNews } from './BarNews.ts';

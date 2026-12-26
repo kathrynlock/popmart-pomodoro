@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
-import { useAppState } from '../../src/context/AppContext.tsx';
-import { onReturn } from '../../src/services/onReturn.ts';
-import type { SyncedTimer } from '../../src/types/index.ts';
+import { useAppState } from '../../src/state/AppContext.tsx';
+import { onReturn } from '../../src/state/onReturn.ts';
+import type { SyncedTimer } from '../../src/state/types.ts';
 
 // Keeps this device's timer and the account's the same. The newest change wins, so sending one twice,
 // or late, is safe.

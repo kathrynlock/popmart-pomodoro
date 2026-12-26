@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIGURE_SETS } from '../src/data/figures.ts';
+import { FIGURE_SETS } from '../src/figures/figures.ts';
 
 const figures = FIGURE_SETS.flatMap((set) => set.figures);
 

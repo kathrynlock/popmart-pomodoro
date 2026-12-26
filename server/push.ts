@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SyncedTimer } from '../src/types/index.ts';
+import type { SyncedTimer } from '../src/state/types.ts';
 
 // Web Push without a library: RFC 8291 encrypts the message for one browser, and RFC 8292 (VAPID)
 // signs the request, so the push service knows it comes from this app.

@@ -5,11 +5,16 @@ the Node version in `package.json`, which the server tools need. The Mac's own N
 `npm run` and `npx` fail for those. Bare `vp check` skips the script, so it leaves out knip. Bare
 `vp test` runs only the unit tests.
 
+`src/` is grouped by feature: `board/`, `timer/`, `figures/` and `header/`, each with its own
+components, hooks, logic and data. Put a new file with the feature it belongs to. `state/` holds the app
+state and shared types, and `ui/` holds what several features use. `server/client/` is the signed-in
+app around `src/`, so `src/` never imports from `server/`.
+
 Browser tests are the expensive step here: a full `vp run test` runs two dev servers and several
 Chromium processes. Use the smallest check that covers your change, then run the full suite once
 before you commit.
 
-- Logic in `src/services/`, `server/push.ts` or the catalog sync: `vp run test:unit`. It takes about a
+- Logic without a component in `src/`, `server/push.ts` or the catalog sync: `vp run test:unit`. It takes about a
   second. Test new logic there (`tests/*.test.ts`), with `expect` and `test` from `vite-plus/test`.
   Keep Playwright (`tests/*.spec.mjs`) for what needs a page, a server or two devices.
 - Change in `src/` only: `vp exec playwright test --project=static`. Add `-g "part of a test name"`

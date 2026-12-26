@@ -5,8 +5,8 @@ import {
   mergeSessions,
   summarize,
   TITLE_LIMIT,
-} from '../src/services/history';
-import type { FocusSession } from '../src/types';
+} from '../src/timer/history';
+import type { FocusSession } from '../src/state/types';
 
 const session = (id: string, endedAt: number, task: string | null = null): FocusSession => ({
   id,

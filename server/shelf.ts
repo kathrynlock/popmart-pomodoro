@@ -1,4 +1,4 @@
-import { FIGURE_SETS } from '../src/data/figures.ts';
+import { FIGURE_SETS } from '../src/figures/figures.ts';
 
 const figures = new Map(
   FIGURE_SETS.flatMap((set) =>

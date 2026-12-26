@@ -1,6 +1,6 @@
 export { fateMutationReceipts } from 'void-fate/schema-d1';
 import { index, integer, primaryKey, sqliteTable, text } from 'void/schema-d1';
-import type { SyncedTimer, Task } from '../../src/types/index.ts';
+import type { SyncedTimer, Task } from '../../src/state/types.ts';
 
 // One ordered snapshot per account. `revision` guards every write; `guestImports` records
 // which browser boards were already imported so a retried import is a no-op.

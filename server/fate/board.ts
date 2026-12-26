@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { TaskChange } from '../../src/services/taskChanges.ts';
-import type { Task } from '../../src/types/index.ts';
+import type { TaskChange } from '../../src/board/taskChanges.ts';
+import type { Task } from '../../src/state/types.ts';
 
 export const TASK_LIMIT = 300;
 

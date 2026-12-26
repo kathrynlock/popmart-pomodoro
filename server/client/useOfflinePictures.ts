@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { useAppState } from '../../src/context/AppContext.tsx';
-import { FIGURE_SETS } from '../../src/data/figures.ts';
-import { largeImg, smallImg } from '../../src/data/imageSrc.ts';
+import { useAppState } from '../../src/state/AppContext.tsx';
+import { FIGURE_SETS } from '../../src/figures/figures.ts';
+import { largeImg, smallImg } from '../../src/figures/imageSrc.ts';
 
 const figures = new Map(FIGURE_SETS.flatMap((set) => set.figures).map((fig) => [fig.id, fig.img]));
 

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
-import { useAppState } from '../../src/context/AppContext.tsx';
-import { canPush, notifyAllowed } from '../../src/services/alerts.ts';
+import { useAppState } from '../../src/state/AppContext.tsx';
+import { canPush, notifyAllowed } from '../../src/timer/alerts.ts';
 
 const call = async (method: string, body?: unknown) => {
   const response = await fetch('/api/alerts', {

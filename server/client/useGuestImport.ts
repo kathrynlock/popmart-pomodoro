@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { storage } from '../../src/services/storage.ts';
-import type { Task } from '../../src/types/index.ts';
+import { storage } from '../../src/state/storage.ts';
+import type { Task } from '../../src/state/types.ts';
 
 const GUEST_BOARD_KEY = 'focus-friends-guest-board';
 

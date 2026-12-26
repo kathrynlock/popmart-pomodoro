@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vite-plus/test';
-import { starterCollection } from '../src/services/collection';
-import { storage } from '../src/services/storage';
+import { starterCollection } from '../src/figures/collection';
+import { storage } from '../src/state/storage';
 
 const STATE = 'focus-friends-state';
 const TIMER = 'focus-friends-timer';

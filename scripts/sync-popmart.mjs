@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { z } from 'zod';
-import { CURATED_SETS } from '../src/data/figures.ts';
+import { CURATED_SETS } from '../src/figures/figures.ts';
 import { writeVariants } from './make-image-variants.mjs';
 
 const SITE = 'https://www.popmart.com';
@@ -146,7 +146,7 @@ async function buildSet({ id, title }, name, html, request, images) {
 }
 
 export async function syncCatalog({ root, request = fetch, dryRun = false }) {
-  const file = path.join(root, 'src/data/popmartSets.generated.json');
+  const file = path.join(root, 'src/figures/popmartSets.generated.json');
   const existing = JSON.parse(await readFile(file, 'utf8'));
   const known = new Set([
     ...CURATED_SETS.map((s) => 'popmart-' + s.productId),
