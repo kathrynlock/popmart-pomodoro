@@ -3,7 +3,9 @@ import { attachCanvas } from './particles';
 
 // A popover, so a window can lift it above itself (Modal.tsx).
 export function ParticleCanvas() {
-  return <canvas ref={attachCanvas} popover="manual" {...stylex.props(styles.canvas)} />;
+  return (
+    <canvas ref={attachCanvas} aria-hidden popover="manual" {...stylex.props(styles.canvas)} />
+  );
 }
 
 const styles = stylex.create({

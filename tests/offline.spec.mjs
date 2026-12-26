@@ -191,7 +191,7 @@ const starterPictures = (page) =>
   page
     .locator('section')
     .filter({ hasText: 'my shelf' })
-    .getByRole('img')
+    .locator('img')
     .evaluateAll((images) =>
       images.map(({ src }) => new URL(src).pathname.replace('.sm.webp', '')),
     );
@@ -207,8 +207,8 @@ test('the figures you own show their pictures offline', async ({ browser }) => {
   const loaded = (images) =>
     images.evaluateAll((all) => all.every((image) => image.complete && image.naturalWidth > 0));
   const shelf = page.locator('section').filter({ hasText: 'my shelf' });
-  await expect(shelf.getByRole('img')).toHaveCount(2);
-  await expect.poll(() => loaded(shelf.getByRole('img'))).toBe(true);
+  await expect(shelf.locator('img')).toHaveCount(2);
+  await expect.poll(() => loaded(shelf.locator('img'))).toBe(true);
   await shelf.getByRole('button', { name: 'Genesis' }).click();
   const hero = page.locator(`img[src="${starters[0]}.lg.webp"]`);
   await expect(hero.first()).toBeVisible();

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { expectAccessible } from './axe.mjs';
 
 const card = (page, title) => page.getByRole('listitem').filter({ hasText: title }).first();
 const readSave = (page) =>
@@ -105,11 +106,12 @@ test('the confetti canvas is full-screen only while confetti falls', async ({ pa
 
 test('a figure on the shelf opens its details on a click and moves on a drag', async ({ page }) => {
   const shelf = page.locator('section').filter({ hasText: 'my shelf' });
-  const names = () => shelf.getByRole('img').evaluateAll((all) => all.map(({ alt }) => alt));
+  const figures = shelf.locator('button:has(img)');
+  const names = () => figures.allInnerTexts();
   const [first, second] = await names();
   const details = page.getByText(/^from Nyota/);
-  const source = await shelf.getByAltText(first).boundingBox();
-  const target = await shelf.getByAltText(second).boundingBox();
+  const source = await figures.filter({ hasText: first }).boundingBox();
+  const target = await figures.filter({ hasText: second }).boundingBox();
   await page.mouse.move(source.x + 40, source.y + 40);
   await page.mouse.down();
   await page.mouse.move(target.x + 40, target.y + 40, { steps: 20 });
@@ -703,6 +705,37 @@ test('every button and field has its own name, a heading above it and room to ta
   await expect(chosen.last()).toHaveAccessibleName('sky box');
   await session.getByRole('button', { name: /pomodoro/ }).click();
   await check(session, 'pomodoro');
+});
+
+test('the page and every window follow the accessibility rules', async ({ page }) => {
+  const button = (name) => page.getByRole('button', { name });
+  const dialog = page.getByRole('dialog');
+  const checkWindow = async (opener, where) => {
+    await opener.click();
+    await expect(dialog).toBeVisible();
+    await expectAccessible(page, where);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  };
+
+  await expectAccessible(page, 'the page');
+  await checkWindow(button('start session'), 'start session');
+  await checkWindow(button('add a task').first(), 'add a task');
+  await checkWindow(button(/^open your blind boxes/), 'blind boxes');
+  await checkWindow(button('focus history'), 'focus history');
+  await checkWindow(button(/view my collection/), 'collection');
+  await checkWindow(page.locator('section').getByRole('button', { name: 'Genesis' }), 'a figure');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectAccessible(page, 'on a phone');
+  await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+  await page.reload();
+  await expect(dialog).toBeVisible();
+  await expectAccessible(page, 'the welcome');
+  for (const path of ['/privacy.html', '/terms.html']) {
+    await page.goto(path);
+    await expectAccessible(page, path);
+  }
 });
 
 test('a note stops at what the server takes', async ({ page }) => {

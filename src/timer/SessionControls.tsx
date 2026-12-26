@@ -35,7 +35,7 @@ export function SessionControls({ still }: { still: boolean }) {
       {pendingCount > 0 && (
         <button
           onClick={openBlindbox}
-          aria-label={`open your blind boxes (${pendingCount})`}
+          aria-label={`open your blind boxes ×${pendingCount}`}
           title="open your blind boxes"
           {...stylex.props(styles.gift, still && styles.still)}
         >

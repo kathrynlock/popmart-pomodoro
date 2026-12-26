@@ -11,7 +11,7 @@ export function ShelfFigure({ figure }: { figure: OwnedFigure }) {
         <div {...stylex.props(styles.clip)}>
           <img
             src={smallImg(figure.img)}
-            alt={figure.name}
+            alt=""
             draggable={false}
             {...stylex.props(styles.image)}
           />

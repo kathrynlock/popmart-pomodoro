@@ -112,7 +112,7 @@ export function FigureDetailModal() {
                   >
                     {m.owned ? (
                       <div {...stylex.props(styles.setmateClip)}>
-                        <img src={m.img} alt={m.name} {...stylex.props(styles.setmateImage)} />
+                        <img src={m.img} alt="" {...stylex.props(styles.setmateImage)} />
                       </div>
                     ) : (
                       <span {...stylex.props(styles.setmateUnknown)}>❔</span>

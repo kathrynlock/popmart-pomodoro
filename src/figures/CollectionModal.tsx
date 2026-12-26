@@ -71,7 +71,7 @@ export function CollectionModal() {
 
                       {isOwned ? (
                         <div {...stylex.props(styles.clip)}>
-                          <img src={smallImg(f.img)} alt={f.name} {...stylex.props(styles.image)} />
+                          <img src={smallImg(f.img)} alt="" {...stylex.props(styles.image)} />
                         </div>
                       ) : (
                         <div {...stylex.props(styles.unknown)}>❔</div>
