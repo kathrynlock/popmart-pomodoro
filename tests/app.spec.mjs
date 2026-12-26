@@ -377,6 +377,9 @@ test('tabs share one timer, which earns one box and alerts once', async ({ page 
   await page.clock.fastForward(45 * 60_000);
   await second.clock.runFor(1_000);
   for (const tab of [page, second]) await expect(tab.getByText('nice work!')).toBeVisible();
+  // The browser can take a moment to play sound, and a chime that's too late is dropped.
+  const notes = async () => (await alerts(page)).notes + (await alerts(second)).notes;
+  await expect.poll(notes).toBe(3);
   await page.clock.runFor(2_000);
   const [mine, theirs] = await Promise.all([alerts(page), alerts(second)]);
   expect(mine.notes + theirs.notes).toBe(3);
@@ -1243,11 +1246,20 @@ test('picking another figure of a set moves the keyboard to it', async ({ page }
 // Playwright can tap, but not hold or swipe.
 async function finger(page) {
   const cdp = await page.context().newCDPSession(page);
-  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const send = (type, touchPoints, timestamp) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp });
   return {
     down: (x, y) => send('touchStart', [{ x, y }]),
     move: (x, y) => send('touchMove', [{ x, y }]),
     up: () => send('touchEnd', []),
+    // Takes a tenth of a second by the browser's clock, however slow the machine is.
+    flick: async (x, y, distance) => {
+      const now = Date.now() / 1000;
+      await send('touchStart', [{ x, y }], now);
+      await send('touchMove', [{ x, y: y + distance / 2 }], now + 0.05);
+      await send('touchMove', [{ x, y: y + distance }], now + 0.1);
+      await send('touchEnd', [], now + 0.1);
+    },
   };
 }
 
@@ -1464,6 +1476,92 @@ test.describe('on a phone', () => {
       return [...document.styleSheets].flatMap((sheet) => hovers(sheet.cssRules));
     });
     expect(sticky).toEqual([]);
+  });
+
+  test('windows sit at the bottom, and a swipe down closes them', async ({ page }) => {
+    const touch = await finger(page);
+    const dialog = page.getByRole('dialog');
+    const pull = async (from, distance) => {
+      await touch.down(195, from);
+      for (let step = 1; step <= 10; step++) {
+        await touch.move(195, from + (distance * step) / 10);
+        await page.waitForTimeout(16);
+      }
+      await touch.up();
+    };
+    for (const name of [
+      'start session',
+      'add a task',
+      /^open your blind boxes/,
+      'focus history',
+      /view my collection/,
+      'Genesis',
+    ]) {
+      const opener = page.getByRole('button', { name });
+      await opener.tap();
+      await settled(dialog);
+      const card = dialog.locator('> div');
+      const { x, y, width, height } = await card.boundingBox();
+      expect([x, width, y + height], String(name)).toEqual([0, 390, 700]);
+
+      await pull(y + 12, 40);
+      await settled(dialog);
+      expect((await card.boundingBox()).y, String(name)).toBe(y);
+
+      // Either a long pull or a quick flick.
+      if (name === 'add a task') await touch.flick(195, y + 12, 100);
+      else await pull(y + 12, 200);
+      await expect(dialog, String(name)).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      // Chrome drops a tap that comes sooner after a swipe than a person could manage.
+      await page.waitForTimeout(300);
+    }
+  });
+
+  test('content scrolls without closing the window, and the welcome stays', async ({ page }) => {
+    const touch = await finger(page);
+    const dialog = page.getByRole('dialog');
+    const swipeDown = async (y) => {
+      await touch.down(195, y);
+      for (let step = 1; step <= 10; step++) await touch.move(195, y + step * 25);
+      await touch.up();
+      await page.waitForTimeout(400);
+    };
+    await page.getByRole('button', { name: /view my collection/ }).tap();
+    await settled(dialog);
+    await swipeDown(400);
+    await expect(dialog).toBeVisible();
+
+    await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+    await page.reload();
+    await settled(dialog);
+    await swipeDown((await dialog.locator('> div').boundingBox()).y + 12);
+    await expect(dialog).toBeVisible();
+  });
+
+  test('a window stays above the keyboard', async ({ page }) => {
+    await page.getByRole('button', { name: 'add a task' }).tap();
+    const dialog = page.getByRole('dialog');
+    await settled(dialog);
+    const bottom = async (element) => {
+      const { y, height } = await element.boundingBox();
+      return y + height;
+    };
+    const keyboard = (height) =>
+      page.evaluate((covered) => {
+        Object.defineProperty(visualViewport, 'height', {
+          configurable: true,
+          value: innerHeight - covered,
+        });
+        visualViewport.dispatchEvent(new Event('resize'));
+      }, height);
+    await keyboard(290);
+    // Too tall for what's left, so it scrolls. The keyboard would start at 410.
+    expect(await bottom(page.getByLabel('a note or two (optional)'))).toBeLessThan(410);
+    await dialog.evaluate((element) => (element.scrollTop = element.scrollHeight));
+    expect(await bottom(page.getByRole('button', { name: 'add it' }))).toBeLessThan(410);
+    await keyboard(0);
+    expect(await bottom(dialog.locator('> div'))).toBe(700);
   });
 
   test('the screen stays on while the timer runs', async ({ page }) => {

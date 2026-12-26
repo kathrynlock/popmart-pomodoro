@@ -1,9 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import { breakpoints } from '../styles/breakpoints.stylex';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Modal } from '../ui/Modal';
+import { ModalCard } from '../ui/ModalCard';
 
 export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[] }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -13,7 +15,7 @@ export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[
   }, [copied]);
 
   const share = async (includeCollection: boolean) => {
-    dialog.current?.close();
+    setChoosing(false);
     // The link lists the figures and nothing else. server/shelf.ts reads it.
     const extra = includeCollection ? '~' + offShelf.join('_') : '';
     const url = `${location.origin}/shelf/${ids.join('_')}${extra}`;
@@ -36,33 +38,33 @@ export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[
   return (
     <>
       <button
-        onClick={() => (choose ? dialog.current?.showModal() : void share(!ids.length))}
+        onClick={() => (choose ? setChoosing(true) : void share(!ids.length))}
         {...stylex.props(styles.button)}
       >
         <span aria-live="polite">{copied ? 'link copied!' : label}</span>
       </button>
-      {choose && (
-        <dialog ref={dialog} aria-labelledby="share-title" {...stylex.props(styles.dialog)}>
-          <h1 id="share-title" {...stylex.props(styles.title)}>
-            what would you like to share?
-          </h1>
-          <p {...stylex.props(styles.note)}>
-            Anyone with the link can see the figures you choose. Your name and tasks stay private.
-          </p>
-          {/* First, so it has the keyboard focus: sharing everything takes a choice. */}
-          <button {...stylex.props(styles.choice)} onClick={() => void share(false)}>
-            shelf only ({ids.length})
-          </button>
-          <button
-            {...stylex.props(styles.choice, styles.secondary)}
-            onClick={() => void share(true)}
-          >
-            shelf + full collection ({ids.length + offShelf.length})
-          </button>
-          <button {...stylex.props(styles.cancel)} onClick={() => dialog.current?.close()}>
-            cancel
-          </button>
-        </dialog>
+      {choosing && (
+        <Modal label="what would you like to share?" onClose={() => setChoosing(false)}>
+          <ModalCard style={styles.dialog}>
+            <h1 {...stylex.props(styles.title)}>what would you like to share?</h1>
+            <p {...stylex.props(styles.note)}>
+              Anyone with the link can see the figures you choose. Your name and tasks stay private.
+            </p>
+            {/* First, so it has the keyboard focus: sharing everything takes a choice. */}
+            <button {...stylex.props(styles.choice)} onClick={() => void share(false)}>
+              shelf only ({ids.length})
+            </button>
+            <button
+              {...stylex.props(styles.choice, styles.secondary)}
+              onClick={() => void share(true)}
+            >
+              shelf + full collection ({ids.length + offShelf.length})
+            </button>
+            <button {...stylex.props(styles.cancel)} onClick={() => setChoosing(false)}>
+              cancel
+            </button>
+          </ModalCard>
+        </Modal>
       )}
     </>
   );
@@ -70,15 +72,11 @@ export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[
 
 const styles = stylex.create({
   dialog: {
-    margin: 'auto',
-    width: 'min(380px, 90vw)',
+    width: '380px',
     padding: '28px',
-    borderRadius: '28px',
-    backgroundColor: '#FFFBF6',
+    background: '#FFFBF6',
     color: '#4A3B52',
     textAlign: 'center',
-    boxShadow: '0 20px 60px rgba(74, 59, 82, 0.2)',
-    '::backdrop': { backgroundColor: 'rgba(74, 59, 82, 0.36)', backdropFilter: 'blur(3px)' },
   },
   title: { fontFamily: 'Fredoka, sans-serif', fontSize: '26px', lineHeight: 1.1, fontWeight: 600 },
   note: { margin: '14px 0 10px', fontSize: '15px', fontWeight: 700, color: '#6E5A78' },

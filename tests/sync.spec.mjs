@@ -754,6 +754,7 @@ test('another account in the same browser does not get the first one’s figures
 test('a first visit says what the app is and links its policies', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'welcome to Focus Friends!' })).toBeVisible();
+  await expect(page.getByText('collectible shelf')).toBeVisible();
   await expect(page.getByText("you don't need an account")).toBeVisible();
   await expect(page.getByRole('link', { name: 'privacy policy' })).toHaveAttribute(
     'href',
@@ -1340,6 +1341,7 @@ test('the account window holds the address, and a phone can open it', async ({ b
   await page.getByRole('button', { name: 'your account' }).click();
   const dialog = page.getByRole('dialog', { name: 'your account' });
   await expect(dialog).toContainText(`signed in as ${email}`);
+  await expect(page.getByText('collectible shelf')).toHaveCount(0);
   await expect(dialog.getByRole('link')).toHaveText(['privacy', 'terms']);
   await expectAccessible(page, 'your account');
   await dialog.getByRole('button', { name: 'delete account' }).click();

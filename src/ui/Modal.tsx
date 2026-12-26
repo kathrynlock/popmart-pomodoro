@@ -1,6 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { breakpoints } from '../styles/breakpoints.stylex';
+import { ModalClose } from './modalClose';
 import { bringToFront } from './particles';
+import { useKeyboardRoom } from './useKeyboardRoom';
 
 interface ModalProps {
   children: ReactNode;
@@ -13,6 +16,7 @@ interface ModalProps {
 // gives the focus back afterwards. The dialog itself is the dimmed backdrop, and `children` the card.
 export function Modal({ children, label, onClose }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useKeyboardRoom(dialog);
 
   const open = () => {
     dialog.current?.showModal();
@@ -45,7 +49,7 @@ export function Modal({ children, label, onClose }: ModalProps) {
       }}
       {...stylex.props(styles.backdrop)}
     >
-      {children}
+      <ModalClose value={onClose}>{children}</ModalClose>
     </dialog>
   );
 }
@@ -60,12 +64,15 @@ const styles = stylex.create({
     maxHeight: 'none',
     display: 'flex',
     // A window taller than the screen scrolls from its top edge.
-    alignItems: 'safe center',
+    alignItems: { default: 'safe center', [breakpoints.mobile]: 'safe end' },
     justifyContent: 'center',
     overscrollBehavior: 'contain',
     paddingTop: 'max(20px, env(safe-area-inset-top))',
-    paddingBottom: 'max(20px, env(safe-area-inset-bottom))',
-    paddingInline: '20px',
+    paddingBottom: {
+      default: 'max(20px, env(safe-area-inset-bottom))',
+      [breakpoints.mobile]: 'var(--keyboard, 0px)',
+    },
+    paddingInline: { default: '20px', [breakpoints.mobile]: 0 },
     color: 'inherit',
     backgroundColor: 'rgba(74, 59, 82, 0.36)',
     backdropFilter: 'blur(3px)',

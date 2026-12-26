@@ -35,9 +35,6 @@ export function AccountBar({
   if (!place) return null;
   return createPortal(
     <>
-      <span {...stylex.props(barStyles.about, barStyles.wideOnly)}>
-        <AboutLinks />
-      </span>
       {offline && (
         <>
           <span role="status" {...stylex.props(barStyles.notice)}>
@@ -66,28 +63,7 @@ export function AccountBar({
   );
 }
 
-export function AboutLinks() {
-  return (
-    <>
-      <span {...stylex.props(barStyles.tagline)}>
-        Focus Friends: a focus timer, task board and collectible shelf ·{' '}
-      </span>
-      <a href="/privacy" {...stylex.props(styles.aboutLink)}>
-        privacy
-      </a>{' '}
-      ·{' '}
-      <a href="/terms" {...stylex.props(styles.aboutLink)}>
-        terms
-      </a>
-    </>
-  );
-}
-
 const styles = stylex.create({
-  aboutLink: {
-    color: 'inherit',
-    paddingBlock: '4px',
-  },
   dismissButton: {
     border: 'none',
     cursor: 'pointer',
