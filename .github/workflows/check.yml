@@ -33,7 +33,11 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [static, preview, offline]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,6 +48,4 @@ jobs:
           run-install: false
       - run: vp install --frozen-lockfile
       - run: vp exec playwright install --with-deps --only-shell chromium
-      - run: vp run test --project=static
-      - run: vp run test --project=preview
-      - run: vp run test --project=offline
+      - run: vp run test --project=${{ matrix.project }}
