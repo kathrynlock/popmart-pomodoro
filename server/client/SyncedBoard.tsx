@@ -1,7 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
-import type { createFateClient } from 'react-fate/client';
 import { VoidFateClient } from 'void-fate/react';
 import { onReturn } from '../../src/state/onReturn.ts';
 import { LocalBoardProvider } from '../../src/board/GuestBoard.tsx';
@@ -15,7 +14,7 @@ import { TimerSync } from './TimerSync.tsx';
 import { useBoardChanges } from './useBoardChanges.ts';
 import { useGuestImport } from './useGuestImport.ts';
 
-type AccountClient = ReturnType<typeof createFateClient>;
+type AccountClient = ReturnType<typeof useFateClient>;
 
 const boardRequest = {
   board: {
@@ -65,9 +64,7 @@ export default function SyncedBoardWithClient({
 }
 
 function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: SyncedBoardProps) {
-  // Fate types this hook for the signed-out board, which has no server mutations.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
-  const client = useFateClient() as unknown as AccountClient;
+  const client = useFateClient();
   const boardRef = client.ref('TaskBoard', userId, boardRequest.board.view);
   // The board saved in this browser shows first, and the account's replaces it when it arrives.
   useRequest(boardRequest, { mode: 'stale-while-revalidate', persist });

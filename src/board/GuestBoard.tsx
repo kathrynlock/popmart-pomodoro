@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { FateClient } from 'react-fate';
-import { BoardWriter, guestBoard, type LocalBoard } from './tasks';
+import { BoardWriter, guestBoard, TaskList, type LocalBoard } from './tasks';
 
 export function GuestBoard({ children }: { children: ReactNode }) {
   return <LocalBoardProvider board={guestBoard}>{children}</LocalBoardProvider>;
@@ -14,8 +13,8 @@ export function LocalBoardProvider({
   children: ReactNode;
 }) {
   return (
-    <FateClient client={board.client}>
+    <TaskList value={board.list}>
       <BoardWriter value={board.write}>{children}</BoardWriter>
-    </FateClient>
+    </TaskList>
   );
 }

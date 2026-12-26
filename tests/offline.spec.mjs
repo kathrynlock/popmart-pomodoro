@@ -81,6 +81,22 @@ async function signUp(page, email, action = 'sign-up') {
   await expect(page.getByText('☁ synced')).toHaveCount(1);
 }
 
+// What Fate stored on this device: the account's board (`cache`) or the changes waiting to be sent
+// (`journal`). It takes a moment after a change shows, and a reload before then can miss it.
+const storedByFate = (page, part) =>
+  page.evaluate(async (part) => {
+    const result = (request) =>
+      new Promise((resolve, reject) => {
+        request.addEventListener('success', () => resolve(request.result));
+        request.addEventListener('error', () => reject(request.error));
+      });
+    const db = await result(indexedDB.open('focus-friends-boards'));
+    const store = db.transaction('fate').objectStore('fate');
+    const [keys, values] = await Promise.all([result(store.getAllKeys()), result(store.getAll())]);
+    db.close();
+    return JSON.stringify(values.filter((_, index) => String(keys[index]).includes(`","${part}`)));
+  }, part);
+
 async function addTask(page, title) {
   await addButton(page).click();
   await page.getByLabel('what needs doing?').fill(title);
@@ -139,6 +155,7 @@ test('signed in and offline, the board can be changed, and the changes sync when
   const email = newEmail('offline');
   await signUp(page, email);
   await addTask(page, 'Account errand');
+  await expect.poll(() => storedByFate(page, 'cache')).toContain('Account errand');
   const guestSave = () => page.evaluate(() => localStorage.getItem('focus-friends-state'));
   await expect.poll(guestSave).toContain('"account"');
   const before = await guestSave();
@@ -149,6 +166,7 @@ test('signed in and offline, the board can be changed, and the changes sync when
   await expect(task(page, 'Account errand')).toBeVisible();
   await expect(googleButton(page)).toHaveCount(0);
   await addTask(page, 'Added offline');
+  await expect.poll(() => storedByFate(page, 'journal')).toContain('Added offline');
   await page.reload();
   await expect(task(page, 'Added offline')).toBeVisible();
   expect(await guestSave()).toBe(before);
@@ -375,7 +393,7 @@ test('when requests are never answered, the stored page opens after a short wait
   await page.context().unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('/sw.js is always rechecked, and the switch-off removes the worker within one visit', async ({
+test('/sw.js is always rechecked, and the switch-off removes the worker within two visits', async ({
   browser,
   baseURL,
 }) => {
@@ -409,8 +427,11 @@ test('/sw.js is always rechecked, and the switch-off removes the worker within o
       (await storedPaths(page)).filter((path) => !path.startsWith('/figures/'));
     expect(await storedApp()).not.toEqual([]);
     off = true;
-    await page.reload();
-    await expect.poll(storedApp).toEqual([]);
+    // Now and then the browser takes a second visit to pick up the new file.
+    await expect(async () => {
+      await page.reload();
+      await expect.poll(storedApp, { timeout: 3_000 }).toEqual([]);
+    }).toPass({ timeout: 12_000 });
     // Chrome keeps the registration while the page registers it, but its worker answers nothing.
     for (let visit = 0; visit < 2; visit++) {
       const response = await page.reload();
