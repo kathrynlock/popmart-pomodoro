@@ -1513,6 +1513,8 @@ test.describe('on a phone', () => {
       else await pull(y + 12, 200);
       await expect(dialog, String(name)).toHaveCount(0);
       await expect(opener).toBeFocused();
+      // Chrome drops a tap that comes sooner after a swipe than a person could manage.
+      await page.waitForTimeout(300);
     }
   });
 
