@@ -6,6 +6,7 @@ import {
   starterCollection,
 } from '../figures/collection';
 import { isSession } from '../timer/history';
+import type { TaskChange } from '../board/taskChanges';
 import { isRecord } from './isRecord';
 
 const STORAGE_KEY = 'focus-friends-state';
@@ -17,7 +18,14 @@ type Settings = Pick<
   AppState,
   'sessionMode' | 'timerMins' | 'pomoWork' | 'pomoBreak' | 'sessionBox' | 'sound' | 'notify'
 >;
-type Extras = { agreedShelf: string[] | null; name: string; tasks: Task[] };
+// `key` tells one change apart from every other.
+export type KeyedChange = { change: TaskChange; key: string };
+type Extras = {
+  agreedShelf: string[] | null;
+  name: string;
+  tasks: Task[];
+  unstored: KeyedChange[];
+};
 type Patch = Partial<AppState & Extras>;
 // What was read back. Another version of the app may have written it, so nothing in it is certain.
 type Save = { [Key in keyof Patch]?: unknown };
@@ -83,6 +91,9 @@ function isTask(value: unknown): value is Task {
     (value.status === 'backlog' || value.status === 'progress' || value.status === 'done')
   );
 }
+
+export const isKeyedChange = (value: unknown): value is KeyedChange =>
+  isRecord(value) && typeof value.key === 'string' && isRecord(value.change);
 
 function isBox(value: unknown): value is OwnedBox {
   return (
@@ -223,6 +234,23 @@ export const storage = {
 
   setAccountTasks(account: string, tasks: Task[]): void {
     writeSave({ tasks }, accountKey(account));
+  },
+
+  // Changes to the signed-in board that Fate hasn't stored yet. It takes a moment, and a page closed
+  // before then would lose them.
+  getUnstored(account: string): KeyedChange[] {
+    const unstored = readSave(accountKey(account))?.unstored;
+    return Array.isArray(unstored) ? unstored.filter(isKeyedChange) : [];
+  },
+
+  addUnstored(account: string, change: KeyedChange): void {
+    writeSave({ unstored: [...storage.getUnstored(account), change] }, accountKey(account));
+  },
+
+  removeUnstored(account: string, key: string): void {
+    const unstored = storage.getUnstored(account);
+    const left = unstored.filter((change) => change.key !== key);
+    if (left.length < unstored.length) writeSave({ unstored: left }, accountKey(account));
   },
 
   // The account this browser was signed in to when it last saved.

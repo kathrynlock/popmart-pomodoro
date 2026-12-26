@@ -57,6 +57,19 @@ test('damaged settings are left out, and the good ones stay', () => {
   for (const key of ['sessionMode', 'sound', 'timerMins']) expect(state).not.toHaveProperty(key);
 });
 
+test('changes Fate has not stored yet are kept for each account until removed', () => {
+  const change = { type: 'remove', id: 1 } as const;
+  storage.setAccountName('one', 'Sam');
+  storage.addUnstored('one', { change, key: 'a' });
+  storage.addUnstored('one', { change, key: 'b' });
+  storage.removeUnstored('one', 'a');
+  storage.removeUnstored('one', 'gone');
+  expect(storage.getUnstored('one')).toEqual([{ change, key: 'b' }]);
+  expect(storage.getUnstored('two')).toEqual([]);
+  save('focus-friends-account:two', { unstored: [{ key: 'c' }, 'text', { change, key: 'd' }] });
+  expect(storage.getUnstored('two')).toEqual([{ change, key: 'd' }]);
+});
+
 test('damaged boxes, shelf entries, sessions and tasks are skipped', () => {
   const box = { id: 'a', color: 1, figure: 'cat' };
   const session = { id: 's', endedAt: 1, seconds: 60, task: null };
