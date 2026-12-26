@@ -56,7 +56,7 @@ jobs:
         if: steps.import.outputs.changed == 'true'
         run: |
           vp run test:unit
-          vp run build:void-preview
+          vp run build:full
           vp run check
           vp run build
 

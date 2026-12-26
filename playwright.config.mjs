@@ -79,7 +79,7 @@ export default defineConfig({
       ? undefined
       : {
           command:
-            'vp run build:void-preview && vp run void:preview db migrate && cd server && vp preview --host 127.0.0.1 --port 5196 --strictPort',
+            'vp run build:full && vp run void db migrate && cd server && vp preview --host 127.0.0.1 --port 5196 --strictPort',
           url: builtApp,
           timeout: 180_000,
           env: { ...testAuth, BETTER_AUTH_SECRET: 'a-secret-for-the-local-test-server-only' },

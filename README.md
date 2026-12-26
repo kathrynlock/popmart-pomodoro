@@ -19,7 +19,7 @@ project doesn't need them.
 vp install                              # install dependencies
 vp exec playwright install chromium     # once per computer, for the browser tests
 vp run dev                              # the app without sign-in, at http://localhost:5173
-vp run dev:void-preview                 # the full app with sign-in and sync
+vp run dev:full                         # the full app with sign-in and sync; needs server/.env, below
 vp run verify                           # every check your change needs; GitHub runs all of them
 ```
 
@@ -63,9 +63,14 @@ dashboard.
 
 ### Secrets and the database
 
-Google sign-in needs `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`. For the dev server, put
-them in `server/.env`. For a deployed Worker, copy each value, then run this command, which keeps it out of
-your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callback/google`.
+Google sign-in needs `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`. For `dev:full`, put
+them in `server/.env`, then add a key for phone alerts, which the server won't start without:
+
+```bash
+echo "VAPID_PRIVATE_KEY='$(vp exec node scripts/make-push-key.mjs)'" >> server/.env
+```
+
+For a deployed Worker, copy each value, then run this command, which keeps it out of your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callback/google`.
 
 ```bash
 vp exec cf workers secrets update <name> --worker focus-friends --type secret_text --text "$(pbpaste)"
@@ -75,7 +80,7 @@ Phone alerts are signed with `VAPID_PRIVATE_KEY`, which each deployed Worker nee
 `"$(vp exec node scripts/make-push-key.mjs)"` as the `--text`. Changing a key later stops alerts on every
 phone that has them on.
 
-`vp run void:preview <command>` runs the pinned Void CLI on your local database, for
-example `vp run void:preview db generate` after changing `server/db/schema.ts`.
+`vp run void <command>` runs the pinned Void CLI on your local database, for
+example `vp run void db generate` after changing `server/db/schema.ts`.
 Review and commit the generated migration. Put `DEPLOY_TARGET=production` in front to use
 the live site instead.
