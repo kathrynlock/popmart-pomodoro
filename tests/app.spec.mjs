@@ -825,12 +825,12 @@ test.describe('with motion', () => {
 
   // The floating decorations: five in the background and the gift icon.
   const floats = (page) =>
-    page.evaluate(() =>
-      document
-        .getAnimations()
-        .filter((a) => a.animationName === 'ffFloat')
-        .map((a) => ({ state: a.playState, time: a.currentTime })),
-    );
+    page.evaluate(async () => {
+      const all = document.getAnimations().filter((a) => a.animationName === 'ffFloat');
+      // A pause takes effect a frame after it's asked for.
+      await Promise.all(all.map((a) => a.ready));
+      return all.map((a) => ({ state: a.playState, time: a.currentTime }));
+    });
   const states = async (page) => [...new Set((await floats(page)).map((a) => a.state))];
 
   test('decorations hold still behind modals and pick up where they stopped', async ({ page }) => {
