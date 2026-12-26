@@ -4,6 +4,7 @@ import { breakpoints } from '../styles/breakpoints.stylex';
 import { useBoardLink } from '../board/boardLink';
 import { prepareSound } from './alerts';
 import { cardText } from '../ui/cardText';
+import { closeWindow } from '../ui/closeWindow';
 import { Modal } from '../ui/Modal';
 import { ScrollingCard } from '../ui/ScrollingCard';
 import { AlertSettings } from './AlertSettings';
@@ -22,12 +23,12 @@ export function SessionModal() {
   const picked = unfinished.find(
     ({ id, title }) => id === state.focusTask?.id && title === state.focusTask.title,
   );
-  const start = (begin: () => void) => {
+  const start = (button: Element, begin: () => void) => {
     // Without the board, there's no telling whether the task is still there.
     if (board && !picked) setFocusTask(null);
     if (picked?.status === 'backlog') board?.moveTask(picked.id, 'progress');
     if (state.sound) prepareSound();
-    begin();
+    closeWindow(button, begin);
   };
 
   const isTimerMode = state.sessionMode === 'timer';
@@ -131,19 +132,28 @@ export function SessionModal() {
         <AlertSettings />
         <BoxColorPicker />
 
-        <button onClick={() => start(startSession)} {...stylex.props(styles.start)}>
+        <button
+          onClick={(event) => start(event.currentTarget, startSession)}
+          {...stylex.props(styles.start)}
+        >
           start ·{' '}
           {isTimerMode ? `${state.timerMins} min` : `${state.pomoWork} + ${state.pomoBreak} min`}
         </button>
 
         <div {...stylex.props(styles.linkRow)}>
-          <button onClick={() => start(peekSession)} {...stylex.props(styles.link)}>
+          <button
+            onClick={(event) => start(event.currentTarget, peekSession)}
+            {...stylex.props(styles.link)}
+          >
             or try a 10-second peek
           </button>
         </div>
 
         <div {...stylex.props(styles.linkRow)}>
-          <button onClick={toggleSessionPopup} {...stylex.props(styles.link, styles.later)}>
+          <button
+            onClick={(event) => closeWindow(event.currentTarget, toggleSessionPopup)}
+            {...stylex.props(styles.link, styles.later)}
+          >
             maybe later
           </button>
         </div>

@@ -17,6 +17,7 @@ import { confetti, sparkles } from '../ui/particles';
 import { largeImg, smallImg } from './imageSrc';
 import { cardText } from '../ui/cardText';
 import { CloseButton } from '../ui/CloseButton';
+import { closeWindow } from '../ui/closeWindow';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
 import { prefersReducedMotion } from '../ui/motion';
@@ -240,15 +241,18 @@ function FoundFigure({ fig, landing }: { fig: Figure; landing: Landing }) {
       ? Math.round(state.timer.brk / 60)
       : 0;
   const onShelf = state.displayed.includes(fig.id);
-  const takeBreak = () => {
+  const takeBreak = (button: Element) => {
     if (state.sound) prepareSound();
-    toggleBlindbox();
-    startBreak();
+    closeWindow(button, () => {
+      toggleBlindbox();
+      startBreak();
+    });
   };
-  const toBoard = () => {
-    toggleBlindbox();
-    closeComplete();
-  };
+  const toBoard = (button: Element) =>
+    closeWindow(button, () => {
+      toggleBlindbox();
+      closeComplete();
+    });
   // What to do next, most likely first.
   const nextSteps = [
     ...(breakMins ? [{ label: `take a ${breakMins} min break`, go: takeBreak }] : []),
@@ -303,7 +307,7 @@ function FoundFigure({ fig, landing }: { fig: Figure; landing: Landing }) {
           key={label}
           ref={index === 0 ? landing : undefined}
           aria-describedby={index === 0 ? 'found-figure found-rarity found-note' : undefined}
-          onClick={go}
+          onClick={(event) => go(event.currentTarget)}
           {...stylex.props(
             styles.revealButton,
             styles.nextStep,
@@ -328,7 +332,10 @@ function NoBoxes({ landing, onClose }: { landing: Landing; onClose: () => void }
         <br />
         your shelf is waiting
       </div>
-      <button onClick={onClose} {...stylex.props(styles.focusButton)}>
+      <button
+        onClick={(event) => closeWindow(event.currentTarget, onClose)}
+        {...stylex.props(styles.focusButton)}
+      >
         let's focus
       </button>
     </div>
@@ -353,7 +360,7 @@ const styles = stylex.create({
     borderRadius: '32px',
     padding: { default: '34px 36px 30px', [breakpoints.mobile]: '34px 20px 20px' },
     width: '520px',
-    boxShadow: '0 34px 80px rgba(74, 59, 82, 0.35)',
+    boxShadow: { default: '0 34px 80px rgba(74, 59, 82, 0.35)', [breakpoints.mobile]: 'none' },
     textAlign: 'center',
     overflow: 'hidden',
   },

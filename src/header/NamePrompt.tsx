@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
+import { closeWindow } from '../ui/closeWindow';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
 
@@ -18,7 +19,7 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (trimmed) onSubmit(trimmed);
+            if (trimmed) closeWindow(e.currentTarget, () => onSubmit(trimmed));
           }}
           {...stylex.props(styles.form)}
         >
@@ -41,7 +42,11 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
             {...stylex.props(styles.input)}
           />
           <div {...stylex.props(styles.actions)}>
-            <button type="button" onClick={onSkip} {...stylex.props(styles.button, styles.skip)}>
+            <button
+              type="button"
+              onClick={(e) => closeWindow(e.currentTarget, onSkip)}
+              {...stylex.props(styles.button, styles.skip)}
+            >
               skip
             </button>
             <button

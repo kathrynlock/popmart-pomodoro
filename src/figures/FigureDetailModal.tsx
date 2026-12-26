@@ -127,7 +127,7 @@ const styles = stylex.create({
     width: '420px',
     maxHeight: '100%',
     overflow: 'hidden',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.3)',
+    boxShadow: { default: '0 30px 70px rgba(74, 59, 82, 0.3)', [breakpoints.mobile]: 'none' },
     display: 'flex',
     flexDirection: 'column',
   },

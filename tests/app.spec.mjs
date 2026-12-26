@@ -1361,6 +1361,65 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('on a phone, with motion', () => {
+  test.use({
+    viewport: { width: 390, height: 700 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'no-preference',
+  });
+
+  test('windows slide up from below the screen and back down', async ({ page }) => {
+    const dialog = page.getByRole('dialog');
+    // Where the card is on each frame that has a window, and how far the window has scrolled.
+    const record = () =>
+      page.evaluate(() => {
+        window.frames = [];
+        const look = () => {
+          const card = document.querySelector('dialog > div');
+          if (card) {
+            const top = Math.round(card.getBoundingClientRect().top);
+            window.frames.push({ top, scrolled: card.parentElement.scrollTop });
+          }
+          window.looking = requestAnimationFrame(look);
+        };
+        look();
+      });
+    const recorded = async (where) => {
+      const frames = await page.evaluate(() => {
+        cancelAnimationFrame(window.looking);
+        return window.frames;
+      });
+      expect(Math.max(...frames.map(({ scrolled }) => scrolled)), where).toBe(0);
+      return frames.map(({ top }) => top);
+    };
+
+    // The welcome slides away first.
+    await expect(dialog).toHaveCount(0);
+    for (const name of WINDOWS) {
+      await record();
+      await page.getByRole('button', { name }).tap();
+      await expect(dialog).toBeVisible();
+      await dialog.evaluate((element) =>
+        Promise.all(element.firstElementChild.getAnimations().map(({ finished }) => finished)),
+      );
+      const up = await recorded(String(name));
+      expect(up[0], String(name)).toBeGreaterThan(up.at(-1));
+      expect(up, String(name)).toEqual(up.toSorted((a, b) => b - a));
+      if (name === 'add a task') {
+        await expect(page.getByLabel('what needs doing?')).toBeFocused();
+      }
+
+      await record();
+      await dialog.getByRole('button', { name: /^(close|cancel)$/ }).tap();
+      await expect(dialog).toHaveCount(0);
+      const down = await recorded(String(name));
+      expect(down.at(-1), String(name)).toBeGreaterThan(down[0]);
+      expect(down, String(name)).toEqual(down.toSorted((a, b) => a - b));
+    }
+  });
+});
+
 test('damaged saved settings fall back to the defaults and keep the rest', async ({ page }) => {
   const before = await readSave(page);
   await page.evaluate(() => {

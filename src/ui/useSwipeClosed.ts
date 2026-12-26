@@ -1,5 +1,6 @@
 import { type PointerEvent, type RefObject, useRef } from 'react';
-import { prefersReducedMotion } from './motion';
+import { closeWindow } from './closeWindow';
+import { DRAWER_EASING, prefersReducedMotion } from './motion';
 
 // Marks what a finger can pull a window down by, such as its heading.
 export const grab = { 'data-grab': true };
@@ -11,23 +12,17 @@ export function useSwipeClosed(handle: RefObject<HTMLElement | null>, onClose?: 
 
   const release = (card: HTMLElement, close: boolean) => {
     if (!pull.current) return;
-    const pulled = `0 ${Math.max(0, pull.current.y - pull.current.from)}px`;
+    const pulled = Math.max(0, pull.current.y - pull.current.from);
     pull.current = null;
     card.style.translate = '';
-    const timing = { duration: prefersReducedMotion() ? 0 : 220, easing: 'ease-out' };
-    if (!close) {
-      card.animate([{ translate: pulled }, { translate: '0 0' }], timing);
+    if (close && onClose) {
+      closeWindow(card, onClose, pulled);
       return;
     }
-    card
-      .closest('dialog')
-      ?.animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, fill: 'forwards' });
-    const leaving = card.animate([{ translate: pulled }, { translate: '0 100%' }], {
-      ...timing,
-      fill: 'forwards',
-    });
-    // Escape can close the window first.
-    leaving.addEventListener('finish', () => card.isConnected && onClose?.());
+    card.animate(
+      { translate: [`0 ${pulled}px`, '0 0'] },
+      { duration: prefersReducedMotion() ? 0 : 300, easing: DRAWER_EASING },
+    );
   };
 
   return {

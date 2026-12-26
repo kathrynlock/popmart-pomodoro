@@ -5,6 +5,7 @@ import { useAppState, useAppActions } from '../state/AppContext';
 import { useBoardLink } from '../board/boardLink';
 import { prepareSound } from './alerts';
 import { confetti } from '../ui/particles';
+import { closeWindow } from '../ui/closeWindow';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
 
@@ -27,7 +28,8 @@ export function SessionCompleteModal() {
   let title: string;
   let text: string;
   let primaryLabel: string;
-  let primary: () => void;
+  // `button` is the one that was pressed.
+  let primary: (button: Element) => void;
   let showUnbox = false;
   let finishLabel: string;
 
@@ -35,19 +37,19 @@ export function SessionCompleteModal() {
     title = "break's over!";
     text = "feeling refreshed? let's do one more focus block.";
     primaryLabel = 'start focus';
-    primary = () => {
+    primary = (button) => {
       if (board && (!task || task.status === 'done')) setFocusTask(null);
       if (state.sound) prepareSound();
-      startWork();
+      closeWindow(button, startWork);
     };
     finishLabel = "i'm done for now";
   } else if (ck === 'pomo-work') {
     title = 'focus block done!';
     text = `lovely work -- your blind box is ready. take a ${bm}-min break?`;
     primaryLabel = `take a ${bm} min break`;
-    primary = () => {
+    primary = (button) => {
       if (state.sound) prepareSound();
-      startBreak();
+      closeWindow(button, startBreak);
     };
     showUnbox = true;
     finishLabel = 'finish for now';
@@ -55,9 +57,11 @@ export function SessionCompleteModal() {
     title = 'nice work!';
     text = 'you focused beautifully and earned your blind box -- time to unbox it';
     primaryLabel = 'open my blind box';
-    primary = () => {
-      closeComplete();
-      openBlindbox();
+    primary = (button) => {
+      closeWindow(button, () => {
+        closeComplete();
+        openBlindbox();
+      });
     };
     finishLabel = 'save it for later';
   }
@@ -81,7 +85,10 @@ export function SessionCompleteModal() {
           </button>
         )}
 
-        <button onClick={primary} {...stylex.props(styles.button, styles.primary)}>
+        <button
+          onClick={(event) => primary(event.currentTarget)}
+          {...stylex.props(styles.button, styles.primary)}
+        >
           {primaryLabel}
         </button>
 
@@ -91,7 +98,10 @@ export function SessionCompleteModal() {
           </button>
         )}
 
-        <button onClick={closeComplete} {...stylex.props(styles.finish)}>
+        <button
+          onClick={(event) => closeWindow(event.currentTarget, closeComplete)}
+          {...stylex.props(styles.finish)}
+        >
           {finishLabel}
         </button>
       </ModalCard>

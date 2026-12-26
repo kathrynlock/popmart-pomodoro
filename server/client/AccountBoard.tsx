@@ -12,6 +12,7 @@ import { auth } from 'void/client/react';
 import { storage } from '../../src/state/storage.ts';
 import { GuestBoard, LocalBoardProvider } from '../../src/board/GuestBoard.tsx';
 import { createReadOnlyBoard } from '../../src/board/tasks.ts';
+import { closeWindow } from '../../src/ui/closeWindow.ts';
 import { Modal } from '../../src/ui/Modal.tsx';
 import { ScrollingCard } from '../../src/ui/ScrollingCard.tsx';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
@@ -311,7 +312,12 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
           ? "That didn't work, so your account is still here. Please try again."
           : "Delete your account, synced tasks, figures and focus history? This can't be undone."}
       </span>
-      <button autoFocus disabled={busy} onClick={onCancel} {...stylex.props(barStyles.pillButton)}>
+      <button
+        autoFocus
+        disabled={busy}
+        onClick={(event) => closeWindow(event.currentTarget, onCancel)}
+        {...stylex.props(barStyles.pillButton)}
+      >
         keep it
       </button>
       <button
