@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useAppState } from '../../src/context/AppContext.tsx';
+import { onReturn } from '../../src/services/onReturn.ts';
 import type { SyncedTimer } from '../../src/types/index.ts';
 
 // Keeps this device's timer and the account's the same. The newest change wins, so sending one twice,
@@ -43,15 +44,7 @@ export function TimerSync({
 
   useEffect(() => compare(), [account, changedAt, saved, userId]);
 
-  useEffect(() => {
-    const retry = () => compare();
-    window.addEventListener('focus', retry);
-    window.addEventListener('online', retry);
-    return () => {
-      window.removeEventListener('focus', retry);
-      window.removeEventListener('online', retry);
-    };
-  }, []);
+  useEffect(() => onReturn(() => compare()), []);
 
   return null;
 }

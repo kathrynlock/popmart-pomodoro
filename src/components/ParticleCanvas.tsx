@@ -1,31 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect } from 'react';
-import type { ReactNode } from 'react';
-import { useParticles } from '../hooks/useParticles';
-import { ParticleContext } from '../context/ParticleContext';
+import { attachCanvas } from '../services/particles';
 
-export function ParticleCanvas({ children }: { children: ReactNode }) {
-  const particles = useParticles();
-
-  useEffect(() => {
-    particles.initCanvas();
-
-    const handleResize = () => particles.initCanvas();
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      particles.cleanup();
-    };
-  }, [particles]);
-
-  return (
-    <ParticleContext.Provider value={particles}>
-      {/* A popover, so a window can lift it above itself (modals/Modal.tsx). */}
-      <canvas ref={particles.canvasRef} popover="manual" {...stylex.props(styles.canvas)} />
-      {children}
-    </ParticleContext.Provider>
-  );
+// A popover, so a window can lift it above itself (modals/Modal.tsx).
+export function ParticleCanvas() {
+  return <canvas ref={attachCanvas} popover="manual" {...stylex.props(styles.canvas)} />;
 }
 
 const styles = stylex.create({

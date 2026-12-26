@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useContext, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -13,10 +13,10 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { TASK_ORDER } from '../data/columns';
-import type { Task, TaskStatus } from '../types';
+import type { TaskStatus } from '../types';
 import { useTasks, useTaskActions } from '../services/tasks';
 import { useTaskMove } from '../hooks/useTaskMove';
-import { ParticleContext } from '../context/ParticleContext';
+import { celebrate } from '../services/particles';
 import { useAppDispatch } from '../context/AppContext';
 import { ColumnLinks } from './ColumnLinks';
 import { TaskColumn } from './TaskColumn';
@@ -25,12 +25,12 @@ import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function TaskBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
-  const [draggedTaskData, setDraggedTaskData] = useState<Task | null>(null);
   const [landing, setLanding] = useState<Landing | null>(null);
   const [hoveredColumn, setHoveredColumn] = useState<TaskStatus | null>(null);
   // Only the drop reads this, so it stays out of state: a pointer move doesn't re-render the board.
   const dropTargetRef = useRef<{ status: TaskStatus; taskId: number | null } | null>(null);
   const tasks = useTasks();
+  const draggedTask = tasks.find(({ id }) => id === draggedTaskId);
   const { moveTask, placeTask } = useTaskActions();
   const dispatch = useAppDispatch();
   const noteMove = (id: number, status: TaskStatus) => {
@@ -41,7 +41,6 @@ export function TaskBoard() {
     moveTask(id, status);
     noteMove(id, status);
   });
-  const particles = useContext(ParticleContext);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -55,9 +54,7 @@ export function TaskBoard() {
     const taskIdStr = String(active.id);
     if (taskIdStr.startsWith('task-')) {
       const taskId = Number.parseInt(taskIdStr.replace('task-', ''));
-      const task = tasks.find((t) => t.id === taskId);
       setDraggedTaskId(taskId);
-      setDraggedTaskData(task ?? null);
     }
   };
 
@@ -113,24 +110,12 @@ export function TaskBoard() {
           // Drop before specific task
           if (tasks.some((t) => t.id === dropTarget.taskId && t.status === dropTarget.status)) {
             placeTask(draggedTaskId, dropTarget.status, { id: dropTarget.taskId, side: 'before' });
-
-            // Trigger confetti only on drop to done
-            if (dropTarget.status === 'done' && particles) {
-              const cx = window.innerWidth / 2;
-              const cy = window.innerHeight * 0.5;
-              particles.confetti(cx, cy, { count: 60, power: 8 });
-            }
+            if (dropTarget.status === 'done') celebrate();
           }
         } else {
           // Drop at end of column
           moveTask(draggedTaskId, dropTarget.status);
-
-          // Trigger confetti only on drop to done
-          if (dropTarget.status === 'done' && particles) {
-            const cx = window.innerWidth / 2;
-            const cy = window.innerHeight * 0.5;
-            particles.confetti(cx, cy, { count: 60, power: 8 });
-          }
+          if (dropTarget.status === 'done') celebrate();
         }
       } else if (dropTarget.taskId && task && task.status === dropTarget.status) {
         // Within same column - reorder
@@ -149,7 +134,6 @@ export function TaskBoard() {
 
     setHoveredColumn(null);
     setDraggedTaskId(null);
-    setDraggedTaskData(null);
     dropTargetRef.current = null;
   };
 
@@ -163,11 +147,10 @@ export function TaskBoard() {
     >
       <ColumnLinks tasks={tasks} />
       <main ref={boardRef} {...stylex.props(styles.board)}>
-        {TASK_ORDER.map((status, idx) => (
+        {TASK_ORDER.map((status) => (
           <TaskColumn
             key={status}
             status={status}
-            columnIndex={idx}
             draggedTaskId={draggedTaskId}
             hoveredColumn={hoveredColumn}
             landing={landing}
@@ -176,15 +159,11 @@ export function TaskBoard() {
         ))}
       </main>
       <DragOverlay dropAnimation={null}>
-        {draggedTaskData ? (
+        {draggedTask && (
           <div {...stylex.props(styles.overlay)}>
-            <TaskCard
-              task={draggedTaskData}
-              onMove={moveByButton}
-              columnIndex={TASK_ORDER.indexOf(draggedTaskData.status)}
-            />
+            <TaskCard task={draggedTask} onMove={moveByButton} />
           </div>
-        ) : null}
+        )}
       </DragOverlay>
     </DndContext>
   );

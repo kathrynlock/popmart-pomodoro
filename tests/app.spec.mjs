@@ -1291,3 +1291,24 @@ test('damaged saved settings fall back to the defaults and keep the rest', async
     .poll(() => readSave(page))
     .toMatchObject({ displayed: ['ny-wisteria'], pomoWork: 40, sessionMode, sound, timerMins });
 });
+
+test('a box can’t be closed while it shakes, so one opening never uses two', async ({ page }) => {
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+    save.boxes = [1, 2].map((id) => ({ id: `waiting-${id}`, color: 0, figure: null }));
+    localStorage.setItem('focus-friends-state', JSON.stringify(save));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /open your blind boxes/ }).click();
+  const box = page.getByRole('dialog', { name: 'blind box' });
+  await box
+    .getByTitle(/^open a .* box$/)
+    .first()
+    .click();
+  await expect(box.getByText('hold tight…')).toBeVisible();
+  await expect(box.getByRole('button', { name: 'close' })).toBeHidden();
+  await expect(box.getByRole('button', { name: /open another/ })).toBeVisible();
+  await box.getByRole('button', { name: 'close' }).click();
+  await expect(box).toBeHidden();
+  expect((await readSave(page)).pending).toHaveLength(1);
+});

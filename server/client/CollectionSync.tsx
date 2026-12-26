@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAppState } from '../../src/context/AppContext.tsx';
-import { useFigures } from '../../src/hooks/useFigures.ts';
+import { findFigure } from '../../src/data/figures.ts';
+import { onReturn } from '../../src/services/onReturn.ts';
 import { type Collection, mergeAccountBoxes, mergeBoxes } from '../../src/services/collection.ts';
 import { mergeSessions } from '../../src/services/history.ts';
 import { storage } from '../../src/services/storage.ts';
@@ -50,7 +51,6 @@ export function CollectionSync({
   // here and on another device isn't opening one box twice.
   const guestBoxes = useRef<ReadonlySet<string>>(new Set());
   const [lost, setLost] = useState<string[]>([]);
-  const { findFigure } = useFigures();
   const syncing = useRef(false);
 
   const open = useEffectEvent(() => {
@@ -150,19 +150,7 @@ export function CollectionSync({
     syncChanges();
   }, [account, boxes, displayed, sessions]);
 
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'visible') void sync();
-    };
-    window.addEventListener('focus', refresh);
-    window.addEventListener('online', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      window.removeEventListener('focus', refresh);
-      window.removeEventListener('online', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, []);
+  useEffect(() => onReturn(() => void sync()), []);
 
   if (!lost.length) return null;
   const names = lost.map((figure) => findFigure(figure)?.fig.name ?? 'A figure');

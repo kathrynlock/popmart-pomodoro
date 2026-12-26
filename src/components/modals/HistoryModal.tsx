@@ -9,8 +9,6 @@ export function HistoryModal() {
   const { state } = useAppState();
   const { toggleHistory } = useAppActions();
 
-  if (!state.showHistory) return null;
-
   return (
     <Modal label="focus history" onClose={toggleHistory}>
       <ScrollingCard

@@ -1,118 +1,218 @@
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
-import { useFigures } from '../../hooks/useFigures';
-import { useParticleEffects } from '../../hooks/useParticleEffects';
-import { BLIND_BOXES } from '../../data/figures';
-import type { Figure } from '../../types';
+import { ACTIVE_SETS, BLIND_BOXES, pickRandomFigure } from '../../data/figures';
+import type { Figure, FigureSet } from '../../types';
 import { prepareSound } from '../../services/alerts';
+import { confetti, sparkles } from '../../services/particles';
 import { largeImg, smallImg } from '../../data/imageSrc';
 import { Modal } from './Modal';
 
+const SECRET_REVEAL = {
+  confetti: {
+    count: 160,
+    power: 13,
+    palette: ['#FFE7A8', '#FFD27A', '#FFC58A', '#FFF0C4', '#FAF2A8'],
+  },
+  sparkles: {
+    count: 90,
+    power: 8,
+    jitter: 30,
+    colors: ['#FFE7A8', '#FFD27A', '#FFF0C4', '#FFC58A', '#FFF6D6'],
+  },
+};
+const REVEAL = {
+  confetti: { count: 80, power: 9 },
+  sparkles: { count: 45, power: 6, jitter: 30 },
+};
+
 export function BlindBoxModal() {
   const { state } = useAppState();
-  const {
-    toggleBlindbox,
-    showInCollection,
-    toggleShelf,
-    startBreak,
-    closeComplete,
-    blindBoxShake,
-    blindBoxReveal,
-    blindBoxNext,
-  } = useAppActions();
-  const { pickRandomFigure, activeSets } = useFigures();
-  const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
+  const { toggleBlindbox, blindBoxShake, blindBoxReveal } = useAppActions();
   const [shakeFigure, setShakeFigure] = useState<Figure | null>(null);
-  const hoveredSet = activeSets.find((set) => set.id === hoveredSetId);
-  const { confetti, sparkles } = useParticleEffects();
   // Each step replaces the button that led to it. Moving the focus here keeps the keyboard's place,
   // and has screen readers read the new step out.
   const landing = useRef<HTMLHeadingElement & HTMLButtonElement>(null);
-  useEffect(() => landing.current?.focus(), [state.showBlindbox, state.bbPhase]);
-  const reduceMotionRef =
-    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => landing.current?.focus(), [state.bbPhase]);
 
-  const handleOpenBox = (setId: string) => {
+  const openBox = (set: FigureSet) => {
     // Pick now so the figure's picture downloads while the box shakes.
-    const fig = pickRandomFigure(setId);
+    const fig = pickRandomFigure(set);
     setShakeFigure(fig);
     blindBoxShake();
 
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight * 0.44;
-
-    // Sparkles during shake
-    let sparkleInterval: ReturnType<typeof setInterval> | null = null;
-    sparkleInterval = setInterval(() => {
-      sparkles(cx, cy, { count: 6, jitter: 90, power: 3 });
-    }, 160);
-
-    // After shake animation, reveal the figure
+    const shaking = setInterval(() => sparkles(cx, cy, { count: 6, jitter: 90, power: 3 }), 160);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(
       () => {
-        if (sparkleInterval) clearInterval(sparkleInterval);
-
+        clearInterval(shaking);
         blindBoxReveal(fig);
-
-        const isSecret = fig.rarity === 'secret';
-        const sparkleCount = isSecret ? 90 : 45;
-        const sparkleColors = isSecret
-          ? ['#FFE7A8', '#FFD27A', '#FFF0C4', '#FFC58A', '#FFF6D6']
-          : undefined;
-        const confettiCount = isSecret ? 160 : 80;
-        const confettiPower = isSecret ? 13 : 9;
-        const confettiPalette = isSecret
-          ? ['#FFE7A8', '#FFD27A', '#FFC58A', '#FFF0C4', '#FAF2A8']
-          : [
-              '#FFCBE1',
-              '#F5A0C4',
-              '#FFDAB5',
-              '#FFC58A',
-              '#FAF2A8',
-              '#FFEB7A',
-              '#DBF0BA',
-              '#CFF295',
-              '#D0E6F7',
-              '#A4D1F2',
-              '#E5D8F2',
-              '#D3B6F0',
-            ];
-
-        sparkles(cx, cy, {
-          count: sparkleCount,
-          power: isSecret ? 8 : 6,
-          jitter: 30,
-          colors: sparkleColors,
-        });
-        confetti(cx, cy - 20, {
-          count: confettiCount,
-          power: confettiPower,
-          palette: confettiPalette,
-        });
+        const effects = fig.rarity === 'secret' ? SECRET_REVEAL : REVEAL;
+        sparkles(cx, cy, effects.sparkles);
+        confetti(cx, cy - 20, effects.confetti);
       },
-      reduceMotionRef ? 350 : 1700,
+      calm ? 350 : 1700,
     );
   };
 
-  if (!state.showBlindbox) return null;
-
   const boxColor = boxFill.color((BLIND_BOXES[state.bbBox] || BLIND_BOXES[0]).color);
-  const fig = state.bbFigure;
-  const isSecret = fig?.rarity === 'secret';
-  const rarityText = { common: 'common', rare: 'rare', secret: 'secret' };
-  const revealNotes = {
-    common: 'a lovely everyday little friend',
-    rare: 'ooh, a rare one — lucky you!',
-    secret: 'incredibly rare. this one shimmers!',
-  };
+  // The box is on its way open, so there's nothing to close until the figure is out.
+  const shaking = state.bbPhase === 'shake';
+
+  return (
+    <Modal label="blind box" onClose={shaking ? undefined : toggleBlindbox}>
+      <div {...stylex.props(styles.card)}>
+        {!shaking && (
+          <button onClick={toggleBlindbox} aria-label="close" {...stylex.props(styles.close)}>
+            ×
+          </button>
+        )}
+        {state.bbPhase === 'ready' && (
+          <PickBox boxColor={boxColor} landing={landing} onPick={openBox} />
+        )}
+        {shaking && <ShakingBox boxColor={boxColor} fig={shakeFigure} landing={landing} />}
+        {state.bbPhase === 'reveal' && state.bbFigure && (
+          <FoundFigure fig={state.bbFigure} landing={landing} />
+        )}
+        {state.bbPhase === 'empty' && <NoBoxes landing={landing} onClose={toggleBlindbox} />}
+      </div>
+    </Modal>
+  );
+}
+
+type Landing = RefObject<(HTMLHeadingElement & HTMLButtonElement) | null>;
+type BoxColor = ReturnType<typeof boxFill.color>;
+
+function PickBox({
+  boxColor,
+  landing,
+  onPick,
+}: {
+  boxColor: BoxColor;
+  landing: Landing;
+  onPick: (set: FigureSet) => void;
+}) {
+  const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
+  const hoveredSet = ACTIVE_SETS.find((set) => set.id === hoveredSetId);
+  return (
+    <div>
+      <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.readyTitle)}>
+        your blind box is here!
+      </h1>
+      <div {...stylex.props(styles.readySubtitle)}>pick a box to open</div>
+
+      <div {...stylex.props(styles.sets)}>
+        {ACTIVE_SETS.map((set) => (
+          <button
+            key={set.id}
+            onClick={() => onPick(set)}
+            title={`open a ${set.name} box`}
+            {...stylex.props(styles.set, hoveredSetId === set.id && styles.setHovered)}
+            onMouseEnter={() => setHoveredSetId(set.id)}
+            onMouseLeave={() => setHoveredSetId(null)}
+            onFocus={() => setHoveredSetId(set.id)}
+            onBlur={() => setHoveredSetId(null)}
+          >
+            {set.box ? (
+              <img src={largeImg(set.box)} alt={set.name} {...stylex.props(styles.setImage)} />
+            ) : (
+              <div {...stylex.props(styles.setFallback)}>
+                <div {...stylex.props(styles.setFallbackBox, boxColor)}>
+                  <div {...stylex.props(styles.ribbon, styles.setRibbonVertical)} />
+                  <div {...stylex.props(styles.ribbon, styles.setRibbonHorizontal)} />
+                </div>
+              </div>
+            )}
+            <div {...stylex.props(styles.setName)}>
+              {set.name.replace(/^Nyota\s*[—×-]?\s*/, '')}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div {...stylex.props(styles.preview)}>
+        {hoveredSet ? (
+          <>
+            <div {...stylex.props(styles.previewLabel)}>who could be inside</div>
+            <div {...stylex.props(styles.previewFigures)}>
+              {hoveredSet.figures.map((f) => (
+                <div
+                  key={f.id}
+                  title={f.rarity === 'secret' ? 'secret figure' : f.name}
+                  {...stylex.props(
+                    styles.previewFigure,
+                    f.rarity === 'secret' ? styles.previewSecret : styles.figureColor(f.color),
+                  )}
+                >
+                  {f.rarity === 'secret' ? (
+                    '?'
+                  ) : (
+                    <img
+                      src={smallImg(f.img)}
+                      alt={f.name}
+                      {...stylex.props(styles.previewImage)}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div {...stylex.props(styles.previewHint)}>hover a box to see who's inside</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ShakingBox({
+  boxColor,
+  fig,
+  landing,
+}: {
+  boxColor: BoxColor;
+  fig: Figure | null;
+  landing: Landing;
+}) {
+  return (
+    <div {...stylex.props(styles.shakePhase)}>
+      <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.shakeTitle)}>
+        ooh… what could it be?
+      </h1>
+      <div {...stylex.props(styles.shakeStage)}>
+        <div {...stylex.props(styles.shakeGlow)} />
+        <div {...stylex.props(styles.shakeBox, boxColor)}>
+          <div {...stylex.props(styles.ribbon, styles.shakeRibbonVertical)} />
+          <div {...stylex.props(styles.ribbon, styles.shakeRibbonHorizontal)} />
+        </div>
+      </div>
+      <div {...stylex.props(styles.shakeHint)}>hold tight…</div>
+      {fig && <RevealImage fig={fig} hidden />}
+    </div>
+  );
+}
+
+const rarityText = { common: 'common', rare: 'rare', secret: 'secret' };
+const revealNotes = {
+  common: 'a lovely everyday little friend',
+  rare: 'ooh, a rare one — lucky you!',
+  secret: 'incredibly rare. this one shimmers!',
+};
+
+function FoundFigure({ fig, landing }: { fig: Figure; landing: Landing }) {
+  const { state } = useAppState();
+  const { toggleBlindbox, showInCollection, toggleShelf, startBreak, closeComplete, blindBoxNext } =
+    useAppActions();
+  const isSecret = fig.rarity === 'secret';
   const pendingCount = state.pending.length;
   // Opened from the end of a focus block, whose window is still waiting behind this one.
   const breakMins =
     state.showSessionComplete && state.completeKind === 'pomo-work' && !state.timer.active
       ? Math.round(state.timer.brk / 60)
       : 0;
-  const onShelf = fig !== null && state.displayed.includes(fig.id);
+  const onShelf = state.displayed.includes(fig.id);
   const takeBreak = () => {
     if (state.sound) prepareSound();
     toggleBlindbox();
@@ -130,182 +230,81 @@ export function BlindBoxModal() {
   ];
 
   return (
-    <Modal label="blind box" onClose={state.bbPhase === 'shake' ? undefined : toggleBlindbox}>
-      <div {...stylex.props(styles.card)}>
-        <button onClick={toggleBlindbox} aria-label="close" {...stylex.props(styles.close)}>
-          ×
-        </button>
+    <div>
+      {isSecret && <div {...stylex.props(styles.secretBadge)}>SECRET FIND</div>}
 
-        {state.bbPhase === 'ready' && (
-          <div>
-            <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.readyTitle)}>
-              your blind box is here!
-            </h1>
-            <div {...stylex.props(styles.readySubtitle)}>pick a box to open</div>
-
-            <div {...stylex.props(styles.sets)}>
-              {activeSets.map((set) => (
-                <button
-                  key={set.id}
-                  onClick={() => handleOpenBox(set.id)}
-                  title={`open a ${set.name} box`}
-                  {...stylex.props(styles.set, hoveredSetId === set.id && styles.setHovered)}
-                  onMouseEnter={() => setHoveredSetId(set.id)}
-                  onMouseLeave={() => setHoveredSetId(null)}
-                  onFocus={() => setHoveredSetId(set.id)}
-                  onBlur={() => setHoveredSetId(null)}
-                >
-                  {set.box ? (
-                    <img
-                      src={largeImg(set.box)}
-                      alt={set.name}
-                      {...stylex.props(styles.setImage)}
-                    />
-                  ) : (
-                    <div {...stylex.props(styles.setFallback)}>
-                      <div {...stylex.props(styles.setFallbackBox, boxColor)}>
-                        <div {...stylex.props(styles.ribbon, styles.setRibbonVertical)} />
-                        <div {...stylex.props(styles.ribbon, styles.setRibbonHorizontal)} />
-                      </div>
-                    </div>
-                  )}
-                  <div {...stylex.props(styles.setName)}>
-                    {set.name.replace(/^Nyota\s*[—×-]?\s*/, '')}
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div {...stylex.props(styles.preview)}>
-              {hoveredSet ? (
-                <>
-                  <div {...stylex.props(styles.previewLabel)}>who could be inside</div>
-                  <div {...stylex.props(styles.previewFigures)}>
-                    {hoveredSet.figures.map((f) => (
-                      <div
-                        key={f.id}
-                        title={f.rarity === 'secret' ? 'secret figure' : f.name}
-                        {...stylex.props(
-                          styles.previewFigure,
-                          f.rarity === 'secret'
-                            ? styles.previewSecret
-                            : styles.figureColor(f.color),
-                        )}
-                      >
-                        {f.rarity === 'secret' ? (
-                          '?'
-                        ) : (
-                          <img
-                            src={smallImg(f.img)}
-                            alt={f.name}
-                            {...stylex.props(styles.previewImage)}
-                          />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div {...stylex.props(styles.previewHint)}>hover a box to see who's inside</div>
-              )}
-            </div>
+      <div {...stylex.props(styles.revealStage)}>
+        <div {...stylex.props(styles.halo, isSecret && styles.secretHalo)} />
+        {isSecret && <div {...stylex.props(styles.ring)} />}
+        <div {...stylex.props(styles.revealCard, styles.figureColor(fig.color))}>
+          <div {...stylex.props(styles.revealClip)}>
+            <RevealImage fig={fig} />
           </div>
-        )}
-
-        {state.bbPhase === 'shake' && (
-          <div {...stylex.props(styles.shakePhase)}>
-            <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.shakeTitle)}>
-              ooh… what could it be?
-            </h1>
-            <div {...stylex.props(styles.shakeStage)}>
-              <div {...stylex.props(styles.shakeGlow)} />
-              <div {...stylex.props(styles.shakeBox, boxColor)}>
-                <div {...stylex.props(styles.ribbon, styles.shakeRibbonVertical)} />
-                <div {...stylex.props(styles.ribbon, styles.shakeRibbonHorizontal)} />
-              </div>
-            </div>
-            <div {...stylex.props(styles.shakeHint)}>hold tight…</div>
-            {shakeFigure && <RevealImage fig={shakeFigure} hidden />}
-          </div>
-        )}
-
-        {state.bbPhase === 'reveal' && fig && (
-          <div>
-            {isSecret && <div {...stylex.props(styles.secretBadge)}>SECRET FIND</div>}
-
-            <div {...stylex.props(styles.revealStage)}>
-              <div {...stylex.props(styles.halo, isSecret && styles.secretHalo)} />
-              {isSecret && <div {...stylex.props(styles.ring)} />}
-              <div {...stylex.props(styles.revealCard, styles.figureColor(fig.color))}>
-                <div {...stylex.props(styles.revealClip)}>
-                  <RevealImage fig={fig} />
-                </div>
-              </div>
-            </div>
-
-            <h1 id="found-figure" {...stylex.props(styles.revealName)}>
-              {fig.name}
-            </h1>
-
-            {fig.rarity !== 'common' && (
-              <div id="found-rarity" {...stylex.props(styles.rarity, rarityChips[fig.rarity])}>
-                {rarityText[fig.rarity]}
-              </div>
-            )}
-
-            <div id="found-note" {...stylex.props(styles.revealNote)}>
-              {revealNotes[fig.rarity]}
-            </div>
-
-            <div {...stylex.props(styles.revealActions)}>
-              <button
-                onClick={() => toggleShelf(fig.id)}
-                {...stylex.props(styles.revealButton, styles.quiet)}
-              >
-                {onShelf ? '✓ on my shelf' : 'add to my shelf'}
-              </button>
-              <button
-                onClick={() => showInCollection(fig.id)}
-                {...stylex.props(styles.revealButton, styles.quiet)}
-              >
-                see my collection
-              </button>
-            </div>
-            {nextSteps.map(({ go, label }, index) => (
-              <button
-                key={label}
-                ref={index === 0 ? landing : undefined}
-                aria-describedby={index === 0 ? 'found-figure found-rarity found-note' : undefined}
-                onClick={go}
-                {...stylex.props(
-                  styles.revealButton,
-                  styles.nextStep,
-                  index === 0 ? styles.likely : styles.quiet,
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {state.bbPhase === 'empty' && (
-          <div {...stylex.props(styles.emptyPhase)}>
-            <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.emptyTitle)}>
-              no boxes yet!
-            </h1>
-            <div {...stylex.props(styles.emptyText)}>
-              finish a focus session to earn a blind box.
-              <br />
-              your shelf is waiting
-            </div>
-            <button onClick={toggleBlindbox} {...stylex.props(styles.focusButton)}>
-              let's focus
-            </button>
-          </div>
-        )}
+        </div>
       </div>
-    </Modal>
+
+      <h1 id="found-figure" {...stylex.props(styles.revealName)}>
+        {fig.name}
+      </h1>
+
+      {fig.rarity !== 'common' && (
+        <div id="found-rarity" {...stylex.props(styles.rarity, rarityChips[fig.rarity])}>
+          {rarityText[fig.rarity]}
+        </div>
+      )}
+
+      <div id="found-note" {...stylex.props(styles.revealNote)}>
+        {revealNotes[fig.rarity]}
+      </div>
+
+      <div {...stylex.props(styles.revealActions)}>
+        <button
+          onClick={() => toggleShelf(fig.id)}
+          {...stylex.props(styles.revealButton, styles.quiet)}
+        >
+          {onShelf ? '✓ on my shelf' : 'add to my shelf'}
+        </button>
+        <button
+          onClick={() => showInCollection(fig.id)}
+          {...stylex.props(styles.revealButton, styles.quiet)}
+        >
+          see my collection
+        </button>
+      </div>
+      {nextSteps.map(({ go, label }, index) => (
+        <button
+          key={label}
+          ref={index === 0 ? landing : undefined}
+          aria-describedby={index === 0 ? 'found-figure found-rarity found-note' : undefined}
+          onClick={go}
+          {...stylex.props(
+            styles.revealButton,
+            styles.nextStep,
+            index === 0 ? styles.likely : styles.quiet,
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function NoBoxes({ landing, onClose }: { landing: Landing; onClose: () => void }) {
+  return (
+    <div {...stylex.props(styles.emptyPhase)}>
+      <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.emptyTitle)}>
+        no boxes yet!
+      </h1>
+      <div {...stylex.props(styles.emptyText)}>
+        finish a focus session to earn a blind box.
+        <br />
+        your shelf is waiting
+      </div>
+      <button onClick={onClose} {...stylex.props(styles.focusButton)}>
+        let's focus
+      </button>
+    </div>
   );
 }
 

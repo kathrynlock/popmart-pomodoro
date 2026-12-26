@@ -1,4 +1,4 @@
-import type { FigureSet, Rarity } from '../types';
+import type { Figure, FigureSet, Rarity } from '../types';
 import syncedSets from './popmartSets.generated.json' with { type: 'json' };
 
 export const CURATED_SETS: (FigureSet & { productId: string })[] = [
@@ -666,6 +666,21 @@ export const FIGURE_SETS: FigureSet[] = [
     figures: set.figures.map((figure) => ({ ...figure, rarity: toRarity(figure.rarity) })),
   })),
 ];
+
+const figuresById = new Map(
+  FIGURE_SETS.flatMap((set) => set.figures.map((fig) => [fig.id, { fig, set }] as const)),
+);
+export const findFigure = (id: string) => figuresById.get(id);
+
+export const ACTIVE_SETS = FIGURE_SETS.filter((set) => set.active);
+
+// Rarer figures weigh less.
+export function pickRandomFigure({ figures }: FigureSet): Figure {
+  let left = Math.random() * figures.reduce((sum, { weight }) => sum + weight, 0);
+  const picked = figures.find(({ weight }) => (left -= weight) <= 0) ?? figures[0];
+  if (!picked) throw new Error('This set has no figures.');
+  return picked;
+}
 
 export const BLIND_BOXES = [
   { id: 0, color: '#FFB8D6', name: 'blush' },

@@ -1,14 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
-import { useFigures } from '../../hooks/useFigures';
+import { findFigure } from '../../data/figures';
 import { largeImg, smallImg } from '../../data/imageSrc';
 import { Modal } from './Modal';
 
 export function FigureDetailModal() {
   const { state } = useAppState();
   const { toggleFigureDetail, toggleShelf } = useAppActions();
-  const { findFigure } = useFigures();
   const [heroDone, setHeroDone] = useState<{ src: string; ok: boolean }>();
 
   // Picking another figure of the set replaces the button that was pressed.
@@ -19,9 +18,7 @@ export function FigureDetailModal() {
     shown.current = state.selectedFigureId;
   }, [state.selectedFigureId]);
 
-  if (!state.showFigureDetail || !state.selectedFigureId) return null;
-
-  const figData = findFigure(state.selectedFigureId);
+  const figData = state.selectedFigureId && findFigure(state.selectedFigureId);
   if (!figData) return null;
 
   const { fig, set } = figData;

@@ -134,7 +134,8 @@ function AppContent({
   const decorationsStill = state.timer.running || modalOpen;
 
   return (
-    <ParticleCanvas>
+    <>
+      <ParticleCanvas />
       <div {...stylex.props(styles.app)}>
         <Atmosphere still={decorationsStill} />
         <Header
@@ -146,15 +147,15 @@ function AppContent({
         <UndoToast />
         <Shelf canShare={canShareShelf} />
 
-        <SessionModal />
-        <BlindBoxModal />
-        <CollectionModal />
-        <HistoryModal />
-        <FigureDetailModal />
-        <SessionCompleteModal />
+        {state.showSessionPopup && <SessionModal />}
+        {state.showBlindbox && <BlindBoxModal />}
+        {state.showCollection && <CollectionModal />}
+        {state.showHistory && <HistoryModal />}
+        {state.showFigureDetail && <FigureDetailModal />}
+        {state.showSessionComplete && <SessionCompleteModal />}
         {askingName && <NamePrompt onSubmit={saveName} onSkip={() => saveName('')} />}
       </div>
-    </ParticleCanvas>
+    </>
   );
 }
 

@@ -22,11 +22,6 @@ const TASK_GROUPS = [
 
 export function SessionModal() {
   const { state } = useAppState();
-  return state.showSessionPopup && <SessionForm />;
-}
-
-function SessionForm() {
-  const { state } = useAppState();
   const {
     toggleSessionPopup,
     setSessionMode,
