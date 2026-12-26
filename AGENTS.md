@@ -2,13 +2,16 @@
 
 Run everything through Vite+: `vp run <script>`, or `vp exec <tool>` for a tool on its own. It uses
 the Node version in `package.json`, which the server tools need. The Mac's own Node is older, so
-`npm run` and `npx` fail for those. Bare `vp check` and `vp test` skip the scripts: they leave out knip
-and run Vitest.
+`npm run` and `npx` fail for those. Bare `vp check` skips the script, so it leaves out knip. Bare
+`vp test` runs only the unit tests.
 
 Browser tests are the expensive step here: a full `vp run test` runs two dev servers and several
 Chromium processes. Use the smallest check that covers your change, then run the full suite once
 before you commit.
 
+- Logic in `src/services/`, `server/push.ts` or the catalog sync: `vp run test:unit`. It takes about a
+  second. Test new logic there (`tests/*.test.ts`), with `expect` and `test` from `vite-plus/test`.
+  Keep Playwright (`tests/*.spec.mjs`) for what needs a page, a server or two devices.
 - Change in `src/` only: `vp exec playwright test --project=static`. Add `-g "part of a test name"`
   while iterating.
 - Change in `server/`, or in the board code that `server/client` imports: add `--project=preview`.

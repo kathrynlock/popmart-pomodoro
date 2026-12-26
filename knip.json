@@ -13,7 +13,7 @@
   "project": [
     "*.{ts,mjs}",
     "{src,server,old-address}/**/*.{ts,tsx}",
-    "{scripts,tests}/**/*.{js,mjs}"
+    "{scripts,tests}/**/*.{js,mjs,ts}"
   ],
   "treatConfigHintsAsErrors": true
 }

@@ -1,0 +1,50 @@
+import { expect, test } from 'vite-plus/test';
+import { applyChange, type TaskChange } from '../src/services/taskChanges';
+import type { Task, TaskStatus } from '../src/types';
+
+const task = (id: number, status: TaskStatus = 'backlog'): Task => ({
+  id,
+  title: `task ${id}`,
+  desc: '',
+  status,
+});
+const board = [task(1), task(2), task(3, 'done')];
+const ids = (tasks: Task[]) => tasks.map(({ id }) => id);
+
+test('a new task goes last, and one put back goes beside its old neighbour', () => {
+  const add = (beside?: { id: number; side: 'before' | 'after' }) =>
+    ids(applyChange(board, { type: 'add', task: task(9), beside }));
+  expect(add()).toEqual([1, 2, 3, 9]);
+  expect(add({ id: 1, side: 'before' })).toEqual([9, 1, 2, 3]);
+  expect(add({ id: 1, side: 'after' })).toEqual([1, 9, 2, 3]);
+  // The neighbour was deleted on another device.
+  expect(add({ id: 7, side: 'before' })).toEqual([1, 2, 3, 9]);
+});
+
+test('a move keeps the task’s place unless it names a neighbour', () => {
+  const move = (beside?: { id: number; side: 'before' | 'after' }) =>
+    applyChange(board, { type: 'move', id: 1, status: 'done', beside });
+  expect(move()).toEqual([task(1, 'done'), task(2), task(3, 'done')]);
+  expect(move({ id: 3, side: 'after' })).toEqual([task(2), task(3, 'done'), task(1, 'done')]);
+  expect(move({ id: 3, side: 'before' })).toEqual([task(2), task(1, 'done'), task(3, 'done')]);
+  // Beside a deleted task, or itself, it still changes column.
+  expect(move({ id: 7, side: 'after' })).toEqual(move());
+  expect(move({ id: 1, side: 'after' })).toEqual(move());
+});
+
+test('a change to a task another device deleted does nothing', () => {
+  expect(applyChange(board, { type: 'move', id: 7, status: 'done' })).toEqual(board);
+  expect(applyChange(board, { type: 'remove', id: 7 })).toEqual(board);
+});
+
+test.each<TaskChange>([
+  { type: 'add', task: task(9) },
+  { type: 'add', task: task(9), beside: { id: 2, side: 'before' } },
+  { type: 'move', id: 1, status: 'progress' },
+  { type: 'move', id: 3, status: 'backlog', beside: { id: 1, side: 'before' } },
+  { type: 'remove', id: 2 },
+])('sending a change twice is the same as once: %j', (change) => {
+  const once = applyChange(board, change);
+  expect(once).not.toEqual(board);
+  expect(applyChange(once, change)).toEqual(once);
+});

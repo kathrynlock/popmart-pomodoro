@@ -7,7 +7,7 @@ import {
   hkdfSync,
   verify,
 } from 'node:crypto';
-import test from 'node:test';
+import { test } from 'vite-plus/test';
 import { encryptPush, isDue, isPushService, publicKey, signPush } from '../server/push.ts';
 
 // The receiver and message from RFC 8291, section 5.
@@ -51,7 +51,7 @@ function decrypt(body) {
   return text.subarray(0, -1).toString();
 }
 
-await test('a browser can read an encrypted alert', async () => {
+test('a browser can read an encrypted alert', async () => {
   // First, that this test reads messages the way the standard says.
   assert.equal(
     decrypt(Buffer.from(example, 'base64url')),
@@ -61,7 +61,7 @@ await test('a browser can read an encrypted alert', async () => {
   assert.equal(decrypt(await encryptPush(receiver, message)), message);
 });
 
-await test('an alert is signed for its push service with the key browsers subscribed with', async () => {
+test('an alert is signed for its push service with the key browsers subscribed with', async () => {
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = privateKey.export({ format: 'jwk' });
   const header = await signPush('https://web.push.apple.com/abc', JSON.stringify(jwk), 1_000_000);
@@ -93,7 +93,7 @@ await test('an alert is signed for its push service with the key browsers subscr
   });
 });
 
-await test('only real push services are accepted', () => {
+test('only real push services are accepted', () => {
   for (const url of [
     'https://fcm.googleapis.com/fcm/send/abc',
     'https://web.push.apple.com/abc',
@@ -115,7 +115,7 @@ await test('only real push services are accepted', () => {
   }
 });
 
-await test('an alert goes out only for the timer it was scheduled for', () => {
+test('an alert goes out only for the timer it was scheduled for', () => {
   const end = { changedAt: 100, phase: 'work', userId: 'someone' };
   const running = { active: true, changedAt: 100, left: 60, running: true };
   assert.ok(isDue(end, running));

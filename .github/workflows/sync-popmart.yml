@@ -55,7 +55,7 @@ jobs:
       - name: Check catalog and build both apps
         if: steps.import.outputs.changed == 'true'
         run: |
-          vp run test:catalog
+          vp run test:unit
           vp run build:void-preview
           vp run check
           vp run build
