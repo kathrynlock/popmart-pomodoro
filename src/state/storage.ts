@@ -68,7 +68,7 @@ function writeSave(patch: Patch, key = STORAGE_KEY): void {
   }
 }
 
-export function isTask(value: unknown): value is Task {
+function isTask(value: unknown): value is Task {
   return (
     typeof value === 'object' &&
     value !== null &&

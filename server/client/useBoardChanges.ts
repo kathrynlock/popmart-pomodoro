@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
-import { type PersistenceSnapshot, view } from 'react-fate';
-import type { createFateClient } from 'react-fate/client';
+import { type PersistenceSnapshot, type useFateClient, view } from 'react-fate';
 import { isRecord } from '../../src/state/isRecord.ts';
 import { storage } from '../../src/state/storage.ts';
 import { applyChange, type TaskChange } from '../../src/board/taskChanges.ts';
@@ -8,7 +7,7 @@ import { createReadOnlyBoard } from '../../src/board/tasks.ts';
 import type { Task } from '../../src/state/types.ts';
 import type { TaskBoard } from '../fate/server.ts';
 
-type AccountClient = ReturnType<typeof createFateClient>;
+type AccountClient = ReturnType<typeof useFateClient>;
 type Input = { change: TaskChange; key: string };
 
 const isInput = (value: unknown): value is Input =>
@@ -52,7 +51,7 @@ export function useBoardChanges({
   tasks: Task[];
   userId: string;
 }) {
-  const [shown] = useState(() => createReadOnlyBoard(tasks).client);
+  const [shown] = useState(() => createReadOnlyBoard(tasks).list);
   // Changes that may not be in `tasks` yet, oldest first. One that was sent stays until the saved
   // board has been loaded again, or it would disappear for a moment.
   const changes = useRef(new Map<string, { change: TaskChange; sent: boolean }>());
@@ -79,7 +78,7 @@ export function useBoardChanges({
       (board, { change }) => applyChange(board, change),
       savedTasks(),
     );
-    void shown.mutations.board.replaceTasks({ input: next });
+    shown.set(next);
     storage.setAccountTasks(userId, next);
   };
 
@@ -173,5 +172,5 @@ export function useBoardChanges({
 
   const unsent = queue.filter(({ status }) => status !== 'failed');
   const waiting = !online || unsent.some(({ error }) => error) ? unsent.length : 0;
-  return { board: { client: shown, write }, waiting };
+  return { board: { list: shown, write }, waiting };
 }

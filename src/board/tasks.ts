@@ -1,96 +1,53 @@
-import { createContext, use } from 'react';
-import {
-  clientSchema,
-  createClient,
-  dataView,
-  useRequest,
-  useView,
-  view,
-  type EntityOf,
-} from 'react-fate';
+import { createContext, use, useSyncExternalStore } from 'react';
 import { defaultTasks } from './defaultTasks';
 import type { Task, TaskStatus } from '../state/types';
-import { isTask, onSaveInOtherTab, storage } from '../state/storage';
+import { onSaveInOtherTab, storage } from '../state/storage';
 import { applyChange, newTaskId, type Beside, type TaskChange } from './taskChanges';
 
-type Board = { id: string; tasks: Task[] };
-const boardId = 'focus-friends';
-
-function createTaskClient(tasks: Task[]) {
-  const schema = clientSchema({
-    roots: { board: { id: boardId, type: 'TaskBoard' } },
-    types: {
-      TaskBoard: {
-        defaults: (id) => ({ id, tasks }),
-        view: dataView<Board>('TaskBoard')({ id: true, tasks: true }),
-      },
+// The tasks a board has on screen.
+function createTaskList(tasks: Task[]) {
+  const listeners = new Set<() => void>();
+  return {
+    get: () => tasks,
+    set: (next: Task[]) => {
+      tasks = next;
+      for (const changed of listeners) changed();
     },
-  });
-  return createClient().registerClientSchema(schema, (builder) => ({
-    'board.replaceTasks': builder.mutation('TaskBoard', {
-      input: {
-        parse(value: unknown) {
-          if (!Array.isArray(value) || !value.every(isTask)) throw new TypeError('Invalid tasks');
-          return value;
-        },
-      },
-      resolve({ input, store }) {
-        return store.update('TaskBoard', boardId, { tasks: input });
-      },
-    }),
-  }));
-}
-
-declare module '@nkzw/fate' {
-  interface ClientRegistration {
-    client: ReturnType<typeof createTaskClient>;
-  }
+    subscribe: (changed: () => void) => {
+      listeners.add(changed);
+      return () => void listeners.delete(changed);
+    },
+  };
 }
 
 // Each board source decides how a change is saved: the guest board writes to this browser,
 // a signed-in board writes to its account.
 export const BoardWriter = createContext<((change: TaskChange) => void) | null>(null);
 
-const boardView = view<EntityOf<ReturnType<typeof createTaskClient>, 'TaskBoard'>>()({
-  tasks: true,
-});
-
-function createLocalBoard(tasks: Task[]) {
-  const client = createTaskClient(tasks);
-  // Loading before React renders keeps the first render from suspending. A suspended first render
-  // commits an empty page, and React then holds the real one back for 300 ms.
-  void client.request({ board: { view: boardView } });
-  return client;
-}
-
 export type LocalBoard = {
-  client: ReturnType<typeof createLocalBoard>;
+  list: ReturnType<typeof createTaskList>;
   write: (change: TaskChange) => void;
 };
 
 function createGuestBoard(): LocalBoard {
-  const client = createLocalBoard(storage.getTasks() ?? defaultTasks);
-  const shown = () =>
-    client.peekView(boardView, client.ref('TaskBoard', boardId, boardView))?.data.tasks ??
-    defaultTasks;
-  const show = (tasks: Task[]) => void client.mutations.board.replaceTasks({ input: tasks });
+  const list = createTaskList(storage.getTasks() ?? defaultTasks);
 
   onSaveInOtherTab({
     state: () => {
       const tasks = storage.getTasks();
       // Most saves are about something else, such as a setting.
-      if (tasks && JSON.stringify(tasks) !== JSON.stringify(shown())) show(tasks);
+      if (tasks && JSON.stringify(tasks) !== JSON.stringify(list.get())) list.set(tasks);
     },
   });
 
   return {
-    client,
+    list,
     // Starts from what's saved, not what's shown: another tab may have saved since. Without browser
     // storage, only this tab has the tasks.
     write: (change) => {
-      const tasks = applyChange(storage.getTasks() ?? shown(), change);
+      const tasks = applyChange(storage.getTasks() ?? list.get(), change);
       storage.setTasks(tasks);
-      show(tasks);
+      list.set(tasks);
     },
   };
 }
@@ -100,13 +57,16 @@ export const guestBoard = createGuestBoard();
 export const readOnlyWrite = () => {};
 
 export const createReadOnlyBoard = (tasks: Task[]): LocalBoard => ({
-  client: createLocalBoard(tasks),
+  list: createTaskList(tasks),
   write: readOnlyWrite,
 });
 
+export const TaskList = createContext<LocalBoard['list'] | null>(null);
+
 export function useTasks() {
-  const { board } = useRequest({ board: { view: boardView } });
-  return useView(boardView, board).tasks;
+  const list = use(TaskList);
+  if (!list) throw new Error('useTasks needs a board provider.');
+  return useSyncExternalStore(list.subscribe, list.get);
 }
 
 export function useTaskActions() {
