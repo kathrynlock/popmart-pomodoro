@@ -125,7 +125,7 @@ export function CollectionSync({
       if (response.status === 401) return onSessionLost();
       if (!response.ok) throw new Error(`Collection sync failed: ${response.status}`);
       for (const { id } of sending) sentSessions.current.add(id);
-      receive((await response.json()) as Saved, displayed);
+      receive(await response.json<Saved>(), displayed);
     } catch (error) {
       // The next change, or returning to this tab, tries again.
       console.warn(error);

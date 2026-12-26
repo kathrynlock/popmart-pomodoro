@@ -10,7 +10,7 @@ import { sessionCheckFailed } from './sessionCheck.ts';
 export function useAccountName(typedName: string | null): AccountName | null {
   const session = auth.useSession();
   // The browser client's own type leaves out the fields added in server/auth.ts.
-  const user = session.data?.user as AuthUser | undefined;
+  const user: AuthUser | undefined = session.data?.user;
   const name = user && (user.nickname ?? (typedName || user.name.split(' ')[0]));
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useAccountName(typedName: string | null): AccountName | null {
     name,
     save: async (nickname) => {
       const change: Partial<AuthUser> = { nickname };
-      const { error } = await auth.updateUser(change as Parameters<typeof auth.updateUser>[0]);
+      const { error } = await auth.updateUser(change);
       if (error) throw new Error(error.message);
       await session.refetch();
     },

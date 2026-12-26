@@ -29,12 +29,12 @@ export function SessionCompleteModal() {
   );
   const bm = Math.round((state.timer.brk || 0) / 60);
 
-  let title = 'nice work!';
-  let text = '';
-  let primaryLabel = '';
-  let primary = () => {};
+  let title: string;
+  let text: string;
+  let primaryLabel: string;
+  let primary: () => void;
   let showUnbox = false;
-  let finishLabel = 'save it for later';
+  let finishLabel: string;
 
   if (ck === 'pomo-break') {
     title = "break's over!";

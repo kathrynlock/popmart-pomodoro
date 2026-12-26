@@ -28,8 +28,8 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
   const cardRef = useRef<HTMLDivElement>(null);
   const canBack = columnIndex > 0;
   const canForward = columnIndex < 2;
-  const nextStatus = TASK_ORDER[columnIndex + 1] as TaskStatus;
-  const prevStatus = TASK_ORDER[columnIndex - 1] as TaskStatus;
+  const nextStatus = TASK_ORDER[columnIndex + 1];
+  const prevStatus = TASK_ORDER[columnIndex - 1];
 
   const isDone = task.status === 'done';
 

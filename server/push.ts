@@ -27,8 +27,7 @@ export function isPushService(endpoint: string): boolean {
 
 const bytes = (text: string) => new Uint8Array(new TextEncoder().encode(text));
 const decode = (text: string) => new Uint8Array(Buffer.from(text, 'base64url'));
-const encode = (data: Uint8Array | ArrayBuffer | string) =>
-  Buffer.from(data as Uint8Array).toString('base64url');
+const encode = (data: Uint8Array | ArrayBuffer | string) => Buffer.from(data).toString('base64url');
 const join = (...parts: Uint8Array[]) => new Uint8Array(Buffer.concat(parts));
 
 async function derive(
@@ -48,10 +47,8 @@ export async function encryptPush(
 ): Promise<Uint8Array<ArrayBuffer>> {
   const curve = { name: 'ECDH', namedCurve: 'P-256' };
   const theirs = decode(p256dh);
-  const pair = (await crypto.subtle.generateKey(curve, true, ['deriveBits'])) as CryptoKeyPair;
-  const ours = new Uint8Array(
-    (await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer,
-  );
+  const pair = await crypto.subtle.generateKey(curve, true, ['deriveBits']);
+  const ours = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
   const shared = await crypto.subtle.deriveBits(
     { name: 'ECDH', public: await crypto.subtle.importKey('raw', theirs, curve, false, []) },
     pair.privateKey,

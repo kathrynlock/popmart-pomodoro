@@ -26,7 +26,7 @@ async function update(on: boolean) {
   const subscription =
     current ??
     (await pushManager.subscribe({
-      applicationServerKey: ((await (await call('GET')).json()) as { key: string }).key,
+      applicationServerKey: (await (await call('GET')).json<{ key: string }>()).key,
       userVisibleOnly: true,
     }));
   await call('POST', subscription);

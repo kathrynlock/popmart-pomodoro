@@ -257,7 +257,7 @@ function SessionForm() {
             </button>
             {canNotify(state.account !== null) && (
               <button
-                onClick={toggleNotify}
+                onClick={() => void toggleNotify()}
                 aria-pressed={notifying}
                 {...stylex.props(styles.preset, notifying && styles.presetSelected)}
               >

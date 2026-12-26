@@ -11,7 +11,7 @@ export function ShareBoard() {
 
   useEffect(() => {
     publishBoard(readOnly ? null : { moveTask, tasks });
-  });
+  }, [moveTask, readOnly, tasks]);
   useEffect(
     () => () => {
       publishBoard(null);
