@@ -479,6 +479,30 @@ test('a blind box loads its figure while it shakes and shows it only at the reve
   expect(revealed.collection['ny-secret'] ?? 0).toBe((before.collection['ny-secret'] ?? 0) + 1);
 });
 
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('holding a box shows who could be inside, and only a tap opens it', async ({ page }) => {
+    await page.getByRole('button', { name: /^open your blind boxes/ }).click();
+    const box = page.getByTitle(/^open a/).first();
+    const inside = page.getByText('who could be inside');
+    await expect(page.getByText("hold a box to see who's inside")).toBeVisible();
+
+    const { x, y, width, height } = await box.boundingBox();
+    const touch = await page.context().newCDPSession(page);
+    const send = (type, touchPoints) =>
+      touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', [{ x: x + width / 2, y: y + height / 3 }]);
+    await expect(inside).toBeVisible();
+    await send('touchEnd', []);
+    await page.waitForTimeout(300);
+    await expect(inside).toBeVisible();
+
+    await box.tap();
+    await expect(page.getByText('hold tight…')).toBeVisible();
+  });
+});
+
 test('opens an existing saved board in order and keeps new edits', async ({ page }) => {
   await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('focus-friends-state'));
@@ -557,7 +581,8 @@ async function finishSession(page, minutes) {
 }
 
 test('a session for a task moves it along and shows up in the focus history', async ({ page }) => {
-  await page.clock.install();
+  // Noon, so the session doesn't end on the next day.
+  await page.clock.install({ time: new Date().setHours(12, 0, 0, 0) });
   await page.getByRole('button', { name: 'focus history' }).click();
   await expect(historyWindow(page)).toContainText("finish a focus session and it'll show up here");
   await page.getByTitle('close').click();

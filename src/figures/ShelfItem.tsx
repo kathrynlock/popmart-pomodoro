@@ -55,10 +55,7 @@ const styles = stylex.create({
     gap: '2px',
     padding: '0 6px',
     flexShrink: 0,
-    // Holding a figure to move it would otherwise select it or open the phone's picture menu.
     touchAction: 'manipulation',
-    userSelect: 'none',
-    WebkitTouchCallout: 'none',
   },
   grabbing: {
     cursor: 'grabbing',
