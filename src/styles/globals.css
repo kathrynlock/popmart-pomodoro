@@ -205,6 +205,12 @@ textarea {
   }
 }
 
+@keyframes ffSheetIn {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes ffFade {
   from {
     opacity: 0;

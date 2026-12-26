@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import { Modal } from '../ui/Modal';
+import { ModalCard } from '../ui/ModalCard';
 
 interface NamePromptProps {
   onSubmit: (name: string) => void;
@@ -13,65 +14,65 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
 
   return (
     <Modal label="welcome">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (trimmed) onSubmit(trimmed);
-        }}
-        {...stylex.props(styles.card)}
-      >
-        <h1 {...stylex.props(styles.title)}>welcome to Focus Friends!</h1>
-        <p {...stylex.props(styles.about)}>
-          A cozy focus timer and task board. Finish a session to open a blind box and grow your
-          shelf of friends. It's free, and you don't need an account.
-        </p>
-        <label htmlFor="welcome-name" {...stylex.props(styles.question)}>
-          what should we call you?
-        </label>
-        <input
-          id="welcome-name"
-          autoFocus
-          enterKeyHint="done"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={30}
-          placeholder="your name"
-          {...stylex.props(styles.input)}
-        />
-        <div {...stylex.props(styles.actions)}>
-          <button type="button" onClick={onSkip} {...stylex.props(styles.button, styles.skip)}>
-            skip
-          </button>
-          <button
-            type="submit"
-            disabled={!trimmed}
-            {...stylex.props(styles.button, styles.submit, !trimmed && styles.submitDisabled)}
-          >
-            continue
-          </button>
-        </div>
-        <div {...stylex.props(styles.links)}>
-          <a href="/privacy" {...stylex.props(styles.link)}>
-            privacy policy
-          </a>{' '}
-          ·{' '}
-          <a href="/terms" {...stylex.props(styles.link)}>
-            terms
-          </a>
-        </div>
-      </form>
+      <ModalCard style={styles.card}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (trimmed) onSubmit(trimmed);
+          }}
+          {...stylex.props(styles.form)}
+        >
+          <h1 {...stylex.props(styles.title)}>welcome to Focus Friends!</h1>
+          <p {...stylex.props(styles.about)}>
+            A cozy focus timer and task board. Finish a session to open a blind box and grow your
+            shelf of friends. It's free, and you don't need an account.
+          </p>
+          <label htmlFor="welcome-name" {...stylex.props(styles.question)}>
+            what should we call you?
+          </label>
+          <input
+            id="welcome-name"
+            autoFocus
+            enterKeyHint="done"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={30}
+            placeholder="your name"
+            {...stylex.props(styles.input)}
+          />
+          <div {...stylex.props(styles.actions)}>
+            <button type="button" onClick={onSkip} {...stylex.props(styles.button, styles.skip)}>
+              skip
+            </button>
+            <button
+              type="submit"
+              disabled={!trimmed}
+              {...stylex.props(styles.button, styles.submit, !trimmed && styles.submitDisabled)}
+            >
+              continue
+            </button>
+          </div>
+          <div {...stylex.props(styles.links)}>
+            <a href="/privacy" {...stylex.props(styles.link)}>
+              privacy policy
+            </a>{' '}
+            ·{' '}
+            <a href="/terms" {...stylex.props(styles.link)}>
+              terms
+            </a>
+          </div>
+        </form>
+      </ModalCard>
     </Modal>
   );
 }
 
 const styles = stylex.create({
   card: {
-    background: '#fff',
-    borderRadius: '26px',
     padding: '28px 30px 24px',
-    width: 'min(380px, 90vw)',
-    boxShadow: '0 20px 50px rgba(74, 59, 82, 0.25)',
-    border: '2px solid #F6EFF7',
+    width: '380px',
+  },
+  form: {
     display: 'flex',
     flexDirection: 'column',
     gap: '14px',

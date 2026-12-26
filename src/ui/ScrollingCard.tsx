@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { breakpoints } from '../styles/breakpoints.stylex';
 import { CloseButton } from './CloseButton';
 import { ModalCard } from './ModalCard';
+import { grab } from './useSwipeClosed';
 
 interface ScrollingCardProps {
   centered?: boolean;
@@ -25,7 +26,7 @@ export function ScrollingCard({
   return (
     <ModalCard style={[styles.card, styles.width(width)]}>
       <div {...scroll} className={`ff-scroll ${scroll.className}`}>
-        <div {...stylex.props(styles.header, centered && styles.centeredHeader)}>
+        <div {...grab} {...stylex.props(styles.header, centered && styles.centeredHeader)}>
           <CloseButton onClick={onClose} style={styles.close} />
           {heading}
         </div>
@@ -60,6 +61,8 @@ const styles = stylex.create({
     position: 'sticky',
     top: 0,
     zIndex: 10,
+    // On a phone, pulling the heading down closes the window.
+    touchAction: { default: null, [breakpoints.mobile]: 'none' },
     background: '#fff',
     marginInline: { default: '-34px', [breakpoints.mobile]: '-20px' },
     paddingTop: { default: '28px', [breakpoints.mobile]: '20px' },

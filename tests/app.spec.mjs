@@ -1466,6 +1466,92 @@ test.describe('on a phone', () => {
     expect(sticky).toEqual([]);
   });
 
+  test('windows sit at the bottom, and a swipe down closes them', async ({ page }) => {
+    const touch = await finger(page);
+    const dialog = page.getByRole('dialog');
+    const pull = async (from, distance, steps) => {
+      await touch.down(195, from);
+      for (let step = 1; step <= steps; step++) {
+        await touch.move(195, from + (distance * step) / steps);
+        await page.waitForTimeout(16);
+      }
+      // A finger that stops first isn't flicking.
+      if (steps > 5) await page.waitForTimeout(150);
+      await touch.up();
+    };
+    for (const name of [
+      'start session',
+      'add a task',
+      /^open your blind boxes/,
+      'focus history',
+      /view my collection/,
+      'Genesis',
+    ]) {
+      const opener = page.getByRole('button', { name });
+      await opener.tap();
+      await settled(dialog);
+      const card = dialog.locator('> div');
+      const { x, y, width, height } = await card.boundingBox();
+      expect([x, width, y + height], String(name)).toEqual([0, 390, 700]);
+
+      await pull(y + 12, 40, 10);
+      await settled(dialog);
+      expect((await card.boundingBox()).y, String(name)).toBe(y);
+
+      // Either a long pull or a quick flick.
+      if (name === 'add a task') await pull(y + 12, 90, 3);
+      else await pull(y + 12, 200, 10);
+      await expect(dialog, String(name)).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    }
+  });
+
+  test('content scrolls without closing the window, and the welcome stays', async ({ page }) => {
+    const touch = await finger(page);
+    const dialog = page.getByRole('dialog');
+    const swipeDown = async (y) => {
+      await touch.down(195, y);
+      for (let step = 1; step <= 10; step++) await touch.move(195, y + step * 25);
+      await touch.up();
+      await page.waitForTimeout(400);
+    };
+    await page.getByRole('button', { name: /view my collection/ }).tap();
+    await settled(dialog);
+    await swipeDown(400);
+    await expect(dialog).toBeVisible();
+
+    await page.evaluate(() => localStorage.removeItem('focus-friends-user-name'));
+    await page.reload();
+    await settled(dialog);
+    await swipeDown((await dialog.locator('> div').boundingBox()).y + 12);
+    await expect(dialog).toBeVisible();
+  });
+
+  test('a window stays above the keyboard', async ({ page }) => {
+    await page.getByRole('button', { name: 'add a task' }).tap();
+    const dialog = page.getByRole('dialog');
+    await settled(dialog);
+    const bottom = async (element) => {
+      const { y, height } = await element.boundingBox();
+      return y + height;
+    };
+    const keyboard = (height) =>
+      page.evaluate((covered) => {
+        Object.defineProperty(visualViewport, 'height', {
+          configurable: true,
+          value: innerHeight - covered,
+        });
+        visualViewport.dispatchEvent(new Event('resize'));
+      }, height);
+    await keyboard(290);
+    // Too tall for what's left, so it scrolls. The keyboard would start at 410.
+    expect(await bottom(page.getByLabel('a note or two (optional)'))).toBeLessThan(410);
+    await dialog.evaluate((element) => (element.scrollTop = element.scrollHeight));
+    expect(await bottom(page.getByRole('button', { name: 'add it' }))).toBeLessThan(410);
+    await keyboard(0);
+    expect(await bottom(dialog.locator('> div'))).toBe(700);
+  });
+
   test('the screen stays on while the timer runs', async ({ page }) => {
     await page.evaluate(() => {
       window.awake = 0;

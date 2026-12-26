@@ -133,7 +133,7 @@ export function FigureDetailModal() {
 const styles = stylex.create({
   card: {
     width: '420px',
-    maxHeight: '88vh',
+    maxHeight: '100%',
     overflow: 'hidden',
     boxShadow: '0 30px 70px rgba(74, 59, 82, 0.3)',
     display: 'flex',
@@ -145,6 +145,7 @@ const styles = stylex.create({
   hero: {
     width: '100%',
     aspectRatio: '1/1',
+    maxHeight: '50dvh',
     background: 'linear-gradient(180deg, #FDF6EC, #FBEFDD)',
     display: 'flex',
     alignItems: 'center',
@@ -165,8 +166,8 @@ const styles = stylex.create({
   body: {
     padding: '22px 32px 28px',
     overflowY: 'auto',
-    flex: 1,
-    maxHeight: 'calc(88vh - 400px)',
+    flex: '1 1 auto',
+    minHeight: '140px',
   },
   name: {
     outline: 'none',
