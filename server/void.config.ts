@@ -3,12 +3,13 @@ import { defineConfig } from 'void/config';
 // The browser tests can't sign in to Google, so their dev server also accepts passwords.
 const testing = process.env.TEST_PASSWORD_SIGN_IN === '1';
 
-// Each target is its own Worker and database. Without DEPLOY_TARGET, commands use the preview.
+// Without DEPLOY_TARGET, commands use the local target. Its database exists only on your computer, so
+// a command that forgets DEPLOY_TARGET can't change the live site.
 const targets = {
-  preview: {
-    name: 'popmart-pomodoro-void-preview',
-    database_name: 'popmart-pomodoro-void-preview-db',
-    database_id: '1f06b613-fd2c-4bd2-85ff-62e52f007d31',
+  local: {
+    name: 'focus-friends-local',
+    database_name: 'focus-friends-local-db',
+    database_id: '00000000-0000-0000-0000-000000000000',
     routes: [],
   },
   production: {
@@ -19,9 +20,9 @@ const targets = {
   },
 };
 
-const targetName = process.env.DEPLOY_TARGET ?? 'preview';
-if (targetName !== 'preview' && targetName !== 'production') {
-  throw new Error(`DEPLOY_TARGET must be preview or production, not ${targetName}.`);
+const targetName = process.env.DEPLOY_TARGET ?? 'local';
+if (targetName !== 'local' && targetName !== 'production') {
+  throw new Error(`DEPLOY_TARGET must be local or production, not ${targetName}.`);
 }
 if (testing && process.env.DEPLOY_TARGET) {
   throw new Error('TEST_PASSWORD_SIGN_IN is only for the test dev server.');

@@ -19,7 +19,6 @@
     "dev:void-preview": "vp run types && cd server && vp dev",
     "build:void-preview": "cd server && vp build",
     "deploy": "cd server && DEPLOY_TARGET=production void deploy --platform cloudflare",
-    "deploy:void-preview": "cd server && void deploy --platform cloudflare",
     "void:preview": "cd server && void"
   },
   "dependencies": {

@@ -50,13 +50,8 @@ Every push to `main` deploys to [focus.katelock.com](https://focus.katelock.com/
 Workers Builds runs the `deploy` script, which builds the Void app in [`server/`](server/), applies new
 database migrations and deploys the `focus-friends` Worker.
 
-[`server/void.config.ts`](server/void.config.ts) defines two targets, each with its own Worker and
-D1 database:
-
-| Target     | Worker                          | Deploy with                          |
-| ---------- | ------------------------------- | ------------------------------------ |
-| Production | `focus-friends`                 | a push to `main`, or `vp run deploy` |
-| Preview    | `popmart-pomodoro-void-preview` | `vp run deploy:void-preview`         |
+[`server/void.config.ts`](server/void.config.ts) has the live site's settings. Local commands use a
+database on your computer unless you set `DEPLOY_TARGET=production`.
 
 The app's first address, `popmart-pomodoro.kathrynerynlock.workers.dev`, sends people to
 `focus.katelock.com`. Its settings are in `old-address/`, deployed by hand with
@@ -80,7 +75,7 @@ Phone alerts are signed with `VAPID_PRIVATE_KEY`, which each deployed Worker nee
 `"$(vp exec node scripts/make-push-key.mjs)"` as the `--text`. Changing a key later stops alerts on every
 phone that has them on.
 
-`vp run void:preview <command>` runs the pinned Void CLI for the preview, for
+`vp run void:preview <command>` runs the pinned Void CLI on your local database, for
 example `vp run void:preview db generate` after changing `server/db/schema.ts`.
 Review and commit the generated migration. Put `DEPLOY_TARGET=production` in front to use
-production instead.
+the live site instead.
