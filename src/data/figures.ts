@@ -1,4 +1,4 @@
-import type { FigureSet } from '../types';
+import type { FigureSet, Rarity } from '../types';
 import syncedSets from './popmartSets.generated.json' with { type: 'json' };
 
 export const CURATED_SETS: (FigureSet & { productId: string })[] = [
@@ -656,7 +656,16 @@ export const CURATED_SETS: (FigureSet & { productId: string })[] = [
   },
 ];
 
-export const FIGURE_SETS: FigureSet[] = [...CURATED_SETS, ...(syncedSets as FigureSet[])];
+// JSON imports know a rarity only as text.
+const toRarity = (text: string): Rarity => (text === 'rare' || text === 'secret' ? text : 'common');
+
+export const FIGURE_SETS: FigureSet[] = [
+  ...CURATED_SETS,
+  ...syncedSets.map((set) => ({
+    ...set,
+    figures: set.figures.map((figure) => ({ ...figure, rarity: toRarity(figure.rarity) })),
+  })),
+];
 
 export const BLIND_BOXES = [
   { id: 0, color: '#FFB8D6', name: 'blush' },
@@ -665,4 +674,4 @@ export const BLIND_BOXES = [
   { id: 3, color: '#BEE887', name: 'meadow' },
   { id: 4, color: '#D8C2F2', name: 'lilac' },
   { id: 5, color: '#FFBC7E', name: 'apricot' },
-];
+] as const;

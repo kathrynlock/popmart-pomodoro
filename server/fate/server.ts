@@ -73,6 +73,12 @@ const ensureBoard = (userId: string) =>
     .values({ guestImports: [], id: userId, revision: 0, tasks: [] })
     .onConflictDoNothing();
 
+const readBoard = async (userId: string) => {
+  const [board] = await db.select().from(taskBoard).where(eq(taskBoard.id, userId));
+  if (!board) throw new Error('The board is gone.');
+  return board;
+};
+
 // Compare-and-swap: the write lands only if nobody saved since `revision` was read. A saved write
 // tells the account's other devices to load what changed.
 const saveBoard = async (
@@ -116,7 +122,7 @@ export const fateServer = createFateServer({
         if (input.id !== userId) throw new FateRequestError('FORBIDDEN', 'That is not your board.');
         await ensureBoard(userId);
         for (let attempt = 0; ; attempt++) {
-          const [board] = await db.select().from(taskBoard).where(eq(taskBoard.id, userId));
+          const board = await readBoard(userId);
           const tasks = applyChange(board.tasks, input.change);
           if (JSON.stringify(tasks) === JSON.stringify(board.tasks)) break;
           if (tasks.length > TASK_LIMIT) {
@@ -139,7 +145,7 @@ export const fateServer = createFateServer({
         const userId = requireUser(ctx);
         await ensureBoard(userId);
         for (let attempt = 0; ; attempt++) {
-          const [board] = await db.select().from(taskBoard).where(eq(taskBoard.id, userId));
+          const board = await readBoard(userId);
           if (board.guestImports.includes(input.importId)) break;
           const tasks = appendGuestTasks(board.tasks, input.tasks);
           if (tasks.length > TASK_LIMIT) {

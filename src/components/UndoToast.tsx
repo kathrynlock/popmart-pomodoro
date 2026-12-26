@@ -44,7 +44,7 @@ export function UndoToast() {
     }
     // A text field has its own undo, and an open window covers this one.
     if (document.querySelector('dialog[open]')) return;
-    if ((event.target as HTMLElement).matches('input, textarea')) return;
+    if (event.target instanceof Element && event.target.matches('input, textarea')) return;
     event.preventDefault();
     undo();
   });

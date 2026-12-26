@@ -6,4 +6,7 @@ export const columns: Record<TaskStatus, { title: string; dot: string }> = {
   done: { title: 'done', dot: '#B7DE7F' },
 };
 
+// Left to right.
+export const TASK_ORDER: readonly TaskStatus[] = ['backlog', 'progress', 'done'];
+
 export const columnHeadingId = (status: TaskStatus) => `column-${status}`;

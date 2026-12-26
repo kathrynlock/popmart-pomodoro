@@ -26,18 +26,9 @@ const presetRulesOff = off(
   'unicorn/prefer-number-properties',
   'unicorn/prefer-string-replace-all',
   '@nkzw/no-instanceof',
-  // The figure and drag code still uses `any`, and saved data is asserted after it's checked.
-  'quality/no-chained-type-assertions',
+  // Unparsed data is `unknown` here until something checks it.
   'quality/no-unknown-returns',
   'quality/no-unsafe-dictionary-type',
-  'typescript/no-explicit-any',
-  'typescript/no-non-null-assertion',
-  'typescript/no-unsafe-argument',
-  'typescript/no-unsafe-assignment',
-  'typescript/no-unsafe-call',
-  'typescript/no-unsafe-member-access',
-  'typescript/no-unsafe-return',
-  'typescript/no-unsafe-type-assertion',
 );
 
 // https://vite.dev/config/

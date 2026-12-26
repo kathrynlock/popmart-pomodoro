@@ -8,6 +8,8 @@ import {
   useSensors,
   closestCorners,
   DragOverlay,
+  type DragMoveEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useAppState, useAppActions } from '../context/AppContext';
@@ -15,29 +17,26 @@ import { useFigures } from '../hooks/useFigures';
 import { ShareShelf } from './ShareShelf';
 import { ShelfItem } from './ShelfItem';
 import { smallImg } from '../data/imageSrc';
+import type { OwnedFigure } from '../types';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function Shelf({ canShare }: { canShare: boolean }) {
   const { state } = useAppState();
   const { toggleCollection, reorderShelf } = useAppActions();
   const { findFigure, allSets } = useFigures();
-  const [draggedFigId, setDraggedFigId] = useState<string | null>(null);
-  const [draggedFigData, setDraggedFigData] = useState<any>(null);
+  const [dragged, setDragged] = useState<OwnedFigure | null>(null);
 
-  const shelfFigures = state.displayed
-    .filter((id) => (state.collection[id] || 0) > 0)
-    .map((id) => {
-      const found = findFigure(id);
-      if (!found) return null;
-      const count = state.collection[id] || 0;
-      return { ...found.fig, count };
-    })
-    .filter((f): f is any => f !== null);
+  const countOf = (id: string) => state.collection[id] ?? 0;
+  const shelfFigures = state.displayed.flatMap((id): OwnedFigure[] => {
+    const found = findFigure(id);
+    const count = countOf(id);
+    return found && count > 0 ? [{ ...found.fig, count }] : [];
+  });
 
   const isEmpty = shelfFigures.length === 0;
   const offShelf = allSets.flatMap((set) =>
     set.figures
-      .filter((f) => state.collection[f.id] > 0 && !state.displayed.includes(f.id))
+      .filter((f) => countOf(f.id) > 0 && !state.displayed.includes(f.id))
       .map((f) => f.id),
   );
 
@@ -52,23 +51,19 @@ export function Shelf({ canShare }: { canShare: boolean }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   );
 
-  const handleDragStart = (event: any) => {
-    const figIdStr = event.active.id as string;
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    const figIdStr = String(active.id);
     if (figIdStr.startsWith('shelf-')) {
       const figId = figIdStr.replace('shelf-', '');
-      const fig = shelfFigures.find((f) => f.id === figId);
-      setDraggedFigId(figId);
-      setDraggedFigData(fig);
+      setDragged(shelfFigures.find((f) => f.id === figId) ?? null);
     }
   };
 
-  const handleDragMove = (event: any) => {
-    const { active, over } = event;
-
+  const handleDragMove = ({ active, over }: DragMoveEvent) => {
     if (!over) return;
 
-    const overIdStr = over.id as string;
-    const figIdStr = active.id as string;
+    const overIdStr = String(over.id);
+    const figIdStr = String(active.id);
 
     if (!figIdStr.startsWith('shelf-')) return;
 
@@ -84,8 +79,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
 
       if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
         const reordered = [...fullOrder];
-        const [movedId] = reordered.splice(fromIndex, 1);
-        reordered.splice(toIndex, 0, movedId);
+        reordered.splice(toIndex, 0, ...reordered.splice(fromIndex, 1));
 
         const newOrder = reordered.map((id) => id.replace('shelf-', ''));
         reorderShelf(newOrder);
@@ -93,10 +87,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
     }
   };
 
-  const handleDragEnd = () => {
-    setDraggedFigId(null);
-    setDraggedFigData(null);
-  };
+  const handleDragEnd = () => setDragged(null);
 
   return (
     <section {...stylex.props(styles.section)}>
@@ -136,25 +127,25 @@ export function Shelf({ canShare }: { canShare: boolean }) {
             >
               <div {...stylex.props(styles.figures)}>
                 {shelfFigures.map((fig) => (
-                  <ShelfItem key={fig.id} figure={fig} isDragging={draggedFigId === fig.id} />
+                  <ShelfItem key={fig.id} figure={fig} isDragging={dragged?.id === fig.id} />
                 ))}
               </div>
             </SortableContext>
             <DragOverlay>
-              {draggedFigData ? (
+              {dragged ? (
                 <div {...stylex.props(styles.dragged)}>
                   <div {...stylex.props(styles.figure)}>
                     <div {...stylex.props(styles.figureClip)}>
                       <img
-                        src={smallImg(draggedFigData.img)}
-                        alt={draggedFigData.name}
+                        src={smallImg(dragged.img)}
+                        alt={dragged.name}
                         {...stylex.props(styles.figureImage)}
                       />
                     </div>
                   </div>
-                  <div {...stylex.props(styles.figureName)}>{draggedFigData.name}</div>
-                  {draggedFigData.count > 1 && (
-                    <span {...stylex.props(styles.figureCount)}>×{draggedFigData.count}</span>
+                  <div {...stylex.props(styles.figureName)}>{dragged.name}</div>
+                  {dragged.count > 1 && (
+                    <span {...stylex.props(styles.figureCount)}>×{dragged.count}</span>
                   )}
                 </div>
               ) : null}

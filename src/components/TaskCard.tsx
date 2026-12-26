@@ -4,6 +4,7 @@ import type { ClientRect } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Task, TaskStatus } from '../types';
+import { TASK_ORDER } from '../data/columns';
 import { useTaskActions } from '../services/tasks';
 import { offerUndo } from '../services/undo';
 import { ParticleContext } from '../context/ParticleContext';
@@ -15,8 +16,6 @@ interface TaskCardProps {
   onMove: (id: number, status: TaskStatus) => void;
 }
 
-const TASK_ORDER: TaskStatus[] = ['backlog', 'progress', 'done'];
-
 export interface Landing {
   taskId: number;
   from: ClientRect;
@@ -26,8 +25,6 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
   const { deleteTask, restoreTask } = useTaskActions();
   const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);
-  const canBack = columnIndex > 0;
-  const canForward = columnIndex < 2;
   const nextStatus = TASK_ORDER[columnIndex + 1];
   const prevStatus = TASK_ORDER[columnIndex - 1];
 
@@ -53,13 +50,13 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
     return () => slide.cancel();
   }, [landFrom]);
 
-  const handleMoveToNext = () => {
-    if (nextStatus === 'done' && particles) {
+  const handleMoveToNext = (status: TaskStatus) => {
+    if (status === 'done' && particles) {
       const cx = window.innerWidth / 2;
       const cy = window.innerHeight * 0.5;
       particles.confetti(cx, cy, { count: 60, power: 8 });
     }
-    onMove(task.id, nextStatus);
+    onMove(task.id, status);
   };
 
   const handleDelete = () => {
@@ -116,7 +113,7 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
       </div>
 
       <div {...stylex.props(styles.actions)}>
-        {canBack && (
+        {prevStatus && (
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -128,11 +125,11 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
             ‹ back
           </button>
         )}
-        {canForward && (
+        {nextStatus && (
           <button
             onClick={(e) => {
               e.stopPropagation();
-              handleMoveToNext();
+              handleMoveToNext(nextStatus);
             }}
             aria-label={`${nextStatus === 'done' ? 'done' : 'start'} ${task.title}`}
             {...stylex.props(styles.move, nextStatus === 'done' ? styles.finish : styles.start)}

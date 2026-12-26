@@ -3,10 +3,11 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useAppActions } from '../context/AppContext';
 import { smallImg } from '../data/imageSrc';
+import type { OwnedFigure } from '../types';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 interface ShelfItemProps {
-  figure: any;
+  figure: OwnedFigure;
   isDragging: boolean;
 }
 

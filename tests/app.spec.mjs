@@ -1265,3 +1265,27 @@ test.describe('on a phone', () => {
     }
   });
 });
+
+test('damaged saved settings fall back to the defaults and keep the rest', async ({ page }) => {
+  const before = await readSave(page);
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+    localStorage.setItem(
+      'focus-friends-state',
+      JSON.stringify({
+        ...save,
+        displayed: [7, null, 'ny-wisteria'],
+        pomoWork: 40,
+        sessionMode: 5,
+        sound: 'yes',
+        timerMins: null,
+      }),
+    );
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'my shelf' })).toBeVisible();
+  const { sessionMode, sound, timerMins } = before;
+  await expect
+    .poll(() => readSave(page))
+    .toMatchObject({ displayed: ['ny-wisteria'], pomoWork: 40, sessionMode, sound, timerMins });
+});

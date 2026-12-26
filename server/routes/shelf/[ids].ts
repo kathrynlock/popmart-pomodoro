@@ -28,7 +28,7 @@ export const GET = defineHandler(async (c) => {
   if (!shown.length) return c.redirect('/');
 
   const { origin } = new URL(c.req.url);
-  const title = `${heading[0].toUpperCase()}${heading.slice(1)} · Focus Friends`;
+  const title = `${heading.charAt(0).toUpperCase()}${heading.slice(1)} · Focus Friends`;
   const image = `${origin}/shelf-image/${path}?v=2`;
   const alt = `${heading} featuring ${shown.map((f) => f.name).join(', ')}${more ? ` and ${more} more` : ''}`;
   const description = 'Collected one focus session at a time. Start a shelf of your own.';
