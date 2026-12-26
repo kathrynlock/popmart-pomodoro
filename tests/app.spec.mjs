@@ -1246,11 +1246,20 @@ test('picking another figure of a set moves the keyboard to it', async ({ page }
 // Playwright can tap, but not hold or swipe.
 async function finger(page) {
   const cdp = await page.context().newCDPSession(page);
-  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const send = (type, touchPoints, timestamp) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp });
   return {
     down: (x, y) => send('touchStart', [{ x, y }]),
     move: (x, y) => send('touchMove', [{ x, y }]),
     up: () => send('touchEnd', []),
+    // Takes a tenth of a second by the browser's clock, however slow the machine is.
+    flick: async (x, y, distance) => {
+      const now = Date.now() / 1000;
+      await send('touchStart', [{ x, y }], now);
+      await send('touchMove', [{ x, y: y + distance / 2 }], now + 0.05);
+      await send('touchMove', [{ x, y: y + distance }], now + 0.1);
+      await send('touchEnd', [], now + 0.1);
+    },
   };
 }
 
@@ -1472,14 +1481,12 @@ test.describe('on a phone', () => {
   test('windows sit at the bottom, and a swipe down closes them', async ({ page }) => {
     const touch = await finger(page);
     const dialog = page.getByRole('dialog');
-    const pull = async (from, distance, steps) => {
+    const pull = async (from, distance) => {
       await touch.down(195, from);
-      for (let step = 1; step <= steps; step++) {
-        await touch.move(195, from + (distance * step) / steps);
+      for (let step = 1; step <= 10; step++) {
+        await touch.move(195, from + (distance * step) / 10);
         await page.waitForTimeout(16);
       }
-      // A finger that stops first isn't flicking.
-      if (steps > 5) await page.waitForTimeout(150);
       await touch.up();
     };
     for (const name of [
@@ -1497,13 +1504,13 @@ test.describe('on a phone', () => {
       const { x, y, width, height } = await card.boundingBox();
       expect([x, width, y + height], String(name)).toEqual([0, 390, 700]);
 
-      await pull(y + 12, 40, 10);
+      await pull(y + 12, 40);
       await settled(dialog);
       expect((await card.boundingBox()).y, String(name)).toBe(y);
 
       // Either a long pull or a quick flick.
-      if (name === 'add a task') await pull(y + 12, 90, 3);
-      else await pull(y + 12, 200, 10);
+      if (name === 'add a task') await touch.flick(195, y + 12, 100);
+      else await pull(y + 12, 200);
       await expect(dialog, String(name)).toHaveCount(0);
       await expect(opener).toBeFocused();
     }

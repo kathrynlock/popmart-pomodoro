@@ -7,7 +7,7 @@ export const grab = { 'data-grab': true };
 // On a phone, a window follows the finger that pulls it down, and closes after a long pull or a quick
 // flick. `handle` shows only while the window can be swiped.
 export function useSwipeClosed(handle: RefObject<HTMLElement | null>, onClose?: () => void) {
-  const pull = useRef<{ from: number; y: number; at: number; speed: number } | null>(null);
+  const pull = useRef<{ from: number; y: number; began: number } | null>(null);
 
   const release = (card: HTMLElement, close: boolean) => {
     if (!pull.current) return;
@@ -37,20 +37,18 @@ export function useSwipeClosed(handle: RefObject<HTMLElement | null>, onClose?: 
       if (!(target instanceof Element) || !target.closest('[data-grab]')) return;
       if (target.closest('button')) return;
       card.setPointerCapture(pointerId);
-      pull.current = { from: clientY, y: clientY, at: timeStamp, speed: 0 };
+      pull.current = { from: clientY, y: clientY, began: timeStamp };
     },
-    onPointerMove: ({ clientY, currentTarget, timeStamp }: PointerEvent<HTMLElement>) => {
+    onPointerMove: ({ clientY, currentTarget }: PointerEvent<HTMLElement>) => {
       if (!pull.current) return;
-      const { from, y, at } = pull.current;
-      const speed = (clientY - y) / Math.max(1, timeStamp - at);
-      pull.current = { from, y: clientY, at: timeStamp, speed };
-      currentTarget.style.translate = `0 ${Math.max(0, clientY - from)}px`;
+      pull.current.y = clientY;
+      currentTarget.style.translate = `0 ${Math.max(0, clientY - pull.current.from)}px`;
     },
     onPointerUp: ({ currentTarget, timeStamp }: PointerEvent<HTMLElement>) => {
       if (!pull.current) return;
-      const { from, y, at, speed } = pull.current;
+      const { from, y, began } = pull.current;
       const pulled = y - from;
-      const flicked = pulled > 20 && speed > 0.5 && timeStamp - at < 100;
+      const flicked = pulled > 60 && pulled / (timeStamp - began) > 0.4;
       release(currentTarget, pulled > Math.min(140, currentTarget.offsetHeight / 3) || flicked);
     },
     onPointerCancel: ({ currentTarget }: PointerEvent<HTMLElement>) =>
