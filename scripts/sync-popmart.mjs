@@ -44,16 +44,16 @@ const SECRET_COLOR = '#FFE9F0';
 function normalizeKey(value) {
   return value
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replaceAll(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replaceAll(/[^a-z0-9]+/g, ' ')
     .trim();
 }
 
 function cleanFigureName(name) {
   return name
     .replace(/\s*[（(]\s*secret(?:\s+edition)?\s*[）)]\s*$/i, '')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 }
 
@@ -188,7 +188,7 @@ export async function syncCatalog({ root, request = fetch, dryRun = false }) {
 }
 
 export function preview(sets, base) {
-  const label = (value) => value.replace(/[^\p{L}\p{N} ×—'-]/gu, '');
+  const label = (value) => value.replaceAll(/[^\p{L}\p{N} ×—'-]/gu, '');
   const thumbnail = (img) => `<img src="${base}${img}" width="100" alt="${path.basename(img)}">`;
   return sets
     .map((set) =>

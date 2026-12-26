@@ -6,7 +6,14 @@
     "server/env.ts",
     "server/{routes,crons,fate,queues}/**/*.ts",
     "server/db/schema.ts",
-    "server/{vite,void}.config.ts"
+    "server/{vite,void}.config.ts",
+    "scripts/make-push-key.mjs",
+    "old-address/cloudflare.config.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}", "server/**/*.{ts,tsx}", "tests/**/*.mjs"]
+  "project": [
+    "*.{ts,mjs}",
+    "{src,server,old-address}/**/*.{ts,tsx}",
+    "{scripts,tests}/**/*.{js,mjs}"
+  ],
+  "treatConfigHintsAsErrors": true
 }
