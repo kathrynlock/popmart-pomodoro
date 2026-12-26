@@ -47,6 +47,8 @@ export default defineConfig({
   testDir: './tests',
   // Every test uses its own browser context and account, so tests in one file can overlap.
   fullyParallel: true,
+  // Half the cores, except in CI, where nothing else needs them.
+  workers: process.env.CI ? '100%' : undefined,
   outputDir: './node_modules/.cache/playwright',
   use: { reducedMotion: 'reduce' },
   projects: [
