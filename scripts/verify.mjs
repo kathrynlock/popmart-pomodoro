@@ -11,11 +11,11 @@ const changed = [
 const touches = (pattern) => changed.some((file) => pattern.test(file));
 
 const everything = touches(/^(package(-lock)?\.json|playwright\.config\.mjs)$/);
-const server = touches(/^(server\/|tests\/(sync\.spec|axe))/);
+const server = touches(/^(server\/|tests\/(sync\.spec|axe|saves))/);
 // The signed-in app reuses these, with its own copy of the data.
 const shared = touches(/^src\/(board|state)\//);
 const page = touches(
-  /^(src|public)\/|^(index\.html|vite\.config\.ts)$|^tests\/((app|images)\.spec|axe)/,
+  /^(src|public)\/|^(index\.html|vite\.config\.ts)$|^tests\/((app|images)\.spec|axe|saves)/,
 );
 const offline = touches(/^(public\/sw|tests\/offline\.spec|scripts\/sw-off)|offline/i);
 

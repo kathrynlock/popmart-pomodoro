@@ -75,13 +75,6 @@ test('damaged boxes, shelf entries, sessions and tasks are skipped', () => {
   expect(storage.getTasks()).toEqual([task]);
 });
 
-test('an old save with only counts gets box ids once, and keeps them', () => {
-  save(STATE, { collection: { cat: 2 }, displayed: ['cat'], pending: [3] });
-  const first = storage.getState();
-  expect(first).toMatchObject({ collection: { cat: 2 }, displayed: ['cat'], pending: [3] });
-  expect(storage.getState()).toEqual(first);
-});
-
 test('the last agreed shelf tells “never stored” from “none yet”', () => {
   expect(storage.getAgreedShelf('one')).toBeUndefined();
   storage.setAgreedShelf('one', null);
@@ -90,29 +83,19 @@ test('the last agreed shelf tells “never stored” from “none yet”', () =>
   expect(storage.getAgreedShelf('one')).toEqual(['cat']);
 });
 
-test('a timer from before timers were shared still opens', () => {
-  const { account: _, changedAt: __, ...old } = timer;
-  save(TIMER, { timer: old });
-  expect(storage.getTimer()).toEqual({
-    focusTask: null,
-    timer: { ...old, account: null, changedAt: 1 },
-  });
-});
-
 test('a damaged timer is dropped, and a damaged task is dropped without it', () => {
   save(TIMER, { focusTask: { id: 1, title: 'one' }, timer });
   expect(storage.getTimer()).toEqual({ focusTask: { id: 1, title: 'one' }, timer });
   save(TIMER, { focusTask: { id: '1', title: 'one' }, timer });
   expect(storage.getTimer()).toEqual({ focusTask: null, timer });
-  for (const change of [{ id: '' }, { mode: 'nap' }, { left: null }, { running: 1 }]) {
+  for (const change of [
+    { id: '' },
+    { mode: 'nap' },
+    { left: null },
+    { running: 1 },
+    { changedAt: 'bad' },
+  ]) {
     save(TIMER, { timer: { ...timer, ...change } });
     expect(storage.getTimer(), JSON.stringify(change)).toBeNull();
   }
-});
-
-test('impossible counts and times in a save are ignored', () => {
-  save(STATE, { collection: { 'ny-genesis': -1 }, pending: [0] });
-  expect(storage.getState()).toMatchObject({ pending: [0] });
-  save(TIMER, { timer: { ...timer, changedAt: 'bad' }, focusTask: null });
-  expect(storage.getTimer()?.timer.changedAt).toBe(1);
 });

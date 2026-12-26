@@ -1,10 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { countBoxes } from '../src/figures/collection.ts';
 import { expectAccessible } from './axe.mjs';
+import { boxesOf } from './saves.mjs';
 
 const card = (page, title) => page.getByRole('listitem').filter({ hasText: title }).first();
-const readSave = (page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('focus-friends-state')));
+const readSave = async (page) => {
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('focus-friends-state')));
+  return { ...save, ...countBoxes(save.boxes) };
+};
 const totalFigures = (save) =>
   Object.values(save.collection).reduce((sum, count) => sum + count, 0);
 
@@ -1128,13 +1132,14 @@ test.describe('on a phone', () => {
 
   test('each list is one tap away, and a full shelf stays one row', async ({ page }) => {
     const figures = ['ny-secret', 'ny-genesis', 'nfl-home', 'nas-wishing', 'ny-wisteria'];
-    await page.evaluate((ids) => {
-      const save = JSON.parse(localStorage.getItem('focus-friends-state'));
-      delete save.boxes;
-      save.collection = Object.fromEntries(ids.map((id) => [id, 1]));
-      save.displayed = ids;
-      localStorage.setItem('focus-friends-state', JSON.stringify(save));
-    }, figures);
+    const boxes = boxesOf(Object.fromEntries(figures.map((id) => [id, 1])));
+    await page.evaluate(
+      (collection) => {
+        const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+        localStorage.setItem('focus-friends-state', JSON.stringify({ ...save, ...collection }));
+      },
+      { boxes, displayed: figures },
+    );
     await page.reload();
 
     const lists = page.getByRole('navigation', { name: 'task lists' });

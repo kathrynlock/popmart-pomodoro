@@ -16,7 +16,6 @@ const input = z.object({
     .array(z.object({ color: z.number().int().min(0).max(99), figure: id.nullable(), id }))
     .max(1000),
   displayed: z.array(id).max(500).optional(),
-  // Missing from a tab opened before sessions were recorded.
   sessions: z
     .array(
       z.object({
@@ -26,8 +25,7 @@ const input = z.object({
         task: z.string().max(300).nullable(),
       }),
     )
-    .max(1000)
-    .default([]),
+    .max(1000),
 });
 
 // Adds the sent boxes and sessions, and returns the account's boxes and recent sessions. A box that's already here keeps the

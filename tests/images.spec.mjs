@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { FIGURE_SETS } from '../src/figures/figures.ts';
+import { boxesOf } from './saves.mjs';
 
 const figures = FIGURE_SETS.flatMap((set) => set.figures);
 
@@ -12,7 +13,7 @@ test.describe('with every figure collected', () => {
           localStorage.setItem('focus-friends-state', save);
         }
       },
-      JSON.stringify({ collection, displayed: [], pending: [] }),
+      JSON.stringify({ boxes: boxesOf(collection), displayed: [] }),
     );
     await page.goto('/');
     await page.getByRole('button', { name: 'skip', exact: true }).click();

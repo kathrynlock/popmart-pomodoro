@@ -42,13 +42,6 @@ const change: z.ZodType<TaskChange> = z.discriminatedUnion('type', [
 // `key` tells a device its own changes apart. The server has no use for it.
 export const changeTasksInput = z.object({ id: z.string(), key: z.uuid(), change });
 
-// Tabs and stored copies of the app from before `changeTasks` still save this way.
-export const replaceTasksInput = z.object({
-  id: z.string(),
-  revision: z.number().int().nonnegative(),
-  tasks,
-});
-
 export const importGuestInput = z.object({
   importId: z.uuid(),
   tasks,
@@ -79,7 +72,6 @@ export const setTimerInput = z.object({
 
 export type SetTimerInput = z.infer<typeof setTimerInput>;
 export type ChangeTasksInput = z.infer<typeof changeTasksInput>;
-export type ReplaceTasksInput = z.infer<typeof replaceTasksInput>;
 export type ImportGuestInput = z.infer<typeof importGuestInput>;
 
 // Guest tasks go after the account's tasks with ids nothing has had, so an import never replaces

@@ -1,6 +1,6 @@
 import { findFigure } from '../src/figures/figures.ts';
 
-// Old links only list the shelf. A tilde introduces the optional rest of the collection.
+// Links list the shelf. A tilde introduces the optional rest of the collection.
 export function readShelf(ids = '') {
   const [displayed = '', extra = ''] = ids.split('~');
   const seen = new Set<string>();

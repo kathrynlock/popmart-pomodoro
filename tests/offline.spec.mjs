@@ -239,7 +239,7 @@ test('signing out removes the pictures of the account’s figures', async ({ bro
   const starters = await starterPictures(page);
   await signUp(page, newEmail('pictures'));
   const added = await page.request.post('/api/collection', {
-    data: { boxes: [{ color: 0, figure: 'ny-bamboo', id: crypto.randomUUID() }] },
+    data: { boxes: [{ color: 0, figure: 'ny-bamboo', id: crypto.randomUUID() }], sessions: [] },
   });
   expect(added.ok()).toBe(true);
   await page.reload();
