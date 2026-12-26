@@ -377,6 +377,9 @@ test('tabs share one timer, which earns one box and alerts once', async ({ page 
   await page.clock.fastForward(45 * 60_000);
   await second.clock.runFor(1_000);
   for (const tab of [page, second]) await expect(tab.getByText('nice work!')).toBeVisible();
+  // The browser can take a moment to play sound, and a chime that's too late is dropped.
+  const notes = async () => (await alerts(page)).notes + (await alerts(second)).notes;
+  await expect.poll(notes).toBe(3);
   await page.clock.runFor(2_000);
   const [mine, theirs] = await Promise.all([alerts(page), alerts(second)]);
   expect(mine.notes + theirs.notes).toBe(3);

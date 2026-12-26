@@ -15,7 +15,7 @@ import { createReadOnlyBoard } from '../../src/board/tasks.ts';
 import { Modal } from '../../src/ui/Modal.tsx';
 import { ScrollingCard } from '../../src/ui/ScrollingCard.tsx';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
-import { AboutLinks, AccountBar } from './AccountBar.tsx';
+import { AccountBar } from './AccountBar.tsx';
 import { BarNews } from './BarNews.ts';
 import { barStyles } from './barStyles.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
@@ -225,6 +225,20 @@ function AccountButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+function AboutLinks() {
+  return (
+    <>
+      <a href="/privacy" {...stylex.props(styles.aboutLink)}>
+        privacy
+      </a>{' '}
+      ·{' '}
+      <a href="/terms" {...stylex.props(styles.aboutLink)}>
+        terms
+      </a>
+    </>
+  );
+}
+
 function AccountWindow({ email, onClose }: { email: string | undefined; onClose: () => void }) {
   const [deleting, setDeleting] = useState(false);
   return (
@@ -343,6 +357,10 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <div role="region" aria-label="sign in" {...stylex.props(styles.bar)}>
       <span {...stylex.props(barStyles.about)}>
+        {/* Google's sign-in review looks for what the app is and its policies on this page. */}
+        <span {...stylex.props(barStyles.tagline)}>
+          Focus Friends: a focus timer, task board and collectible shelf ·{' '}
+        </span>
         <AboutLinks />
       </span>
       {failed && (
@@ -464,6 +482,10 @@ const styles = stylex.create({
     background: '#F4EEF8',
     boxShadow: 'none',
     padding: '12px 20px',
+  },
+  aboutLink: {
+    color: 'inherit',
+    paddingBlock: '4px',
   },
   menuLinks: {
     marginTop: '20px',
