@@ -34,10 +34,10 @@ const styles = stylex.create({
     background: '#fff',
     borderRadius: '30px',
     maxWidth: '100%',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
+    boxShadow: { default: '0 30px 70px rgba(74, 59, 82, 0.28)', [breakpoints.mobile]: 'none' },
     animation: {
       default: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-      [breakpoints.mobile]: 'ffSheetIn 0.32s cubic-bezier(0.32, 0.72, 0, 1)',
+      [breakpoints.mobile]: 'ffSheetIn 0.45s cubic-bezier(0.32, 0.72, 0, 1)',
     },
   },
   sheet: {

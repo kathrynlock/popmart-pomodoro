@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { closeWindow } from './closeWindow';
 
 // The × in a card's corner.
 export function CloseButton({
@@ -10,7 +11,7 @@ export function CloseButton({
 }) {
   return (
     <button
-      onClick={onClick}
+      onClick={(event) => closeWindow(event.currentTarget, onClick)}
       aria-label="close"
       title="close"
       {...stylex.props(styles.close, style)}

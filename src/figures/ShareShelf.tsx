@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useState } from 'react';
+import { closeWindow } from '../ui/closeWindow';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
 
@@ -60,7 +61,10 @@ export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[
             >
               shelf + full collection ({ids.length + offShelf.length})
             </button>
-            <button {...stylex.props(styles.cancel)} onClick={() => setChoosing(false)}>
+            <button
+              {...stylex.props(styles.cancel)}
+              onClick={(event) => closeWindow(event.currentTarget, () => setChoosing(false))}
+            >
               cancel
             </button>
           </ModalCard>

@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { breakpoints } from '../styles/breakpoints.stylex';
+import { closeWindow } from './closeWindow';
 import { ModalClose } from './modalClose';
+import { isPhone } from './motion';
 import { bringToFront } from './particles';
 import { useKeyboardRoom } from './useKeyboardRoom';
 
@@ -13,7 +15,7 @@ interface ModalProps {
 }
 
 // A window over the page. The browser's dialog keeps the keyboard and screen readers inside it, and
-// gives the focus back afterwards. The dialog itself is the dimmed backdrop, and `children` the card.
+// gives the focus back afterwards. The dialog itself is the backdrop, and `children` the card.
 export function Modal({ children, label, onClose }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Selecting text can end outside the card, which the browser reports as a click on the backdrop.
@@ -21,8 +23,25 @@ export function Modal({ children, label, onClose }: ModalProps) {
   useKeyboardRoom(dialog);
 
   const open = () => {
-    dialog.current?.showModal();
+    const element = dialog.current;
+    if (!element) return;
+    // The browser scrolls to whatever gets the focus, and the card starts below the screen. Without
+    // `clip`, that scroll would undo the slide.
+    element.style.overflow = 'clip';
+    element.showModal();
     bringToFront();
+
+    // A phone's keyboard would come up during the slide, so a text field waits for the end of it.
+    const first = document.activeElement;
+    const field =
+      isPhone() && first instanceof HTMLElement && first.matches('input, textarea') ? first : null;
+    if (field) element.focus({ preventScroll: true });
+
+    const slide = element.firstElementChild?.getAnimations() ?? [];
+    void Promise.allSettled(slide.map(({ finished }) => finished)).then(() => {
+      element.style.overflow = '';
+      if (document.activeElement === element) field?.focus();
+    });
   };
   const openFirst = useEffectEvent(open);
 
@@ -36,17 +55,20 @@ export function Modal({ children, label, onClose }: ModalProps) {
   return (
     <dialog
       ref={dialog}
+      tabIndex={-1}
       aria-label={label}
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
-        onClose?.();
+        if (onClose) closeWindow(event.currentTarget, onClose);
       }}
       onPointerDown={(event) => {
         pressedBackdrop.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        if (pressedBackdrop.current && event.target === event.currentTarget) onClose?.();
+        if (onClose && pressedBackdrop.current && event.target === event.currentTarget) {
+          closeWindow(event.currentTarget, onClose);
+        }
       }}
       // Chrome closes a dialog on a second Escape, whatever `onCancel` says.
       onClose={(event) => {
@@ -80,11 +102,20 @@ const styles = stylex.create({
       [breakpoints.mobile]: 'var(--keyboard, 0px)',
     },
     paddingInline: { default: '20px', [breakpoints.mobile]: 0 },
+    transition: { default: null, [breakpoints.mobile]: 'padding-bottom 0.25s ease-out' },
     color: 'inherit',
-    backgroundColor: 'rgba(74, 59, 82, 0.36)',
-    backdropFilter: 'blur(3px)',
+    background: 'none',
     outline: 'none',
-    animation: 'ffFade 0.2s ease',
+    // Dims the page. It fades on its own, so the card doesn't have to fade with it.
+    '::before': {
+      content: '""',
+      position: 'fixed',
+      inset: 0,
+      backgroundColor: 'rgba(74, 59, 82, 0.36)',
+      // Too slow to redraw on a phone while the card slides.
+      backdropFilter: { default: 'blur(3px)', [breakpoints.mobile]: 'none' },
+      animation: 'ffFade 0.3s ease',
+    },
     '::backdrop': { backgroundColor: 'transparent' },
   },
 });

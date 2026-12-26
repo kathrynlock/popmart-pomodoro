@@ -3,6 +3,7 @@ import { useAppState, useAppActions } from '../state/AppContext';
 import { columns } from './columns';
 import { NOTE_LIMIT, TITLE_LIMIT } from './taskChanges';
 import { useTaskActions } from './tasks';
+import { closeWindow } from '../ui/closeWindow';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
 
@@ -13,7 +14,7 @@ export function AddTaskModal() {
 
   if (!state.showAddTask) return null;
 
-  const handleSubmit = () => {
+  const handleSubmit = (form: Element) => {
     const title = state.newTaskTitle.trim();
     if (!title) return;
     addTask({
@@ -21,7 +22,7 @@ export function AddTaskModal() {
       desc: state.newTaskDesc.trim(),
       status: 'backlog',
     });
-    closeAddTask();
+    closeWindow(form, closeAddTask);
   };
 
   return (
@@ -30,7 +31,7 @@ export function AddTaskModal() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            handleSubmit();
+            handleSubmit(event.currentTarget);
           }}
         >
           <h1 {...stylex.props(styles.title)}>a new little task 📝</h1>
@@ -64,7 +65,7 @@ export function AddTaskModal() {
           <div {...stylex.props(styles.actions)}>
             <button
               type="button"
-              onClick={closeAddTask}
+              onClick={(event) => closeWindow(event.currentTarget, closeAddTask)}
               {...stylex.props(styles.button, styles.cancel)}
             >
               cancel
