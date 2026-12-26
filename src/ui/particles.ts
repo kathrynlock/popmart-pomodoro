@@ -105,8 +105,10 @@ export function attachCanvas(element: HTMLCanvasElement) {
 
 // An open dialog covers everything opened before it, so opening the canvas again puts it on top.
 export function bringToFront() {
-  if (canvas?.matches(':popover-open')) canvas.hidePopover();
-  canvas?.showPopover();
+  // Safari before 17 has no popovers, so there confetti falls behind the window.
+  if (!canvas || !('showPopover' in canvas)) return;
+  if (canvas.matches(':popover-open')) canvas.hidePopover();
+  canvas.showPopover();
 }
 
 export function confetti(

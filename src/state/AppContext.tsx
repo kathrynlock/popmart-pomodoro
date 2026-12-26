@@ -8,7 +8,7 @@ import {
   useReducer,
 } from 'react';
 import type { AppState, SavedTimer, Task, TaskStatus, Figure, SessionMode } from './types';
-import { storage } from './storage';
+import { storage, type Settings } from './storage';
 import {
   type Collection,
   countBoxes,
@@ -34,7 +34,7 @@ type Action =
   | { type: 'SET_POMO_WORK'; payload: number }
   | { type: 'SET_POMO_BREAK'; payload: number }
   | { type: 'SET_SESSION_BOX'; payload: number }
-  | { type: 'SET_ALERTS'; payload: Partial<Pick<AppState, 'sound' | 'notify'>> }
+  | { type: 'SET_SETTINGS'; payload: Partial<Settings> }
   | { type: 'SET_MODAL'; payload: { key: string; value: boolean } }
   | { type: 'SET_ADD_TASK_MODAL'; payload: { visible: boolean; target?: TaskStatus } }
   | { type: 'UPDATE_NEW_TASK'; payload: { title?: string; desc?: string } }
@@ -250,7 +250,7 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'SET_SESSION_BOX':
       return { ...state, sessionBox: action.payload };
 
-    case 'SET_ALERTS':
+    case 'SET_SETTINGS':
       return { ...state, ...action.payload };
 
     case 'TOGGLE_SESSION_POPUP':
@@ -550,7 +550,7 @@ export function useAppActions() {
     setPomoBreak: (mins: number) => dispatch({ type: 'SET_POMO_BREAK', payload: mins }),
     setSessionBox: (idx: number) => dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
     setAlerts: (alerts: Partial<Pick<AppState, 'sound' | 'notify'>>) =>
-      dispatch({ type: 'SET_ALERTS', payload: alerts }),
+      dispatch({ type: 'SET_SETTINGS', payload: alerts }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
     showInCollection: (id: string) => dispatch({ type: 'TOGGLE_COLLECTION', payload: id }),

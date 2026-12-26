@@ -18,9 +18,11 @@ export function AlertSettings() {
 
   // Read on each render: people can change it in the browser's own settings.
   const notifying = state.notify && notifyAllowed();
+  const blocked = state.notify && notifyBlocked();
   const toggleNotify = async () => {
-    if (!notifyAllowed()) await Notification.requestPermission();
-    setAlerts({ notify: !notifying });
+    const turnOff = notifying || blocked;
+    if (!turnOff && !notifyAllowed()) await Notification.requestPermission();
+    setAlerts({ notify: !turnOff });
   };
   const toggleSound = () => {
     setAlerts({ sound: !state.sound });
@@ -48,7 +50,7 @@ export function AlertSettings() {
           </button>
         )}
       </div>
-      {state.notify && notifyBlocked() && (
+      {blocked && (
         <div {...stylex.props(sessionStyles.note)}>
           {inHomeScreenApp
             ? `notifications are off for Focus Friends — you can allow them in your ${thisDevice}'s settings`
@@ -57,8 +59,8 @@ export function AlertSettings() {
       )}
       {needsHomeScreen && state.account !== null && (
         <div {...stylex.props(sessionStyles.note)}>
-          to get an alert when your phone is locked, add Focus Friends to your Home Screen (in the
-          share menu) and open it from there
+          to get an alert when your {thisDevice} is locked, add Focus Friends to your Home Screen
+          (in the share menu) and open it from there
         </div>
       )}
     </Section>

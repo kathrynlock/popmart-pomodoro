@@ -77,7 +77,7 @@ vp exec cf workers secrets update <name> --worker focus-friends --type secret_te
 ```
 
 Phone alerts are signed with `VAPID_PRIVATE_KEY`, which each deployed Worker needs too. Use
-`"$(node ../scripts/make-push-key.mjs)"` as the `--text`. Changing a key later stops alerts on every
+`"$(vp exec node scripts/make-push-key.mjs)"` as the `--text`. Changing a key later stops alerts on every
 phone that has them on.
 
 `vp run void:preview <command>` runs the pinned Void CLI for the preview, for

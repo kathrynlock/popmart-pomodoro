@@ -19,6 +19,9 @@ const boxPhoto = await sharp({
   .composite([{ input: { create: { width: 16, height: 24, channels: 3, background: 'blue' } } }])
   .png()
   .toBuffer();
+const blank = await sharp({ create: { width: 40, height: 40, channels: 3, background: 'white' } })
+  .png()
+  .toBuffer();
 // Half pink and half blue, like a photo of a scene.
 const scene = await sharp({ create: { width: 40, height: 40, channels: 3, background: 'pink' } })
   .composite([
@@ -174,6 +177,10 @@ const invalidInputs = {
   'no picture of the box': {
     box: scene,
     type: 'image/jpeg',
+    info: { ...details, banners: details.banners.slice(0, 3) },
+  },
+  'a blank picture instead of the box': {
+    box: blank,
     info: { ...details, banners: details.banners.slice(0, 3) },
   },
 };

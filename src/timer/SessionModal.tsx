@@ -30,8 +30,9 @@ export function SessionModal() {
     ({ id, title }) => id === state.focusTask?.id && title === state.focusTask.title,
   );
   const start = (begin: () => void) => {
-    if (!picked) setFocusTask(null);
-    else if (picked.status === 'backlog') board?.moveTask(picked.id, 'progress');
+    // Without the board, there's no telling whether the task is still there.
+    if (board && !picked) setFocusTask(null);
+    if (picked?.status === 'backlog') board?.moveTask(picked.id, 'progress');
     if (state.sound) prepareSound();
     begin();
   };

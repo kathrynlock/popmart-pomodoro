@@ -1,13 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   DndContext,
   closestCorners,
   DragOverlay,
-  type ClientRect,
   type DragEndEvent,
-  type DragMoveEvent,
-  type DragStartEvent,
+  type Over,
 } from '@dnd-kit/core';
 import { TASK_ORDER } from './columns';
 import type { TaskStatus } from '../state/types';
@@ -17,7 +15,7 @@ import { celebrate } from '../ui/particles';
 import { useAppDispatch } from '../state/AppContext';
 import { ColumnLinks } from './ColumnLinks';
 import { TaskColumn } from './TaskColumn';
-import { TaskCard, type Landing } from './TaskCard';
+import { LANDING_MS, TaskCard, type Landing } from './TaskCard';
 import { useDragSensors } from '../ui/useDragSensors';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
@@ -25,8 +23,6 @@ export function TaskBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
   const [landing, setLanding] = useState<Landing | null>(null);
   const [hoveredColumn, setHoveredColumn] = useState<TaskStatus | null>(null);
-  // Only the drop reads this, so it stays out of state: a pointer move doesn't re-render the board.
-  const dropTargetRef = useRef<{ status: TaskStatus; taskId: number | null } | null>(null);
   const tasks = useTasks();
   const draggedTask = tasks.find(({ id }) => id === draggedTaskId);
   const { moveTask, placeTask } = useTaskActions();
@@ -40,102 +36,65 @@ export function TaskBoard() {
     noteMove(id, status);
   });
 
+  // Once it has landed, the card mustn't slide again when something else moves it.
+  useEffect(() => {
+    if (!landing) return;
+    const landed = setTimeout(() => setLanding(null), LANDING_MS);
+    return () => clearTimeout(landed);
+  }, [landing]);
+
   const sensors = useDragSensors(8);
 
-  const handleDragStart = ({ active }: DragStartEvent) => {
-    const taskIdStr = String(active.id);
-    if (taskIdStr.startsWith('task-')) {
-      const taskId = Number.parseInt(taskIdStr.replace('task-', ''));
-      setDraggedTaskId(taskId);
-    }
+  // The column under a drag, and the card there if it's over one.
+  const findTarget = (over: Over | null) => {
+    const overTask = tasks.find(({ id }) => over?.id === `task-${id}`);
+    const status = overTask?.status ?? TASK_ORDER.find((column) => column === over?.id);
+    return status && { overTask, status };
   };
 
-  const handleDragMove = ({ active, over }: DragMoveEvent) => {
-    if (!over) {
-      setHoveredColumn(null);
-      dropTargetRef.current = null;
-      return;
-    }
-
-    const overIdStr = String(over.id);
-    const taskIdStr = String(active.id);
-
-    if (!taskIdStr.startsWith('task-')) return;
-
-    let targetStatus: TaskStatus | null = null;
-    let targetTaskId: number | null = null;
-
-    // Check if over a column
-    const overColumn = TASK_ORDER.find((status) => status === overIdStr);
-    if (overColumn) {
-      targetStatus = overColumn;
-      setHoveredColumn(targetStatus);
-    }
-    // Check if over a task
-    else if (overIdStr.startsWith('task-')) {
-      targetTaskId = Number.parseInt(overIdStr.replace('task-', ''));
-      const overTask = tasks.find((t) => t.id === targetTaskId);
-      if (overTask) {
-        targetStatus = overTask.status;
-        setHoveredColumn(targetStatus);
-      }
-    }
-
-    if (targetStatus) {
-      dropTargetRef.current = { status: targetStatus, taskId: targetTaskId };
-    }
-  };
-
-  const handleDragEnd = ({ active }: DragEndEvent) => {
-    const dropTarget = dropTargetRef.current;
-    const releasedAt: ClientRect | null = active.rect.current.translated;
-    if (draggedTaskId !== null && releasedAt) {
-      setLanding({ taskId: draggedTaskId, from: releasedAt });
-    }
-
-    if (draggedTaskId !== null && dropTarget) {
-      const task = tasks.find((t) => t.id === draggedTaskId);
-      if (task && task.status !== dropTarget.status) {
-        noteMove(draggedTaskId, dropTarget.status);
-        // Only move if target is different from current status
-        if (dropTarget.taskId) {
-          // Drop before specific task
-          if (tasks.some((t) => t.id === dropTarget.taskId && t.status === dropTarget.status)) {
-            placeTask(draggedTaskId, dropTarget.status, { id: dropTarget.taskId, side: 'before' });
-            if (dropTarget.status === 'done') celebrate();
-          }
-        } else {
-          // Drop at end of column
-          moveTask(draggedTaskId, dropTarget.status);
-          if (dropTarget.status === 'done') celebrate();
-        }
-      } else if (dropTarget.taskId && task && task.status === dropTarget.status) {
-        // Within same column - reorder
-        const columnTasks = tasks.filter((t) => t.status === dropTarget.status);
-        const fromIndex = columnTasks.findIndex((t) => t.id === draggedTaskId);
-        const toIndex = columnTasks.findIndex((t) => t.id === dropTarget.taskId);
-
-        if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
-          placeTask(draggedTaskId, dropTarget.status, {
-            id: dropTarget.taskId,
-            side: toIndex > fromIndex ? 'after' : 'before',
-          });
-        }
-      }
-    }
-
+  const stopDragging = () => {
     setHoveredColumn(null);
     setDraggedTaskId(null);
-    dropTargetRef.current = null;
+  };
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    stopDragging();
+    const target = findTarget(over);
+    if (!draggedTask) return;
+    const { id } = draggedTask;
+    const releasedAt = active.rect.current.translated;
+    if (releasedAt) setLanding({ taskId: id, from: releasedAt });
+    if (!target) return;
+
+    const { overTask, status } = target;
+    const column = tasks.filter((task) => task.status === status);
+    if (draggedTask.status === status) {
+      if (!overTask || overTask.id === id) return;
+      const movesDown = column.indexOf(overTask) > column.indexOf(draggedTask);
+      placeTask(id, status, { id: overTask.id, side: movesDown ? 'after' : 'before' });
+      return;
+    }
+    const last = column.at(-1);
+    if (over && overTask) {
+      // Released lower than that card's middle, such as in the space below the last one.
+      const isBelow = releasedAt && releasedAt.top > over.rect.top + over.rect.height / 2;
+      placeTask(id, status, { id: overTask.id, side: isBelow ? 'after' : 'before' });
+    } else if (last) placeTask(id, status, { id: last.id, side: 'after' });
+    else moveTask(id, status);
+    noteMove(id, status);
+    if (status === 'done') celebrate();
   };
 
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCorners}
-      onDragStart={handleDragStart}
-      onDragMove={handleDragMove}
+      onDragStart={({ active }) =>
+        setDraggedTaskId(tasks.find(({ id }) => active.id === `task-${id}`)?.id ?? null)
+      }
+      onDragOver={({ over }) => setHoveredColumn(findTarget(over)?.status ?? null)}
       onDragEnd={handleDragEnd}
+      onDragCancel={stopDragging}
     >
       <ColumnLinks tasks={tasks} />
       <main ref={boardRef} {...stylex.props(styles.board)}>

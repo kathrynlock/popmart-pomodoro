@@ -109,3 +109,10 @@ test('a damaged timer is dropped, and a damaged task is dropped without it', () 
     expect(storage.getTimer(), JSON.stringify(change)).toBeNull();
   }
 });
+
+test('impossible counts and times in a save are ignored', () => {
+  save(STATE, { collection: { 'ny-genesis': -1 }, pending: [0] });
+  expect(storage.getState()).toMatchObject({ pending: [0] });
+  save(TIMER, { timer: { ...timer, changedAt: 'bad' }, focusTask: null });
+  expect(storage.getTimer()?.timer.changedAt).toBe(1);
+});

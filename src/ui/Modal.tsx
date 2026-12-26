@@ -16,6 +16,8 @@ interface ModalProps {
 // gives the focus back afterwards. The dialog itself is the dimmed backdrop, and `children` the card.
 export function Modal({ children, label, onClose }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Selecting text can end outside the card, which the browser reports as a click on the backdrop.
+  const pressedBackdrop = useRef(false);
   useKeyboardRoom(dialog);
 
   const open = () => {
@@ -40,7 +42,12 @@ export function Modal({ children, label, onClose }: ModalProps) {
         event.preventDefault();
         onClose?.();
       }}
-      onClick={(event) => event.target === event.currentTarget && onClose?.()}
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (pressedBackdrop.current && event.target === event.currentTarget) onClose?.();
+      }}
       // Chrome closes a dialog on a second Escape, whatever `onCancel` says.
       onClose={(event) => {
         if (event.target !== event.currentTarget || event.currentTarget.open) return;

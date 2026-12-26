@@ -33,7 +33,7 @@ export function useSwipeClosed(handle: RefObject<HTMLElement | null>, onClose?: 
   return {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       const { target, currentTarget: card, clientY, pointerId, timeStamp } = event;
-      if (!onClose || !event.isPrimary || !handle.current?.checkVisibility()) return;
+      if (!onClose || !event.isPrimary || !handle.current?.offsetHeight) return;
       if (!(target instanceof Element) || !target.closest('[data-grab]')) return;
       if (target.closest('button')) return;
       card.setPointerCapture(pointerId);
