@@ -1,5 +1,7 @@
 import { devices as models, expect, test } from '@playwright/test';
+import { starterCollection } from '../src/figures/collection.ts';
 import { expectAccessible } from './axe.mjs';
+import { boxesOf } from './saves.mjs';
 
 const password = 'synthetic-password-123';
 const newEmail = (label) =>
@@ -173,17 +175,7 @@ test('edits from a device with an out-of-date board combine with newer ones', as
   await expect
     .poll(async () => (await savedBoard(phone)).tasks.map(({ status }) => status))
     .toEqual(['progress', 'backlog', 'backlog']);
-  const board = await savedBoard(phone);
   await expect(task(laptop, 'Phone change')).toBeVisible();
-
-  // Tabs open since before edits were saved one by one still save the whole board.
-  const stale = await fate(phone, {
-    kind: 'mutation',
-    name: 'board.replaceTasks',
-    input: { id: board.id, revision: board.revision - 1, tasks: [] },
-  });
-  expect(stale.error.message).toContain('changed on another device');
-  expect(await savedTitles(phone)).toEqual(titles);
 });
 
 test('quick changes on one device all save, in order, while earlier ones are in flight', async ({
@@ -232,7 +224,15 @@ test('a board that fails to load keeps the app usable and can be retried', async
   const page = await openDevice(browser);
   await page.context().route('**/fate', (route) => route.abort());
   await page.evaluate(() => {
-    const timer = { id: 'earlier', mode: 'timer', phase: 'work', work: 60, brk: 0, total: 60 };
+    const timer = {
+      id: 'earlier',
+      mode: 'timer',
+      phase: 'work',
+      work: 60,
+      brk: 0,
+      total: 60,
+      account: null,
+    };
     const ended = { left: 0, endsAt: 0, box: 0, running: false, active: false, changedAt: 7 };
     const focusTask = { id: 1, title: 'Survives an outage' };
     localStorage.setItem(
@@ -359,6 +359,7 @@ test('separate accounts never see or change each other’s boards', async ({ bro
   const owner = await openDevice(browser);
   await signUp(owner, newEmail('owner'));
   await addTask(owner, 'Owner secret');
+  await expect.poll(() => savedTitles(owner)).toEqual(['Owner secret']);
   const ownerBoard = await savedBoard(owner);
 
   const other = await openDevice(browser);
@@ -370,10 +371,15 @@ test('separate accounts never see or change each other’s boards', async ({ bro
   expect(byId.data).toEqual([]);
   const write = await fate(other, {
     kind: 'mutation',
-    name: 'board.replaceTasks',
-    input: { id: ownerBoard.id, revision: ownerBoard.revision, tasks: [] },
+    name: 'board.changeTasks',
+    input: {
+      id: ownerBoard.id,
+      key: crypto.randomUUID(),
+      change: { type: 'remove', id: ownerBoard.tasks[0].id },
+    },
   });
   expect(write.error.code).toBe('FORBIDDEN');
+  expect(await savedTitles(owner)).toEqual(['Owner secret']);
 
   const subscribe = (page, id) =>
     page.evaluate(async (topic) => {
@@ -417,10 +423,10 @@ test('signing in keeps the running timer, and signing out returns to the guest b
   await expect(googleButton(page)).toBeVisible();
   await expect(task(page, 'Guest chore')).toBeVisible();
   await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
-  const pending = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('focus-friends-state')).pending.length,
+  const boxes = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('focus-friends-state')).boxes,
   );
-  expect(pending).toBeGreaterThan(0);
+  expect(boxes.some(({ figure }) => figure === null)).toBe(true);
 });
 
 test('importing a guest board appends it once, however often it is retried', async ({
@@ -548,7 +554,9 @@ test('deleting an account removes its board and keeps the guest board', async ({
 
 // What the account has saved, as counts, the way the app shows it.
 async function savedCollection(page) {
-  const response = await page.request.post('/api/collection', { data: { boxes: [] } });
+  const response = await page.request.post('/api/collection', {
+    data: { boxes: [], sessions: [] },
+  });
   if (!response.ok()) return response.status();
   const { boxes, displayed } = await response.json();
   const figures = {};
@@ -565,16 +573,13 @@ const starters = { 'ny-genesis': 1, 'ny-wisteria': 1 };
 
 test('signing in on two devices keeps every figure from both, once', async ({ browser }) => {
   const email = newEmail('figures');
-  // Saves from before boxes had ids.
   const first = await openDevice(browser, {
-    collection: { ...starters, 'ny-secret': 2 },
+    boxes: boxesOf({ ...starters, 'ny-secret': 2 }, [1]),
     displayed: ['ny-secret'],
-    pending: [1],
   });
   const second = await openDevice(browser, {
-    collection: { ...starters, 'ny-bamboo': 1, 'ny-secret': 1 },
+    boxes: boxesOf({ ...starters, 'ny-bamboo': 1, 'ny-secret': 1 }, [3, 4]),
     displayed: ['ny-bamboo'],
-    pending: [3, 4],
   });
   await signUp(first, email);
   await expect
@@ -641,9 +646,8 @@ for (const waiting of [1, 2]) {
   }) => {
     const email = newEmail('same-box');
     const first = await openDevice(browser, {
-      collection: starters,
+      boxes: [...starterCollection.boxes, ...boxesOf({}, waiting === 2 ? [1] : [])],
       displayed: ['ny-genesis'],
-      pending: waiting === 2 ? [2, 1] : [2],
     });
     await signUp(first, email);
     await expect.poll(async () => (await savedCollection(first)).waiting).toBe(waiting);
@@ -743,9 +747,8 @@ test('another account in the same browser does not get the first one’s figures
   browser,
 }) => {
   const page = await openDevice(browser, {
-    collection: { ...starters, 'ny-secret': 1 },
+    boxes: boxesOf({ ...starters, 'ny-secret': 1 }),
     displayed: ['ny-secret'],
-    pending: [],
   });
   const email = newEmail('owner');
   await signUp(page, email);
@@ -760,16 +763,16 @@ test('another account in the same browser does not get the first one’s figures
 test('sharing a shelf copies a link that shows it to anyone', async ({ browser }) => {
   const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    localStorage.setItem('focus-friends-user-name', 'Private Name');
-    localStorage.setItem(
-      'focus-friends-state',
-      JSON.stringify({
-        collection: { 'ny-genesis': 1, 'ny-secret': 2 },
-        displayed: ['ny-secret', 'ny-genesis'],
-      }),
-    );
-  });
+  await page.addInitScript(
+    (save) => {
+      localStorage.setItem('focus-friends-user-name', 'Private Name');
+      localStorage.setItem('focus-friends-state', JSON.stringify(save));
+    },
+    {
+      boxes: boxesOf({ 'ny-genesis': 1, 'ny-secret': 2 }),
+      displayed: ['ny-secret', 'ny-genesis'],
+    },
+  );
   await page.goto('/');
   await page.getByRole('button', { name: 'share my shelf' }).click();
   await expect(page.getByRole('button', { name: 'link copied!' })).toBeVisible();
@@ -786,7 +789,7 @@ test('sharing the full collection is optional and keeps displayed figures first'
   browser,
 }) => {
   const page = await openDevice(browser, {
-    collection: { 'ny-genesis': 1, 'nfl-home': 2, 'nas-wishing': 1 },
+    boxes: boxesOf({ 'ny-genesis': 1, 'nfl-home': 2, 'nas-wishing': 1 }),
     displayed: ['nfl-home'],
   });
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -1062,7 +1065,9 @@ const focused = (id, daysAgo, task) => ({
   task,
 });
 const savedSessions = async (page) => {
-  const response = await page.request.post('/api/collection', { data: { boxes: [] } });
+  const response = await page.request.post('/api/collection', {
+    data: { boxes: [], sessions: [] },
+  });
   return (await response.json()).sessions.map(({ task }) => task);
 };
 const localSessions = (page, key) =>

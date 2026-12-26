@@ -17,8 +17,6 @@ import {
   changeTasksInput,
   type ImportGuestInput,
   importGuestInput,
-  type ReplaceTasksInput,
-  replaceTasksInput,
   type SetTimerInput,
   setTimerInput,
   TASK_LIMIT,
@@ -149,16 +147,6 @@ export const fateServer = createFateServer({
           if (await saveBoard(userId, board.revision, { guestImports, tasks })) break;
           if (attempt === 2) throw staleBoard();
         }
-        return resolveBoard(ctx, userId, select);
-      },
-      type: 'TaskBoard',
-    },
-    'board.replaceTasks': {
-      input: replaceTasksInput,
-      resolve: async ({ ctx, input, select }: Resolve<ReplaceTasksInput>) => {
-        const userId = requireUser(ctx);
-        if (input.id !== userId) throw new FateRequestError('FORBIDDEN', 'That is not your board.');
-        if (!(await saveBoard(userId, input.revision, { tasks: input.tasks }))) throw staleBoard();
         return resolveBoard(ctx, userId, select);
       },
       type: 'TaskBoard',

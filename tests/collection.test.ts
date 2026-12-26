@@ -1,12 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import {
-  boxesFromCounts,
-  countBoxes,
-  mergeAccountBoxes,
-  mergeBoxes,
-  openNextBox,
-  starterCollection,
-} from '../src/figures/collection';
+import { mergeAccountBoxes, mergeBoxes, openNextBox } from '../src/figures/collection';
 import type { OwnedBox } from '../src/state/types';
 
 const box = (id: string, figure: string | null = null, color = 0): OwnedBox => ({
@@ -79,22 +72,4 @@ test('no merge drops a figure, invents a box or changes when repeated', () => {
       }
     }
   }
-});
-
-test('an old save with only counts keeps every figure and waiting box', () => {
-  const boxes = boxesFromCounts({ 'ny-genesis': 2, cat: 1 }, [4, 5]);
-  expect(countBoxes(boxes)).toMatchObject({
-    collection: { 'ny-genesis': 2, cat: 1 },
-    pending: [4, 5],
-  });
-  expect(new Set(boxes.map(({ id }) => id)).size).toBe(5);
-  // One of the two is the starter figure every browser has, so signing in doesn't add it again.
-  expect(boxes.filter(({ id }) => id === 'starter-1')).toHaveLength(1);
-  expect(boxes.some(({ id }) => id === 'starter-3')).toBe(false);
-});
-
-test('an untouched old save becomes exactly the starter boxes', () => {
-  const { boxes } = starterCollection;
-  const { collection, pending } = countBoxes(boxes);
-  expect(boxesFromCounts(collection, pending)).toEqual(boxes);
 });

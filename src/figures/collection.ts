@@ -4,12 +4,12 @@ export type Collection = { boxes: OwnedBox[]; displayed: string[]; sessions: Foc
 
 // Everyone starts with these. The ids are the same in every browser, so signing in on a second
 // device doesn't add them again.
-const starterFigures = [
-  { id: 'starter-1', color: 0, figure: 'ny-genesis' },
-  { id: 'starter-2', color: 0, figure: 'ny-wisteria' },
-] satisfies OwnedBox[];
 export const starterCollection: Collection = {
-  boxes: [...starterFigures, { id: 'starter-3', color: 2, figure: null }],
+  boxes: [
+    { id: 'starter-1', color: 0, figure: 'ny-genesis' },
+    { id: 'starter-2', color: 0, figure: 'ny-wisteria' },
+    { id: 'starter-3', color: 2, figure: null },
+  ],
   displayed: ['ny-genesis', 'ny-wisteria'],
   sessions: [],
 };
@@ -70,27 +70,4 @@ export function mergeAccountBoxes(
     figure: box.figure ?? homeless.shift() ?? null,
   }));
   return { boxes, lost: homeless };
-}
-
-// Saves from before boxes had ids hold only counts.
-export function boxesFromCounts(collection: AppState['collection'], pending: number[]): OwnedBox[] {
-  const figures = Object.entries(collection).flatMap(([figure, count]) =>
-    Array<string>(count).fill(figure),
-  );
-  const starters = starterFigures.filter(({ figure }) => {
-    const index = figures.indexOf(figure);
-    if (index >= 0) figures.splice(index, 1);
-    return index >= 0;
-  });
-  // With nothing opened yet, the first waiting box is still the starter box.
-  const starterBox = !figures.length && pending.length > 0;
-  return [
-    ...starters,
-    ...figures.map((figure) => ({ id: crypto.randomUUID(), color: 0, figure })),
-    ...pending.map((color, index) => ({
-      id: starterBox && index === 0 ? 'starter-3' : crypto.randomUUID(),
-      color,
-      figure: null,
-    })),
-  ];
 }

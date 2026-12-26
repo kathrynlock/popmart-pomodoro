@@ -1,10 +1,5 @@
 import type { AppState, OwnedBox, SavedTimer, Task } from './types';
-import {
-  boxesFromCounts,
-  type Collection,
-  countBoxes,
-  starterCollection,
-} from '../figures/collection';
+import { type Collection, countBoxes, starterCollection } from '../figures/collection';
 import { isSession } from '../timer/history';
 import type { TaskChange } from '../board/taskChanges';
 import { isRecord } from './isRecord';
@@ -104,17 +99,20 @@ function isTimer(value: unknown): value is AppState['timer'] {
     timer.id !== '' &&
     isMode(timer.mode) &&
     (timer.phase === 'work' || timer.phase === 'break') &&
-    [timer.work, timer.brk, timer.total, timer.left, timer.endsAt, timer.box].every(
-      Number.isFinite,
-    ) &&
+    [
+      timer.work,
+      timer.brk,
+      timer.total,
+      timer.left,
+      timer.endsAt,
+      timer.box,
+      timer.changedAt,
+    ].every(Number.isFinite) &&
+    (timer.account === null || isString(timer.account)) &&
     typeof timer.running === 'boolean' &&
     typeof timer.active === 'boolean'
   );
 }
-
-const isCounts = (value: unknown): value is AppState['collection'] =>
-  isRecord(value) &&
-  Object.values(value).every((count) => Number.isInteger(count) && Number(count) >= 0);
 
 function readCollection(key?: string): Collection | null {
   const save = readSave(key);
@@ -152,39 +150,19 @@ export const storage = {
   },
 
   setState(state: AppState): void {
-    const { account, boxes, collection, displayed, pending, sessions } = state;
+    const { account, boxes, displayed, sessions } = state;
     const settings = { ...pickSettings(state), account };
     if (account) {
       writeSave(settings);
       writeSave({ boxes, displayed, sessions }, accountKey(account));
     } else {
-      writeSave({ ...settings, boxes, collection, displayed, pending, sessions });
+      writeSave({ ...settings, boxes, displayed, sessions });
     }
   },
 
   getSettings: () => readSettings(readSave() ?? {}),
 
-  getGuestCollection(): Collection {
-    const saved = readCollection();
-    if (saved) return saved;
-    const save = readSave();
-    const collection = isCounts(save?.collection) ? save.collection : undefined;
-    const pending = Array.isArray(save?.pending) ? save.pending.filter(isNumber) : undefined;
-    if (!collection && !pending) return starterCollection;
-    const converted = {
-      boxes: boxesFromCounts(
-        collection ?? countBoxes(starterCollection.boxes).collection,
-        pending ?? [2],
-      ),
-      displayed: Array.isArray(save?.displayed)
-        ? save.displayed.filter(isString)
-        : starterCollection.displayed,
-      sessions: [],
-    };
-    // Saved right away, so a second tab reads these ids and doesn't make its own.
-    writeSave(converted);
-    return converted;
-  },
+  getGuestCollection: () => readCollection() ?? starterCollection,
 
   getAccountCollection: (account: string) => readCollection(accountKey(account)),
 
@@ -282,11 +260,7 @@ export const storage = {
   getTimer(): SavedTimer | null {
     const { timer, focusTask } = readSave(TIMER_KEY) ?? {};
     if (!isTimer(timer)) return null;
-    return {
-      // Timers saved before they were shared have neither of these.
-      timer: { ...timer, account: timer.account ?? null, changedAt: Number(timer.changedAt) || 1 },
-      focusTask: isFocusTask(focusTask) ? focusTask : null,
-    };
+    return { timer, focusTask: isFocusTask(focusTask) ? focusTask : null };
   },
 
   setTimer: (saved: SavedTimer) => writeSave(saved, TIMER_KEY),
