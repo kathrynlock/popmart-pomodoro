@@ -13,7 +13,7 @@ updates:
       # Follows the Node version in package.json, which is 24.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # Two halves of one release, and package.json names the second three times. Move them together.
+      # Two halves of one release, and package.json names the second twice. Move them together.
       - dependency-name: vite-plus
       - dependency-name: vite
   - package-ecosystem: github-actions

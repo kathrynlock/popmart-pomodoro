@@ -5,20 +5,11 @@ import { useAppActions } from '../state/AppContext';
 import type { OwnedFigure } from '../state/types';
 import { ShelfFigure } from './ShelfFigure';
 
-interface ShelfItemProps {
-  figure: OwnedFigure;
-  isDragging: boolean;
-}
-
-export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
+export function ShelfItem({ figure }: { figure: OwnedFigure }) {
   const { toggleFigureDetail } = useAppActions();
-  const {
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging: isSortableDragging,
-  } = useSortable({ id: figure.id });
+  const { isDragging, listeners, setNodeRef, transform, transition } = useSortable({
+    id: figure.id,
+  });
 
   return (
     <button
@@ -26,7 +17,6 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
       {...stylex.props(
         styles.item,
         stylex.defaultMarker(),
-        isSortableDragging && styles.grabbing,
         styles.sortable(
           CSS.Translate.toString(transform),
           transition
@@ -46,8 +36,6 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
 const styles = stylex.create({
   item: {
     position: 'relative',
-    border: 'none',
-    background: 'transparent',
     cursor: 'grab',
     display: 'flex',
     flexDirection: 'column',
@@ -55,9 +43,6 @@ const styles = stylex.create({
     gap: '2px',
     padding: '0 6px',
     flexShrink: 0,
-  },
-  grabbing: {
-    cursor: 'grabbing',
   },
   sortable: (transform: string | undefined, transition: string) => ({
     transform,

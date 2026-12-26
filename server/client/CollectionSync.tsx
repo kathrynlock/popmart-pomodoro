@@ -6,6 +6,7 @@ import { onReturn } from '../../src/state/onReturn.ts';
 import { type Collection, mergeAccountBoxes, mergeBoxes } from '../../src/figures/collection.ts';
 import { mergeSessions } from '../../src/timer/history.ts';
 import { storage } from '../../src/state/storage.ts';
+import { barStyles } from './barStyles.ts';
 import { forgetBoard } from './forgetBoard.ts';
 
 type Saved = Pick<Collection, 'boxes' | 'sessions'> & { displayed: string[] | null };
@@ -155,10 +156,10 @@ export function CollectionSync({
   if (!lost.length) return null;
   const names = lost.map((figure) => findFigure(figure)?.fig.name ?? 'A figure');
   return (
-    <div role="status" {...stylex.props(styles.notice)}>
+    <div role="status" {...stylex.props(barStyles.notice, styles.notice)}>
       {names.join(' and ')} couldn't stay: you'd already opened that box on another device, so you
       keep the figure from there.
-      <button onClick={() => setLost([])} title="dismiss" {...stylex.props(styles.dismiss)}>
+      <button onClick={() => setLost([])} title="dismiss" {...stylex.props(barStyles.dismiss)}>
         ×
       </button>
     </div>
@@ -170,25 +171,8 @@ const styles = stylex.create({
     position: 'relative',
     zIndex: 3,
     display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
     maxWidth: 'calc(100% - 32px)',
     margin: '6px auto 0',
-    background: '#FFF8F0',
-    color: '#8F5626',
-    borderRadius: '14px',
-    padding: '7px 12px',
-    fontSize: '13px',
-    fontWeight: 800,
     flexShrink: 0,
-  },
-  dismiss: {
-    border: 'none',
-    cursor: 'pointer',
-    background: 'transparent',
-    color: 'inherit',
-    fontSize: '15px',
-    fontWeight: 900,
-    lineHeight: 1,
   },
 });

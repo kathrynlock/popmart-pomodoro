@@ -93,11 +93,8 @@ function NameForm({ name, onClose, onRename }: Required<GreetingProps> & { onClo
 
 const styles = stylex.create({
   edit: {
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
     color: { default: '#765F80', ':hover': { default: null, [breakpoints.mouse]: '#B83D78' } },
-    fontFamily: 'inherit',
     fontSize: '20px',
     lineHeight: 1,
     marginLeft: '4px',
@@ -114,19 +111,16 @@ const styles = stylex.create({
   },
   // As tall as the greeting it replaces, so nothing below moves.
   input: {
-    boxSizing: 'border-box',
     width: { default: '300px', [breakpoints.mobile]: '146px' },
     height: { default: '40px', [breakpoints.mobile]: '30px' },
     border: '2px solid #EADDF0',
     borderRadius: '12px',
     background: '#fff',
     color: '#4A3B52',
-    fontFamily: 'inherit',
     fontSize: { default: '22px', [breakpoints.mobile]: '17px' },
     padding: '0 10px',
   },
   button: {
-    border: 'none',
     cursor: 'pointer',
     height: { default: '40px', [breakpoints.mobile]: '30px' },
     borderRadius: '12px',

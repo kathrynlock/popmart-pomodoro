@@ -78,7 +78,6 @@ const styles = stylex.create({
     gap: '14px',
   },
   title: {
-    margin: 0,
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
     fontSize: '26px',
@@ -86,7 +85,6 @@ const styles = stylex.create({
     color: '#4A3B52',
   },
   about: {
-    margin: 0,
     fontSize: '15px',
     lineHeight: 1.5,
     fontWeight: 700,
@@ -114,7 +112,6 @@ const styles = stylex.create({
     fontWeight: 800,
     color: '#4A3B52',
     outline: 'none',
-    fontFamily: 'inherit',
   },
   actions: {
     display: 'flex',
@@ -123,7 +120,6 @@ const styles = stylex.create({
     marginTop: '4px',
   },
   button: {
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '14px',
     fontSize: '14px',

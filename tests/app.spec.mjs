@@ -595,6 +595,16 @@ test('the timer shows its task, and deleting the task leaves the session alone',
   await expect(historyWindow(page).getByText('Water the plants')).toBeVisible();
 });
 
+// The button that opens each window.
+const WINDOWS = [
+  'start session',
+  'add a task',
+  /^open your blind boxes/,
+  'focus history',
+  /view my collection/,
+  'Genesis', // a figure on the shelf
+];
+
 test('every button and field has its own name, a heading above it and room to tap', async ({
   page,
 }) => {
@@ -631,15 +641,8 @@ test('every button and field has its own name, a heading above it and room to ta
   const inProgress = page.locator('main section').filter({ hasText: 'in progress' });
   await expect(inProgress.getByRole('listitem')).toHaveCount(2);
 
-  for (const opener of [
-    button('start session'),
-    button('add a task'),
-    button(/^open your blind boxes/),
-    button('focus history'),
-    button(/view my collection/),
-    page.locator('section').getByRole('button', { name: 'Genesis' }),
-  ]) {
-    await opener.click();
+  for (const name of WINDOWS) {
+    await button(name).click();
     await check(
       page.getByRole('dialog'),
       await page.getByRole('dialog').getAttribute('aria-label'),
@@ -662,23 +665,15 @@ test('every button and field has its own name, a heading above it and room to ta
 });
 
 test('the page and every window follow the accessibility rules', async ({ page }) => {
-  const button = (name) => page.getByRole('button', { name });
   const dialog = page.getByRole('dialog');
-  const checkWindow = async (opener, where) => {
-    await opener.click();
+  await expectAccessible(page, 'the page');
+  for (const name of WINDOWS) {
+    await page.getByRole('button', { name }).click();
     await expect(dialog).toBeVisible();
-    await expectAccessible(page, where);
+    await expectAccessible(page, String(name));
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-  };
-
-  await expectAccessible(page, 'the page');
-  await checkWindow(button('start session'), 'start session');
-  await checkWindow(button('add a task').first(), 'add a task');
-  await checkWindow(button(/^open your blind boxes/), 'blind boxes');
-  await checkWindow(button('focus history'), 'focus history');
-  await checkWindow(button(/view my collection/), 'collection');
-  await checkWindow(page.locator('section').getByRole('button', { name: 'Genesis' }), 'a figure');
+  }
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expectAccessible(page, 'on a phone');
@@ -1276,14 +1271,7 @@ test.describe('on a phone', () => {
     };
     const dialog = page.getByRole('dialog');
     await check(page.locator('body'), 'the page');
-    for (const name of [
-      'start session',
-      'add a task',
-      /^open your blind boxes/,
-      'focus history',
-      /view my collection/,
-      'Genesis',
-    ]) {
+    for (const name of WINDOWS) {
       await page.getByRole('button', { name }).tap();
       await settled(dialog);
       await check(dialog, String(name));
@@ -1320,14 +1308,7 @@ test.describe('on a phone', () => {
       }
       await touch.up();
     };
-    for (const name of [
-      'start session',
-      'add a task',
-      /^open your blind boxes/,
-      'focus history',
-      /view my collection/,
-      'Genesis',
-    ]) {
+    for (const name of WINDOWS) {
       const opener = page.getByRole('button', { name });
       await opener.tap();
       await settled(dialog);

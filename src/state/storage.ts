@@ -13,7 +13,8 @@ const STORAGE_KEY = 'focus-friends-state';
 const TIMER_KEY = 'focus-friends-timer';
 const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
 
-// Only these are persisted here. The timer has its own key, and modal/UI state always starts fresh.
+// Saved with the collection and tasks. The timer has its own key, and modal/UI state always starts
+// fresh.
 export type Settings = Pick<
   AppState,
   'sessionMode' | 'timerMins' | 'pomoWork' | 'pomoBreak' | 'sessionBox' | 'sound' | 'notify'
@@ -76,37 +77,21 @@ function writeSave(patch: Patch, key = STORAGE_KEY): void {
   }
 }
 
-function isTask(value: unknown): value is Task {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    typeof value.id === 'number' &&
-    Number.isFinite(value.id) &&
-    'title' in value &&
-    typeof value.title === 'string' &&
-    'desc' in value &&
-    typeof value.desc === 'string' &&
-    'status' in value &&
-    (value.status === 'backlog' || value.status === 'progress' || value.status === 'done')
-  );
-}
+const isTask = (value: unknown): value is Task =>
+  isRecord(value) &&
+  isNumber(value.id) &&
+  isString(value.title) &&
+  isString(value.desc) &&
+  (value.status === 'backlog' || value.status === 'progress' || value.status === 'done');
 
 export const isKeyedChange = (value: unknown): value is KeyedChange =>
   isRecord(value) && typeof value.key === 'string' && isRecord(value.change);
 
-function isBox(value: unknown): value is OwnedBox {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    typeof value.id === 'string' &&
-    'color' in value &&
-    typeof value.color === 'number' &&
-    'figure' in value &&
-    (value.figure === null || typeof value.figure === 'string')
-  );
-}
+const isBox = (value: unknown): value is OwnedBox =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isNumber(value.color) &&
+  (value.figure === null || isString(value.figure));
 
 const isFocusTask = (value: unknown): value is NonNullable<AppState['focusTask']> =>
   isRecord(value) && typeof value.id === 'number' && typeof value.title === 'string';

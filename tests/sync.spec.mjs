@@ -84,6 +84,12 @@ async function addTask(page, title) {
   await expect(task(page, title)).toBeVisible();
 }
 
+const startSession = async (page, name, task) => {
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  if (task) await page.getByLabel("what's it for?").selectOption({ label: task });
+  await page.getByRole('button', { name }).click();
+};
+
 async function drag(page, title, ontoTitle) {
   const source = await task(page, title).boundingBox();
   const target = await task(page, ontoTitle).boundingBox();
@@ -237,8 +243,7 @@ test('a board that fails to load keeps the app usable and can be retried', async
   await signIn(page, email);
   await expect(page.getByText("Couldn't load your synced board.")).toBeVisible();
   // A session started now is still for the task picked before.
-  await page.getByRole('button', { name: 'start session', exact: true }).click();
-  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  await startSession(page, /^start · 45 min/);
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('focus-friends-timer')))
     .toMatch(/"active":true.*Survives an outage|Survives an outage.*"active":true/);
@@ -400,8 +405,7 @@ test('signing in keeps the running timer, and signing out returns to the guest b
   const page = await openDevice(browser);
   await addTask(page, 'Guest chore');
   await page.clock.install();
-  await page.getByRole('button', { name: 'start session', exact: true }).click();
-  await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+  await startSession(page, 'or try a 10-second peek');
 
   await signInWithGoogle(page, newEmail('timer'), 'sign-up');
   await expect(task(page, 'Guest chore')).toHaveCount(0);
@@ -946,8 +950,7 @@ test('a session check that fails at startup keeps the account’s board and boxe
 
   // A box earned meanwhile stays with the account.
   await page.clock.install();
-  await page.getByRole('button', { name: 'start session', exact: true }).click();
-  await page.getByRole('button', { name: 'or try a 10-second peek' }).click();
+  await startSession(page, 'or try a 10-second peek');
   await page.clock.runFor(11_000);
   await page.clock.resume();
   await page.getByRole('button', { name: 'save it for later' }).click();
@@ -1149,11 +1152,7 @@ test('a session that ran out while the app was closed reaches the account, and s
   // The starter box, which goes up just after signing in.
   const waiting = 1;
   await expect.poll(async () => (await savedCollection(page)).waiting).toBe(waiting);
-  const start = async () => {
-    await page.getByRole('button', { name: 'start session', exact: true }).click();
-    await page.getByLabel("what's it for?").selectOption({ label: 'Closed-app task' });
-    await page.getByRole('button', { name: /^start · 45 min/ }).click();
-  };
+  const start = () => startSession(page, /^start · 45 min/, 'Closed-app task');
   const savedTimer = () => page.evaluate(() => localStorage.getItem('focus-friends-timer'));
   await start();
   await expect.poll(savedTimer).toContain('Closed-app task');
@@ -1177,11 +1176,6 @@ test('a session that ran out while the app was closed reaches the account, and s
   await expect(page.locator('header')).toContainText('/ 45:00');
 });
 
-const startSession = async (page, name, task) => {
-  await page.getByRole('button', { name: 'start session', exact: true }).click();
-  if (task) await page.getByLabel("what's it for?").selectOption({ label: task });
-  await page.getByRole('button', { name }).click();
-};
 const isIdle = (page) =>
   expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
 
@@ -1307,8 +1301,7 @@ test('a task put back and a session picked up again reach the other device', asy
   await expect(task(phone, 'Two')).toBeVisible();
   await expect.poll(() => savedTitles(phone)).toEqual(['One', 'Two', 'Three']);
 
-  await laptop.getByRole('button', { name: 'start session' }).click();
-  await laptop.getByRole('button', { name: /^start ·/ }).click();
+  await startSession(laptop, /^start ·/);
   const timer = phone.getByRole('group', { name: 'session timer' });
   await expect(timer).toBeVisible();
   await laptop.getByRole('button', { name: 'end session' }).click();

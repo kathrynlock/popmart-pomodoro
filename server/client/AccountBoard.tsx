@@ -362,7 +362,7 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
     <div role="region" aria-label="sign in" {...stylex.props(styles.bar)}>
       <span {...stylex.props(barStyles.about)}>
         {/* Google's sign-in review looks for what the app is and its policies on this page. */}
-        <span {...stylex.props(barStyles.tagline)}>
+        <span {...stylex.props(barStyles.wideOnly)}>
           Focus Friends: a focus timer, task board and collectible shelf ·{' '}
         </span>
         <AboutLinks />
@@ -372,7 +372,7 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
           Google sign-in didn't finish. Please try again.
         </span>
       )}
-      <span {...stylex.props(barStyles.label, barStyles.tagline)}>☁ sync your devices</span>
+      <span {...stylex.props(barStyles.label, barStyles.wideOnly)}>☁ sync your devices</span>
       <button
         disabled={busy}
         onClick={() => void start()}
@@ -500,9 +500,7 @@ const styles = stylex.create({
     fontWeight: 700,
   },
   textButton: {
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
     color: '#765F80',
     padding: '8px 4px',
     fontSize: '12px',

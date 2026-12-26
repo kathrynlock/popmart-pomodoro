@@ -5,7 +5,7 @@ import type { ClientRect } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Task, TaskStatus } from '../state/types';
-import { TASK_ORDER } from './columns';
+import { columns, TASK_ORDER } from './columns';
 import { useTaskActions } from './tasks';
 import { offerUndo } from '../ui/undo';
 import { celebrate } from '../ui/particles';
@@ -35,7 +35,6 @@ export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
 
   const { listeners, setNodeRef, isDragging, transform, transition } = useSortable({
     id: `task-${task.id}`,
-    data: { task },
   });
 
   // A dropped card mounts in its new slot; slide it there from where it was released.
@@ -91,7 +90,7 @@ export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       <div {...stylex.props(styles.row)}>
-        <span {...stylex.props(styles.dot, dots[task.status])} />
+        <span {...stylex.props(styles.dot, styles.dotColor(columns[task.status].dot))} />
         <div {...stylex.props(styles.text)}>
           <div {...stylex.props(styles.title, isDone && styles.doneTitle)}>{task.title}</div>
           {task.desc && <div {...stylex.props(styles.desc)}>{task.desc}</div>}
@@ -109,10 +108,7 @@ export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
       <div {...stylex.props(styles.actions)}>
         {prevStatus && (
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onMove(task.id, prevStatus);
-            }}
+            onClick={() => onMove(task.id, prevStatus)}
             aria-label={`back ${task.title}`}
             {...stylex.props(styles.move, styles.back)}
           >
@@ -121,8 +117,7 @@ export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
         )}
         {nextStatus && (
           <button
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={() => {
               if (nextStatus === 'done') celebrate();
               onMove(task.id, nextStatus);
             }}
@@ -149,7 +144,6 @@ const styles = stylex.create({
     WebkitTouchCallout: 'none',
     WebkitUserSelect: 'none',
     userSelect: 'none',
-    animation: 'none',
     position: 'relative',
   },
   dragging: {
@@ -170,6 +164,7 @@ const styles = stylex.create({
     borderRadius: '50%',
     marginTop: '4px',
   },
+  dotColor: (color: string) => ({ background: color }),
   text: {
     flex: 1,
     minWidth: 0,
@@ -179,8 +174,6 @@ const styles = stylex.create({
     fontSize: '15px',
     color: '#4A3B52',
     lineHeight: '1.3',
-    textDecoration: 'none',
-    textDecorationColor: 'transparent',
   },
   doneTitle: {
     color: '#4F6A24',
@@ -195,9 +188,7 @@ const styles = stylex.create({
   },
   remove: {
     flex: 'none',
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
     color: {
       default: '#9B84A6',
       ':hover': { default: null, [breakpoints.mouse]: '#B83D78' },
@@ -218,7 +209,6 @@ const styles = stylex.create({
     marginTop: '10px',
   },
   move: {
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '10px',
     padding: '4px 10px',
@@ -238,10 +228,4 @@ const styles = stylex.create({
     background: '#DBF0BA',
     color: '#4F6A24',
   },
-});
-
-const dots = stylex.create({
-  backlog: { background: '#A4D1F2' },
-  progress: { background: '#FFC58A' },
-  done: { background: '#B7DE7F' },
 });

@@ -35,26 +35,24 @@ export function Header({ userName, onRename, still }: HeaderProps) {
 
   return (
     <header {...stylex.props(styles.header)}>
-      <div {...stylex.props(styles.row, styles.greetingRow)}>
-        <div>
-          <h1 {...stylex.props(styles.greeting)}>
-            {greeting ? greeting.title : <Greeting name={userName} onRename={onRename} />}
-          </h1>
-          <div
-            title={focusTask?.title}
-            {...stylex.props(styles.greetingSub, focusTask && styles.focusTask)}
-          >
-            {focusTask
-              ? `focusing on: ${focusTask.title}`
-              : greeting
-                ? greeting.note
-                : 'what shall we get done today?'}
-            {!timer.active && (
-              <button onClick={toggleHistory} {...stylex.props(styles.history)}>
-                focus history
-              </button>
-            )}
-          </div>
+      <div>
+        <h1 {...stylex.props(styles.greeting)}>
+          {greeting ? greeting.title : <Greeting name={userName} onRename={onRename} />}
+        </h1>
+        <div
+          title={focusTask?.title}
+          {...stylex.props(styles.greetingSub, focusTask && styles.focusTask)}
+        >
+          {focusTask
+            ? `focusing on: ${focusTask.title}`
+            : greeting
+              ? greeting.note
+              : 'what shall we get done today?'}
+          {!timer.active && (
+            <button onClick={toggleHistory} {...stylex.props(styles.history)}>
+              focus history
+            </button>
+          )}
         </div>
       </div>
 
@@ -80,13 +78,6 @@ const styles = stylex.create({
       [breakpoints.mobile]: '16px 16px 4px',
     },
     flexShrink: 0,
-  },
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  greetingRow: {
-    gap: '16px',
   },
   greeting: {
     fontFamily: 'Fredoka, sans-serif',
@@ -116,9 +107,7 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
   },
   history: {
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
     color: '#765F80',
     fontSize: '13px',
     fontWeight: 800,

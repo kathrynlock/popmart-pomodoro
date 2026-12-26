@@ -12,7 +12,6 @@ export const barStyles = stylex.create({
     display: { default: 'inline', [breakpoints.mobile]: 'none' },
   },
   pillButton: {
-    border: 'none',
     cursor: 'pointer',
     background: '#fff',
     color: '#765F80',
@@ -28,9 +27,6 @@ export const barStyles = stylex.create({
     fontSize: '12px',
     fontWeight: 700,
   },
-  tagline: {
-    display: { default: 'inline', [breakpoints.mobile]: 'none' },
-  },
   notice: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -41,5 +37,11 @@ export const barStyles = stylex.create({
     padding: '7px 12px',
     fontSize: '13px',
     fontWeight: 800,
+  },
+  dismiss: {
+    cursor: 'pointer',
+    fontSize: '15px',
+    fontWeight: 900,
+    lineHeight: 1,
   },
 });

@@ -3,7 +3,6 @@
     "id": "popmart-10108",
     "name": "Nyota — Like a Cat",
     "series": "Figures",
-    "active": true,
     "box": "/boxes/popmart-10108.png",
     "figures": [
       {
@@ -116,7 +115,6 @@
     "id": "popmart-10106",
     "name": "Nyota — Like a Cat Plush Pendants",
     "series": "Plush",
-    "active": true,
     "box": "/boxes/popmart-10106.png",
     "figures": [
       {

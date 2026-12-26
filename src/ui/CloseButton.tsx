@@ -26,7 +26,6 @@ const styles = stylex.create({
     top: '16px',
     right: '18px',
     zIndex: 3,
-    border: 'none',
     cursor: 'pointer',
     background: '#F4EEF8',
     color: '#765F80',

@@ -49,7 +49,7 @@ export function AccountBar({
         <span role="status" {...stylex.props(barStyles.notice)}>
           {notice}
           {onDismiss && (
-            <button onClick={onDismiss} title="dismiss" {...stylex.props(styles.dismissButton)}>
+            <button onClick={onDismiss} title="dismiss" {...stylex.props(barStyles.dismiss)}>
               ×
             </button>
           )}
@@ -62,15 +62,3 @@ export function AccountBar({
     place,
   );
 }
-
-const styles = stylex.create({
-  dismissButton: {
-    border: 'none',
-    cursor: 'pointer',
-    background: 'transparent',
-    color: 'inherit',
-    fontSize: '15px',
-    fontWeight: 900,
-    lineHeight: 1,
-  },
-});

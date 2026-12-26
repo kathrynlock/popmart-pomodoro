@@ -89,7 +89,6 @@ const styles = stylex.create({
     bottom: '14px',
     left: '16px',
     right: '16px',
-    boxSizing: 'border-box',
     width: 'fit-content',
     maxWidth: '420px',
     marginInline: 'auto',
@@ -113,7 +112,6 @@ const styles = stylex.create({
   },
   undo: {
     flex: 'none',
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '13px',
     padding: '9px 14px',

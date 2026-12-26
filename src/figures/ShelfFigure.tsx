@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { figurePicture } from './figurePicture';
 import { smallImg } from './imageSrc';
 import { breakpoints } from '../styles/breakpoints.stylex';
 import type { OwnedFigure } from '../state/types';
@@ -13,7 +14,7 @@ export function ShelfFigure({ figure }: { figure: OwnedFigure }) {
             src={smallImg(figure.img)}
             alt=""
             draggable={false}
-            {...stylex.props(styles.image)}
+            {...stylex.props(figurePicture.crop)}
           />
         </div>
       </div>
@@ -38,12 +39,6 @@ const styles = stylex.create({
     width: '100%',
     height: '100%',
     overflow: 'hidden',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-    transform: 'scale(1.35)',
   },
   name: {
     fontSize: '11px',

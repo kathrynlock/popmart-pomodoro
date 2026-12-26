@@ -1,36 +1,21 @@
-import { createContext, use, useSyncExternalStore } from 'react';
+import { createContext, use } from 'react';
 import { defaultTasks } from './defaultTasks';
+import { createStore, useStore, type Store } from '../state/createStore';
 import type { Task, TaskStatus } from '../state/types';
 import { onSaveInOtherTab, storage } from '../state/storage';
 import { applyChange, newTaskId, type Beside, type TaskChange } from './taskChanges';
-
-// The tasks a board has on screen.
-function createTaskList(tasks: Task[]) {
-  const listeners = new Set<() => void>();
-  return {
-    get: () => tasks,
-    set: (next: Task[]) => {
-      tasks = next;
-      for (const changed of listeners) changed();
-    },
-    subscribe: (changed: () => void) => {
-      listeners.add(changed);
-      return () => void listeners.delete(changed);
-    },
-  };
-}
 
 // Each board source decides how a change is saved: the guest board writes to this browser,
 // a signed-in board writes to its account.
 export const BoardWriter = createContext<((change: TaskChange) => void) | null>(null);
 
 export type LocalBoard = {
-  list: ReturnType<typeof createTaskList>;
+  list: Store<Task[]>; // the tasks on screen
   write: (change: TaskChange) => void;
 };
 
 function createGuestBoard(): LocalBoard {
-  const list = createTaskList(storage.getTasks() ?? defaultTasks);
+  const list = createStore(storage.getTasks() ?? defaultTasks);
 
   onSaveInOtherTab({
     state: () => {
@@ -57,7 +42,7 @@ export const guestBoard = createGuestBoard();
 export const readOnlyWrite = () => {};
 
 export const createReadOnlyBoard = (tasks: Task[]): LocalBoard => ({
-  list: createTaskList(tasks),
+  list: createStore(tasks),
   write: readOnlyWrite,
 });
 
@@ -66,7 +51,7 @@ export const TaskList = createContext<LocalBoard['list'] | null>(null);
 export function useTasks() {
   const list = use(TaskList);
   if (!list) throw new Error('useTasks needs a board provider.');
-  return useSyncExternalStore(list.subscribe, list.get);
+  return useStore(list);
 }
 
 export function useTaskActions() {

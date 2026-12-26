@@ -46,7 +46,6 @@ test('a figure another tab already moved is not moved again', () => {
   expect(mergeAccountBoxes(account, local, none)).toEqual({ boxes: account, lost: [] });
 });
 
-// Every way two devices can hold the same three boxes: waiting, opened by one, or opened by both.
 test('a box opened before signing in takes the account’s figure', () => {
   const account = [box('starter-3', 'cat'), box('b')];
   const local = [box('starter-3', 'dog')];
@@ -56,6 +55,7 @@ test('a box opened before signing in takes the account’s figure', () => {
   });
 });
 
+// Every way two devices can hold the same three boxes: waiting, opened by one, or opened by both.
 test('no merge drops a figure, invents a box or changes when repeated', () => {
   const choices: [string | null, string | null][] = [
     [null, null],
@@ -69,9 +69,7 @@ test('no merge drops a figure, invents a box or changes when repeated', () => {
       for (const c of choices) {
         const sides = [a, b, c];
         const account = sides.map(([figure], i) => box(`${i}`, figure && `${figure}-${i}`));
-        const local = sides.map(([mine, figure], i) =>
-          box(`${i}`, figure && `${mine === figure ? mine : figure}-${i}`),
-        );
+        const local = sides.map(([, figure], i) => box(`${i}`, figure && `${figure}-${i}`));
         const { boxes, lost } = mergeAccountBoxes(account, local, none);
         const figures = new Set([...account, ...local].flatMap(({ figure }) => figure ?? []));
         const kept = [...boxes.flatMap(({ figure }) => figure ?? []), ...lost];

@@ -7,7 +7,7 @@ import {
   useEffectEvent,
   useReducer,
 } from 'react';
-import type { AppState, SavedTimer, Task, TaskStatus, Figure, SessionMode } from './types';
+import type { AppState, SavedTimer, Task, Figure } from './types';
 import { storage, type Settings } from './storage';
 import {
   type Collection,
@@ -29,14 +29,9 @@ type Action =
   | { type: 'CLAIM_TIMER'; payload: { account: string; after: number } }
   | { type: 'RESET_TIMER'; now: number }
   | { type: 'RESTORE_TIMER'; payload: SavedTimer & { endedAt: number }; now: number }
-  | { type: 'SET_SESSION_MODE'; payload: SessionMode }
-  | { type: 'SET_TIMER_MINS'; payload: number }
-  | { type: 'SET_POMO_WORK'; payload: number }
-  | { type: 'SET_POMO_BREAK'; payload: number }
-  | { type: 'SET_SESSION_BOX'; payload: number }
   | { type: 'SET_SETTINGS'; payload: Partial<Settings> }
-  | { type: 'SET_MODAL'; payload: { key: string; value: boolean } }
-  | { type: 'SET_ADD_TASK_MODAL'; payload: { visible: boolean; target?: TaskStatus } }
+  | { type: 'CLOSE_COMPLETE' }
+  | { type: 'SHOW_ADD_TASK'; payload: boolean }
   | { type: 'UPDATE_NEW_TASK'; payload: { title?: string; desc?: string } }
   | { type: 'TOGGLE_SESSION_POPUP' }
   | { type: 'TOGGLE_COLLECTION'; payload?: string }
@@ -47,7 +42,7 @@ type Action =
       payload: { kind: 'timer-work' | 'pomo-work'; endedAt: number };
     }
   | { type: 'COMPLETE_BREAK_PHASE' }
-  | { type: 'OPEN_BLINDBOX'; payload: number }
+  | { type: 'OPEN_BLINDBOX' }
   | { type: 'USE_COLLECTION'; payload: Collection & { account: string | null } }
   | {
       type: 'MERGE_COLLECTION';
@@ -99,8 +94,6 @@ const initialState: AppState = {
   showHistory: false,
   showAddTask: false,
   showBlindbox: false,
-  showFigureDetail: false,
-  addTarget: 'backlog',
   newTaskTitle: '',
   newTaskDesc: '',
   bbPhase: 'ready',
@@ -235,21 +228,6 @@ function appReducer(state: AppState, action: Action): AppState {
       };
     }
 
-    case 'SET_SESSION_MODE':
-      return { ...state, sessionMode: action.payload };
-
-    case 'SET_TIMER_MINS':
-      return { ...state, timerMins: action.payload };
-
-    case 'SET_POMO_WORK':
-      return { ...state, pomoWork: action.payload };
-
-    case 'SET_POMO_BREAK':
-      return { ...state, pomoBreak: action.payload };
-
-    case 'SET_SESSION_BOX':
-      return { ...state, sessionBox: action.payload };
-
     case 'SET_SETTINGS':
       return { ...state, ...action.payload };
 
@@ -280,16 +258,14 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'TOGGLE_BLINDBOX':
       return { ...state, showBlindbox: !state.showBlindbox };
 
-    case 'SET_MODAL':
-      return { ...state, [action.payload.key]: action.payload.value };
+    case 'CLOSE_COMPLETE':
+      return { ...state, showSessionComplete: false };
 
-    case 'SET_ADD_TASK_MODAL':
+    case 'SHOW_ADD_TASK':
       return {
         ...state,
-        showAddTask: action.payload.visible,
-        addTarget: action.payload.target || state.addTarget,
-        newTaskTitle: action.payload.visible ? '' : state.newTaskTitle,
-        newTaskDesc: action.payload.visible ? '' : state.newTaskDesc,
+        showAddTask: action.payload,
+        ...(action.payload && { newTaskTitle: '', newTaskDesc: '' }),
       };
 
     case 'UPDATE_NEW_TASK':
@@ -301,11 +277,7 @@ function appReducer(state: AppState, action: Action): AppState {
       };
 
     case 'TOGGLE_FIGURE_DETAIL':
-      return {
-        ...state,
-        selectedFigureId: action.payload || null,
-        showFigureDetail: !!action.payload,
-      };
+      return { ...state, selectedFigureId: action.payload ?? null };
 
     case 'COMPLETE_WORK_PHASE': {
       const { id } = state.timer;
@@ -417,9 +389,6 @@ function appReducer(state: AppState, action: Action): AppState {
       }
       return { ...state, showBlindbox: false };
     }
-
-    default:
-      return state;
   }
 }
 
@@ -515,7 +484,7 @@ export function useAppActions() {
   };
 
   return {
-    closeAddTask: () => dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
+    closeAddTask: () => dispatch({ type: 'SHOW_ADD_TASK', payload: false }),
     updateNewTask: (title?: string, desc?: string) =>
       dispatch({ type: 'UPDATE_NEW_TASK', payload: { title, desc } }),
     toggleTimer: () => {
@@ -544,13 +513,8 @@ export function useAppActions() {
         landing: '[aria-label="session timer"]',
       });
     },
-    setSessionMode: (mode: SessionMode) => dispatch({ type: 'SET_SESSION_MODE', payload: mode }),
-    setTimerMins: (mins: number) => dispatch({ type: 'SET_TIMER_MINS', payload: mins }),
-    setPomoWork: (mins: number) => dispatch({ type: 'SET_POMO_WORK', payload: mins }),
-    setPomoBreak: (mins: number) => dispatch({ type: 'SET_POMO_BREAK', payload: mins }),
-    setSessionBox: (idx: number) => dispatch({ type: 'SET_SESSION_BOX', payload: idx }),
-    setAlerts: (alerts: Partial<Pick<AppState, 'sound' | 'notify'>>) =>
-      dispatch({ type: 'SET_SETTINGS', payload: alerts }),
+    setSettings: (settings: Partial<Settings>) =>
+      dispatch({ type: 'SET_SETTINGS', payload: settings }),
     toggleSessionPopup: () => dispatch({ type: 'TOGGLE_SESSION_POPUP' }),
     toggleCollection: () => dispatch({ type: 'TOGGLE_COLLECTION' }),
     showInCollection: (id: string) => dispatch({ type: 'TOGGLE_COLLECTION', payload: id }),
@@ -569,7 +533,7 @@ export function useAppActions() {
         },
       }),
     completeBreakPhase: () => dispatch({ type: 'COMPLETE_BREAK_PHASE' }),
-    openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX', payload: 0 }),
+    openBlindbox: () => dispatch({ type: 'OPEN_BLINDBOX' }),
     toggleShelf: (id: string) => dispatch({ type: 'TOGGLE_SHELF', payload: id }),
     reorderShelf: (ids: string[]) => dispatch({ type: 'REORDER_SHELF', payload: ids }),
     startWork: () => {
@@ -602,8 +566,7 @@ export function useAppActions() {
       }),
     startSession: () => startSession((sessionMode === 'timer' ? timerMins : pomoWork) * 60),
     peekSession: () => startSession(10),
-    closeComplete: () =>
-      dispatch({ type: 'SET_MODAL', payload: { key: 'showSessionComplete', value: false } }),
+    closeComplete: () => dispatch({ type: 'CLOSE_COMPLETE' }),
     blindBoxShake: () => dispatch({ type: 'BLIND_BOX_SHAKE' }),
     blindBoxReveal: (figure: Figure) => dispatch({ type: 'BLIND_BOX_REVEAL', payload: figure }),
     blindBoxNext: () => dispatch({ type: 'BLIND_BOX_NEXT' }),

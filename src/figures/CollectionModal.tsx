@@ -2,8 +2,10 @@ import * as stylex from '@stylexjs/stylex';
 import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useRef } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
+import { figurePicture } from './figurePicture';
 import { FIGURE_SETS } from './figures';
 import { smallImg } from './imageSrc';
+import { cardText } from '../ui/cardText';
 import { Modal } from '../ui/Modal';
 import { ScrollingCard } from '../ui/ScrollingCard';
 
@@ -18,8 +20,6 @@ export function CollectionModal() {
     spotlight.current?.focus({ preventScroll: true });
   }, []);
 
-  const rarityTextMap = { common: 'common', rare: 'rare', secret: 'secret' };
-
   return (
     <Modal label="my collection" onClose={toggleCollection}>
       <ScrollingCard
@@ -27,8 +27,8 @@ export function CollectionModal() {
         width="760px"
         heading={
           <>
-            <div {...stylex.props(styles.eyebrow)}>my collection</div>
-            <h1 {...stylex.props(styles.heading)}>all your figures</h1>
+            <div {...stylex.props(cardText.label, cardText.eyebrow)}>my collection</div>
+            <h1 {...stylex.props(cardText.title)}>all your figures</h1>
           </>
         }
       >
@@ -72,7 +72,7 @@ export function CollectionModal() {
 
                       {isOwned ? (
                         <div {...stylex.props(styles.clip)}>
-                          <img src={smallImg(f.img)} alt="" {...stylex.props(styles.image)} />
+                          <img src={smallImg(f.img)} alt="" {...stylex.props(figurePicture.crop)} />
                         </div>
                       ) : (
                         <div {...stylex.props(styles.unknown)}>❔</div>
@@ -83,7 +83,7 @@ export function CollectionModal() {
                       </div>
 
                       {isSecret && isOwned && (
-                        <div {...stylex.props(styles.rarity)}>{rarityTextMap[f.rarity]}</div>
+                        <div {...stylex.props(styles.rarity)}>{f.rarity}</div>
                       )}
 
                       {count > 1 && <div {...stylex.props(styles.count)}>×{count}</div>}
@@ -100,18 +100,6 @@ export function CollectionModal() {
 }
 
 const styles = stylex.create({
-  eyebrow: {
-    fontSize: '11px',
-    fontWeight: 900,
-    letterSpacing: '1.6px',
-    textTransform: 'uppercase',
-    color: '#765F80',
-  },
-  heading: {
-    fontFamily: 'Fredoka, sans-serif',
-    fontWeight: 600,
-    fontSize: '28px',
-  },
   set: {
     marginTop: '26px',
   },
@@ -191,12 +179,6 @@ const styles = stylex.create({
     height: '60px',
     overflow: 'hidden',
     margin: '0 auto',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-    transform: 'scale(1.35)',
   },
   unknown: {
     fontSize: '52px',

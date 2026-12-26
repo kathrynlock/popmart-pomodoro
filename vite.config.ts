@@ -28,7 +28,6 @@ const presetRulesOff = off(
   'quality/no-unsafe-dictionary-type',
 );
 
-// https://vite.dev/config/
 export default defineConfig({
   fmt: { ignorePatterns, singleQuote: true },
   lint: {

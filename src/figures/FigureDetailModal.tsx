@@ -2,9 +2,11 @@ import * as stylex from '@stylexjs/stylex';
 import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
+import { figurePicture } from './figurePicture';
 import { findFigure } from './figures';
 import { largeImg, smallImg } from './imageSrc';
 import { CloseButton } from '../ui/CloseButton';
+import { cardText } from '../ui/cardText';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
 
@@ -32,20 +34,7 @@ export function FigureDetailModal() {
   const heroLoaded = heroDone?.src === hero && heroDone.ok;
   const heroFailed = heroDone?.src === hero && !heroDone.ok;
 
-  const setmates = set.figures
-    .filter((x) => x.id !== fig.id)
-    .map((x) => {
-      const c = state.collection[x.id] || 0;
-      const xOwned = c > 0;
-      return {
-        id: x.id,
-        name: x.name,
-        img: smallImg(x.img),
-        owned: xOwned,
-        count: c,
-        color: x.color,
-      };
-    });
+  const setmates = set.figures.filter(({ id }) => id !== fig.id);
 
   return (
     <Modal label={fig.name} onClose={() => toggleFigureDetail()}>
@@ -101,26 +90,29 @@ export function FigureDetailModal() {
 
           {setmates.length > 0 && (
             <div {...stylex.props(styles.setmates)}>
-              <h2 {...stylex.props(styles.setmatesLabel)}>also in {set.name}</h2>
+              <h2 {...stylex.props(cardText.label, styles.setmatesLabel)}>also in {set.name}</h2>
               <div {...stylex.props(styles.setmateList)}>
-                {setmates.map((m) => (
-                  <button
-                    key={m.id}
-                    disabled={!m.owned}
-                    aria-label={m.owned ? undefined : 'not found yet'}
-                    onClick={() => toggleFigureDetail(m.id)}
-                    {...stylex.props(styles.setmate, m.owned && styles.setmateOwned)}
-                  >
-                    {m.owned ? (
-                      <div {...stylex.props(styles.setmateClip)}>
-                        <img src={m.img} alt="" {...stylex.props(styles.setmateImage)} />
-                      </div>
-                    ) : (
-                      <span {...stylex.props(styles.setmateUnknown)}>❔</span>
-                    )}
-                    <span {...stylex.props(styles.setmateName)}>{m.owned ? m.name : '???'}</span>
-                  </button>
-                ))}
+                {setmates.map(({ id, img, name }) => {
+                  const isOwned = (state.collection[id] || 0) > 0;
+                  return (
+                    <button
+                      key={id}
+                      disabled={!isOwned}
+                      aria-label={isOwned ? undefined : 'not found yet'}
+                      onClick={() => toggleFigureDetail(id)}
+                      {...stylex.props(styles.setmate, isOwned && styles.setmateOwned)}
+                    >
+                      {isOwned ? (
+                        <div {...stylex.props(styles.setmateClip)}>
+                          <img src={smallImg(img)} alt="" {...stylex.props(figurePicture.crop)} />
+                        </div>
+                      ) : (
+                        <span {...stylex.props(styles.setmateUnknown)}>❔</span>
+                      )}
+                      <span {...stylex.props(styles.setmateName)}>{isOwned ? name : '???'}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -177,9 +169,7 @@ const styles = stylex.create({
     marginTop: '2px',
   },
   rarity: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
+    display: 'inline-block',
     marginTop: '8px',
     padding: '5px 14px',
     borderRadius: '16px',
@@ -208,7 +198,6 @@ const styles = stylex.create({
   },
   shelfButton: {
     marginTop: '18px',
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '16px',
     padding: '12px 22px',
@@ -230,11 +219,6 @@ const styles = stylex.create({
     paddingTop: '16px',
   },
   setmatesLabel: {
-    fontSize: '11px',
-    fontWeight: 900,
-    letterSpacing: '1.4px',
-    textTransform: 'uppercase',
-    color: '#765F80',
     textAlign: 'center',
   },
   setmateList: {
@@ -245,7 +229,6 @@ const styles = stylex.create({
     justifyContent: 'center',
   },
   setmate: {
-    border: 'none',
     cursor: 'default',
     background: '#F4F0F8',
     borderRadius: '16px',
@@ -271,12 +254,6 @@ const styles = stylex.create({
     width: '34px',
     height: '34px',
     overflow: 'hidden',
-  },
-  setmateImage: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-    transform: 'scale(1.35)',
   },
   setmateUnknown: {
     fontSize: '26px',

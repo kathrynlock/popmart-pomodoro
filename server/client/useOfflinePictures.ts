@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { useAppState } from '../../src/state/AppContext.tsx';
-import { FIGURE_SETS } from '../../src/figures/figures.ts';
+import { findFigure } from '../../src/figures/figures.ts';
 import { largeImg, smallImg } from '../../src/figures/imageSrc.ts';
-
-const figures = new Map(FIGURE_SETS.flatMap((set) => set.figures).map((fig) => [fig.id, fig.img]));
 
 // Keeps the pictures of the figures on this screen's collection, and no others, so nothing is left
 // of an account that signed out. public/sw.js shows them.
@@ -12,7 +10,7 @@ async function keepPictures(ids: string[], isCurrent: () => boolean): Promise<vo
   const cache = await caches.open('pictures');
   const wanted = new Set(
     ids.flatMap((id) => {
-      const src = figures.get(id);
+      const src = findFigure(id)?.fig.img;
       return src ? [smallImg(src), largeImg(src)] : [];
     }),
   );
