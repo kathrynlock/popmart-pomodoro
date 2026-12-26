@@ -56,8 +56,7 @@ export default defineConfig({
   // Every test uses its own browser context and account, so tests in one file can overlap.
   fullyParallel: true,
   outputDir: './node_modules/.cache/playwright',
-  // A wrong locator fails in seconds. Playwright would wait for the whole test.
-  use: { actionTimeout: 10_000, reducedMotion: 'reduce' },
+  use: { reducedMotion: 'reduce' },
   projects: [
     { name: 'static', testMatch: ['app.spec.mjs', 'images.spec.mjs'], use: { baseURL: staticApp } },
     {
