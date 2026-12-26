@@ -1,73 +1,28 @@
 import * as stylex from '@stylexjs/stylex';
 import {
   Component,
-  createContext,
+  lazy,
   Suspense,
-  use,
   useEffect,
   useEffectEvent,
   useState,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
-import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
-import type { createFateClient } from 'react-fate/client';
 import { auth } from 'void/client/react';
-import { VoidFateClient } from 'void-fate/react';
 import { storage } from '../../src/services/storage.ts';
 import { GuestBoard, LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
 import { createReadOnlyBoard } from '../../src/services/tasks.ts';
-import type { TaskBoard } from '../fate/server.ts';
 import { Modal } from '../../src/components/modals/Modal.tsx';
 import { ScrollingCard } from '../../src/components/modals/ScrollingCard.tsx';
 import { breakpoints } from '../../src/styles/breakpoints.stylex.ts';
+import { AboutLinks, AccountBar } from './AccountBar.tsx';
+import { BarNews } from './BarNews.ts';
+import { barStyles } from './barStyles.ts';
 import { CollectionSync, GuestCollection } from './CollectionSync.tsx';
+import { forgetBoard } from './forgetBoard.ts';
 import { onSignInReturn, signInReturn, signInWithGoogle } from './googleSignIn.ts';
 import { sessionCheckFailed } from './sessionCheck.ts';
-import { boardPersistence, durableMutations, forgetBoard } from './savedBoard.ts';
-import { PhoneAlerts } from './PhoneAlerts.tsx';
-import { TimerSync } from './TimerSync.tsx';
-import { useBoardChanges } from './useBoardChanges.ts';
 import { useOfflinePictures } from './useOfflinePictures.ts';
-
-type AccountClient = ReturnType<typeof createFateClient>;
-
-const boardRequest = {
-  board: {
-    view: view<TaskBoard>()({ guestImports: true, revision: true, tasks: true, timer: true }),
-  },
-};
-
-const timerView = view<TaskBoard>()({ timer: true });
-
-const GUEST_BOARD_KEY = 'focus-friends-guest-board';
-
-function readGuestBoardId() {
-  try {
-    return localStorage.getItem(GUEST_BOARD_KEY);
-  } catch {
-    return null;
-  }
-}
-
-// The id is stored before the import is sent, so a retry after a lost response reuses it.
-function rememberGuestBoardId() {
-  const id = readGuestBoardId() ?? crypto.randomUUID();
-  try {
-    localStorage.setItem(GUEST_BOARD_KEY, id);
-  } catch {
-    // Without storage there is no guest board to import.
-  }
-  return id;
-}
-
-const persist = { maxAge: boardPersistence.maxAge };
-
-const refreshBoard = (client: AccountClient) =>
-  client.request(boardRequest, { mode: 'network-only', persist }).then(
-    () => true,
-    () => false,
-  );
 
 // The Fate server runs a batch's operations concurrently, so two writes in flight could reach
 // it out of order. One request at a time keeps every revision check meaningful.
@@ -90,7 +45,7 @@ function createBoardConnection(attempt: number) {
     previous = response.catch(() => undefined);
     return response;
   };
-  return { attempt, fetch: serialFetch, firstLive };
+  return { attempt, Board: lazy(loadSyncedBoard), fetch: serialFetch, firstLive };
 }
 
 // Read before React renders, so the last synced tasks are in the first paint. Neither is shown again
@@ -101,9 +56,11 @@ const lastBoard = (() => {
   return saved && { account: saved.account, ...createReadOnlyBoard(saved.tasks) };
 })();
 
-// The place in the bar beside the account button. Each step of loading the board fills it anew, while
-// the button and its window stay, so neither loses the keyboard focus.
-const BarNews = createContext<HTMLElement | null>(null);
+const loadSyncedBoard = () => import('./SyncedBoard.tsx');
+// A browser that was signed in last time, or is back from Google, probably has an account to load. So
+// don't wait for the session check.
+if (lastAccount || (signInReturn && !signInReturn.failed))
+  void loadSyncedBoard().catch(() => undefined);
 
 export function AccountBoard({ children }: { children: ReactNode }) {
   useOfflinePictures();
@@ -176,154 +133,36 @@ type SignedInProps = {
 };
 
 function SignedInBoard({ children, email, onSessionLost, userId }: SignedInProps) {
-  const [{ attempt, fetch, firstLive }, setConnection] = useState(() => createBoardConnection(0));
+  const [{ attempt, Board, fetch, firstLive }, setConnection] = useState(() =>
+    createBoardConnection(0),
+  );
+  const oldBoard = <LastBoard userId={userId}>{children}</LastBoard>;
+  const loading = (
+    <>
+      <AccountBar email={email} />
+      {oldBoard}
+    </>
+  );
   return (
     <BoardLoadBoundary
       email={email}
-      lastBoard={<LastBoard userId={userId}>{children}</LastBoard>}
+      lastBoard={oldBoard}
       onRetry={() => setConnection((last) => createBoardConnection(last.attempt + 1))}
     >
-      <VoidFateClient
-        key={attempt}
-        durableMutations={durableMutations}
-        fetch={fetch}
-        persistence={boardPersistence}
-        userId={userId}
-      >
-        <Suspense
-          fallback={
-            <>
-              <AccountBar email={email} />
-              <LastBoard userId={userId}>{children}</LastBoard>
-            </>
-          }
+      <Suspense fallback={loading}>
+        <Board
+          key={attempt}
+          email={email}
+          fetch={fetch}
+          firstLive={firstLive}
+          loading={loading}
+          onSessionLost={onSessionLost}
+          userId={userId}
         >
-          <SyncedBoard
-            email={email}
-            firstLive={firstLive}
-            onSessionLost={onSessionLost}
-            userId={userId}
-          >
-            {children}
-          </SyncedBoard>
-        </Suspense>
-      </VoidFateClient>
+          {children}
+        </Board>
+      </Suspense>
     </BoardLoadBoundary>
-  );
-}
-
-function SyncedBoard({
-  children,
-  email,
-  firstLive,
-  onSessionLost,
-  userId,
-}: SignedInProps & { firstLive: Promise<void> }) {
-  const client = useFateClient() as unknown as AccountClient;
-  const boardRef = client.ref('TaskBoard', userId, boardRequest.board.view);
-  // The board saved in this browser shows first, and the account's replaces it when it arrives.
-  useRequest(boardRequest, { mode: 'stale-while-revalidate', persist });
-  const board = useLiveView(boardRequest.board.view, boardRef);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [guestTasks] = useState(() => storage.getTasks());
-  const [guestBoardId, setGuestBoardId] = useState(readGuestBoardId);
-  const [importing, setImporting] = useState(false);
-
-  const { board: shown, waiting } = useBoardChanges({
-    client,
-    onRefused: setNotice,
-    onUnreachable: onSessionLost,
-    reload: () => refreshBoard(client),
-    savedTasks: () => client.peekView(boardRequest.board.view, boardRef)?.data.tasks ?? board.tasks,
-    tasks: board.tasks,
-    userId,
-  });
-  // Signing out unmounts this board; closing the page doesn't.
-  useEffect(() => () => storage.removeAccountCopies(userId), [userId]);
-
-  useEffect(() => {
-    void firstLive.then(() => refreshBoard(client));
-  }, [client, firstLive]);
-
-  useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refreshBoard(client);
-    };
-    window.addEventListener('focus', refreshWhenVisible);
-    // Fate doesn't retry a live update whose fetch failed while the device was offline.
-    window.addEventListener('online', refreshWhenVisible);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      window.removeEventListener('focus', refreshWhenVisible);
-      window.removeEventListener('online', refreshWhenVisible);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, [client]);
-
-  // The session check works again, so the account can answer too.
-  const offline = !email;
-  useEffect(() => {
-    if (offline) return;
-    client.persistence?.retry();
-    void refreshBoard(client);
-  }, [client, offline]);
-
-  const importGuest = async () => {
-    if (!guestTasks) return;
-    const importId = rememberGuestBoardId();
-    setGuestBoardId(importId);
-    setImporting(true);
-    try {
-      const { error } = await client.mutations.board.importGuest({
-        input: { importId, tasks: guestTasks },
-        view: boardRequest.board.view,
-      });
-      if (error) setNotice(error.message);
-    } catch (error) {
-      console.error('Guest import failed:', error);
-      setNotice("Couldn't reach the sync server, so your tasks weren't brought over yet.");
-      onSessionLost();
-      await refreshBoard(client);
-    }
-    setImporting(false);
-  };
-
-  const canImport =
-    !!guestTasks?.length && !(guestBoardId && board.guestImports.includes(guestBoardId));
-
-  return (
-    <>
-      <AccountBar
-        email={email}
-        notice={notice}
-        offline={offline}
-        onDismiss={() => setNotice(null)}
-        onRetry={onSessionLost}
-        waiting={waiting}
-      >
-        {canImport && !offline && (
-          <button disabled={importing} onClick={importGuest} {...stylex.props(styles.pillButton)}>
-            bring over {guestTasks.length} {guestTasks.length === 1 ? 'task' : 'tasks'} from this
-            browser
-          </button>
-        )}
-      </AccountBar>
-      <TimerSync
-        saved={board.timer}
-        send={(timer) =>
-          client.mutations.board.setTimer({ input: { id: userId, timer }, view: timerView })
-        }
-        userId={userId}
-      />
-      {!offline && (
-        <PhoneAlerts
-          onFail={() =>
-            setNotice("Couldn't turn on alerts for this phone. Reopen the app to try again.")
-          }
-        />
-      )}
-      <LocalBoardProvider board={shown}>{children}</LocalBoardProvider>
-    </>
   );
 }
 
@@ -359,7 +198,7 @@ class BoardLoadBoundary extends Component<
     return (
       <>
         <AccountBar email={this.props.email} notice="Couldn't load your synced board.">
-          <button onClick={this.retry} {...stylex.props(styles.pillButton)}>
+          <button onClick={this.retry} {...stylex.props(barStyles.pillButton)}>
             try again
           </button>
         </AccountBar>
@@ -369,81 +208,19 @@ class BoardLoadBoundary extends Component<
   }
 }
 
-function AccountBar({
-  children,
-  email,
-  notice,
-  offline = false,
-  onDismiss,
-  onRetry,
-  waiting = 0,
-}: {
-  children?: ReactNode;
-  // Missing until the account is known.
-  email?: string;
-  notice?: string | null;
-  // The session couldn't be checked, so there's no account to sign out of or delete yet.
-  offline?: boolean;
-  onDismiss?: () => void;
-  onRetry?: () => void;
-  // Task changes the account doesn't have yet.
-  waiting?: number;
-}) {
-  const place = use(BarNews);
-  const status = waiting
-    ? `☁ ${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to sync`
-    : email
-      ? '☁ synced'
-      : offline
-        ? '☁ offline'
-        : '☁ syncing…';
-  if (!place) return null;
-  return createPortal(
-    <>
-      <span {...stylex.props(styles.about, styles.wideOnly)}>
-        <AboutLinks />
-      </span>
-      {offline && (
-        <>
-          <span role="status" {...stylex.props(styles.notice)}>
-            Couldn't reach the sync server. You can keep going, and your changes sync later.
-          </span>
-          <button onClick={onRetry} {...stylex.props(styles.pillButton)}>
-            try again
-          </button>
-        </>
-      )}
-      {notice && (
-        <span role="status" {...stylex.props(styles.notice)}>
-          {notice}
-          {onDismiss && (
-            <button onClick={onDismiss} title="dismiss" {...stylex.props(styles.dismissButton)}>
-              ×
-            </button>
-          )}
-        </span>
-      )}
-      {children}
-      {/* A phone has no room to say that all is well. */}
-      <span {...stylex.props(styles.label, !waiting && styles.wideOnly)}>{status}</span>
-    </>,
-    place,
-  );
-}
-
 function AccountButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       aria-label="your account"
       title="your account"
-      {...stylex.props(styles.pillButton, styles.accountButton)}
+      {...stylex.props(barStyles.pillButton, styles.accountButton)}
     >
       <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
         <circle cx="8" cy="4.6" r="3.4" />
         <path d="M1.5 15a6.5 6.5 0 0 1 13 0z" />
       </svg>
-      <span {...stylex.props(styles.wideOnly)}>account</span>
+      <span {...stylex.props(barStyles.wideOnly)}>account</span>
     </button>
   );
 }
@@ -468,7 +245,7 @@ function AccountWindow({ email, onClose }: { email: string | undefined; onClose:
               <button
                 disabled={!email}
                 onClick={() => void auth.signOut()}
-                {...stylex.props(styles.pillButton, styles.signOut)}
+                {...stylex.props(barStyles.pillButton, styles.signOut)}
               >
                 sign out
               </button>
@@ -511,38 +288,21 @@ function DeleteAccount({ onCancel }: { onCancel: () => void }) {
 
   return (
     <>
-      <span role="alert" {...stylex.props(styles.notice)}>
+      <span role="alert" {...stylex.props(barStyles.notice)}>
         {failed
           ? "That didn't work, so your account is still here. Please try again."
           : "Delete your account, synced tasks, figures and focus history? This can't be undone."}
       </span>
-      <button autoFocus disabled={busy} onClick={onCancel} {...stylex.props(styles.pillButton)}>
+      <button autoFocus disabled={busy} onClick={onCancel} {...stylex.props(barStyles.pillButton)}>
         keep it
       </button>
       <button
         disabled={busy}
         onClick={() => void confirm()}
-        {...stylex.props(styles.pillButton, styles.dangerButton)}
+        {...stylex.props(barStyles.pillButton, styles.dangerButton)}
       >
         delete for good
       </button>
-    </>
-  );
-}
-
-function AboutLinks() {
-  return (
-    <>
-      <span {...stylex.props(styles.tagline)}>
-        Focus Friends: a focus timer, task board and collectible shelf ·{' '}
-      </span>
-      <a href="/privacy" {...stylex.props(styles.aboutLink)}>
-        privacy
-      </a>{' '}
-      ·{' '}
-      <a href="/terms" {...stylex.props(styles.aboutLink)}>
-        terms
-      </a>
     </>
   );
 }
@@ -582,19 +342,19 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <div {...stylex.props(styles.bar)}>
-      <span {...stylex.props(styles.about)}>
+      <span {...stylex.props(barStyles.about)}>
         <AboutLinks />
       </span>
       {failed && (
-        <span role="alert" {...stylex.props(styles.notice)}>
+        <span role="alert" {...stylex.props(barStyles.notice)}>
           Google sign-in didn't finish. Please try again.
         </span>
       )}
-      <span {...stylex.props(styles.label, styles.tagline)}>☁ sync your devices</span>
+      <span {...stylex.props(barStyles.label, barStyles.tagline)}>☁ sync your devices</span>
       <button
         disabled={busy}
         onClick={() => void start()}
-        {...stylex.props(styles.pillButton, styles.googleButton)}
+        {...stylex.props(barStyles.pillButton, styles.googleButton)}
       >
         <GoogleLogo />
         Continue with Google
@@ -659,11 +419,6 @@ const styles = stylex.create({
     },
     flexShrink: 0,
   },
-  label: {
-    color: '#765F80',
-    fontSize: '13px',
-    fontWeight: 800,
-  },
   // On a phone the account button is in the screen's top corner, beside the greeting. Its place is
   // measured from the app, not from this bar, so the bar takes no room unless it has news.
   accountBar: {
@@ -685,9 +440,6 @@ const styles = stylex.create({
     right: { default: null, [breakpoints.mobile]: 'calc(16px + env(safe-area-inset-right))' },
     minWidth: { default: null, [breakpoints.mobile]: '40px' },
     minHeight: { default: null, [breakpoints.mobile]: '40px' },
-  },
-  wideOnly: {
-    display: { default: 'inline', [breakpoints.mobile]: 'none' },
   },
   menuTitle: {
     fontFamily: 'Fredoka, sans-serif',
@@ -721,17 +473,6 @@ const styles = stylex.create({
     fontSize: '13px',
     fontWeight: 700,
   },
-  pillButton: {
-    border: 'none',
-    cursor: 'pointer',
-    background: '#fff',
-    color: '#765F80',
-    borderRadius: '14px',
-    padding: '8px 14px',
-    fontSize: '13px',
-    fontWeight: 900,
-    boxShadow: '0 3px 8px rgba(74, 59, 82, 0.08)',
-  },
   textButton: {
     border: 'none',
     cursor: 'pointer',
@@ -746,44 +487,11 @@ const styles = stylex.create({
     background: '#B8395B',
     color: '#fff',
   },
-  about: {
-    marginRight: 'auto',
-    color: '#765F80',
-    fontSize: '12px',
-    fontWeight: 700,
-  },
-  tagline: {
-    display: { default: 'inline', [breakpoints.mobile]: 'none' },
-  },
-  aboutLink: {
-    color: 'inherit',
-    paddingBlock: '4px',
-  },
   googleButton: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: '8px',
     color: '#4A3B52',
-  },
-  notice: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    background: '#FFF8F0',
-    color: '#855425',
-    borderRadius: '14px',
-    padding: '7px 12px',
-    fontSize: '13px',
-    fontWeight: 800,
-  },
-  dismissButton: {
-    border: 'none',
-    cursor: 'pointer',
-    background: 'transparent',
-    color: 'inherit',
-    fontSize: '15px',
-    fontWeight: 900,
-    lineHeight: 1,
   },
   lastBoard: {
     display: 'contents',

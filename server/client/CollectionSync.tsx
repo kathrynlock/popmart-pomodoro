@@ -5,7 +5,7 @@ import { useFigures } from '../../src/hooks/useFigures.ts';
 import { type Collection, mergeAccountBoxes, mergeBoxes } from '../../src/services/collection.ts';
 import { mergeSessions } from '../../src/services/history.ts';
 import { storage } from '../../src/services/storage.ts';
-import { forgetBoard } from './savedBoard.ts';
+import { forgetBoard } from './forgetBoard.ts';
 
 type Saved = Pick<Collection, 'boxes' | 'sessions'> & { displayed: string[] | null };
 

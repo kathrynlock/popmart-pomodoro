@@ -8,11 +8,27 @@ import { voidPlugin } from 'void';
 // renders the app from ../src with an account-backed task board.
 export default defineConfig({
   environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              // React rarely changes, so on its own it stays in the browser's cache across deploys.
+              groups: [{ name: 'react', test: /node_modules\/(react|react-dom|scheduler)\// }],
+            },
+          },
+        },
+      },
+    },
     void_worker: {
       optimizeDeps: { exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'] },
     },
   },
-  optimizeDeps: { exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'] },
+  optimizeDeps: {
+    exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'],
+    // Void adds this import after Vite's first scan. Found late, it reloads the page on a fresh start.
+    include: ['better-auth/react'],
+  },
   plugins: [
     voidPlugin(),
     stylex({ enableFontSizePxToRem: true, styleResolution: 'application-order' }),
