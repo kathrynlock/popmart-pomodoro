@@ -1,5 +1,12 @@
 import * as stylex from '@stylexjs/stylex';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { ACTIVE_SETS, BLIND_BOXES, pickRandomFigure } from './figures';
 import type { Figure, FigureSet } from '../state/types';
@@ -84,6 +91,40 @@ export function BlindBoxModal() {
 type Landing = RefObject<(HTMLHeadingElement & HTMLButtonElement) | null>;
 type BoxColor = ReturnType<typeof boxFill.color>;
 
+const canHover = matchMedia('(hover: hover)').matches;
+
+// A finger can't hover, so holding a box shows who could be inside. Lifting it doesn't open the box.
+function useHold(onHold: (id: string) => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const held = useRef(false);
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  return {
+    wasHeld: () => held.current,
+    on: (id: string) => ({
+      onPointerDown: ({ pointerType }: PointerEvent) => {
+        stop();
+        held.current = false;
+        if (pointerType === 'mouse') return;
+        timer.current = setTimeout(() => {
+          held.current = true;
+          onHold(id);
+        }, 300);
+      },
+      onPointerUp: stop,
+      onPointerCancel: stop, // the finger is scrolling
+      // Android's menu for a picture. globals.css stops the iPhone's.
+      onContextMenu: (event: MouseEvent) => {
+        if (!canHover) event.preventDefault();
+      },
+      // Pressing Enter after a hold still opens the box.
+      onKeyDown: () => {
+        held.current = false;
+      },
+    }),
+  };
+}
+
 function PickBox({
   boxColor,
   landing,
@@ -95,6 +136,7 @@ function PickBox({
 }) {
   const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
   const hoveredSet = ACTIVE_SETS.find((set) => set.id === hoveredSetId);
+  const hold = useHold(setHoveredSetId);
   return (
     <div>
       <h1 ref={landing} tabIndex={-1} {...stylex.props(styles.readyTitle)}>
@@ -106,11 +148,14 @@ function PickBox({
         {ACTIVE_SETS.map((set) => (
           <button
             key={set.id}
-            onClick={() => onPick(set)}
+            onClick={() => {
+              if (!hold.wasHeld()) onPick(set);
+            }}
+            {...hold.on(set.id)}
             title={`open a ${set.name} box`}
             {...stylex.props(styles.set, hoveredSetId === set.id && styles.setHovered)}
-            onMouseEnter={() => setHoveredSetId(set.id)}
-            onMouseLeave={() => setHoveredSetId(null)}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && setHoveredSetId(set.id)}
+            onPointerLeave={(event) => event.pointerType === 'mouse' && setHoveredSetId(null)}
             onFocus={() => setHoveredSetId(set.id)}
             onBlur={() => setHoveredSetId(null)}
           >
@@ -159,7 +204,9 @@ function PickBox({
             </div>
           </>
         ) : (
-          <div {...stylex.props(styles.previewHint)}>hover a box to see who's inside</div>
+          <div {...stylex.props(styles.previewHint)}>
+            {canHover ? 'hover' : 'hold'} a box to see who's inside
+          </div>
         )}
       </div>
     </div>

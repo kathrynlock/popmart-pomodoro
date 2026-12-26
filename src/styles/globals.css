@@ -47,6 +47,13 @@ button {
   font-family: inherit;
 }
 
+/* Holding a button's picture would open the iPhone's menu for saving or sharing it. */
+button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 ::placeholder {
   color: #765f80;
 }
