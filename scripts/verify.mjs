@@ -18,9 +18,12 @@ const page = touches(/^(src|public)\/|^(index\.html|vite\.config\.ts)$|^tests\/(
 const offline = touches(/^(public\/sw|tests\/offline\.spec)|offline/i);
 
 const steps = [['test:unit'], ['check']];
-if (everything || page) steps.push(['test', '--project=static']);
-if (everything || server || shared) steps.push(['test', '--project=preview']);
-if (everything || offline) steps.push(['test', '--project=offline']);
+const synced = everything || server || shared;
+const tests = [];
+if (synced || page) tests.push('app.spec', 'images.spec');
+if (synced) tests.push('sync.spec');
+if (everything || offline) tests.push('offline.spec');
+if (tests.length) steps.push(['test', ...tests]);
 
 for (const step of steps) {
   console.log(`\n> vp run ${step.join(' ')}`);

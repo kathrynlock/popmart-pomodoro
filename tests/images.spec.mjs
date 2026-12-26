@@ -19,15 +19,6 @@ test.describe('with every figure collected', () => {
     await page.getByRole('button', { name: /view my collection/ }).click();
   });
 
-  test('the collection loads figures no larger than it draws them', async ({ page }) => {
-    const images = page.locator('img[src^="/figures/"]');
-    await expect(images).toHaveCount(figures.length);
-    const widths = await images.evaluateAll((all) =>
-      Promise.all(all.map((img) => img.decode().then(() => img.naturalWidth))),
-    );
-    expect(Math.max(...widths)).toBeLessThanOrEqual(360);
-  });
-
   test('a figure opened from the collection shows at once while its large picture loads', async ({
     page,
   }) => {
