@@ -475,7 +475,7 @@ test('a blind box loads its figure while it shakes and shows it only at the reve
   await page.clock.runFor(2_000);
   const figure = page.getByRole('img', { name });
   await expect(figure).toBeVisible();
-  expect(await figure.evaluate((img) => img.currentSrc)).toBe(requested[0]);
+  await expect.poll(() => figure.evaluate((img) => img.currentSrc)).toBe(requested[0]);
   await expect.poll(async () => totalFigures(await readSave(page))).toBe(totalFigures(before) + 1);
   const revealed = await readSave(page);
   expect(revealed.pending).toHaveLength(before.pending.length - 1);
@@ -1405,6 +1405,7 @@ test.describe('on a phone', () => {
     };
     const cards = board.getByRole('group');
     const order = () => cards.evaluateAll((all) => all.map((element) => element.ariaLabel));
+    await expect(task).toBeVisible();
     const before = await order();
 
     await swipe(0, -100);
@@ -1513,8 +1514,8 @@ test.describe('on a phone', () => {
       else await pull(y + 12, 200);
       await expect(dialog, String(name)).toHaveCount(0);
       await expect(opener).toBeFocused();
-      // Chrome drops a tap that comes sooner after a swipe than a person could manage.
-      await page.waitForTimeout(300);
+      // Chrome sometimes ignores a tap that comes 0.3 seconds after a swipe.
+      await page.waitForTimeout(1000);
     }
   });
 
