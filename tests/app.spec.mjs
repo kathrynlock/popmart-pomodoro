@@ -495,7 +495,9 @@ test.describe('on a phone', () => {
     await send('touchStart', [{ x: x + width / 2, y: y + height / 3 }]);
     await expect(inside).toBeVisible();
     await send('touchEnd', []);
+    // Browsers imitate a mouse when a finger lifts, and that mouse can leave the box again.
     await page.waitForTimeout(300);
+    await box.dispatchEvent('mouseout');
     await expect(inside).toBeVisible();
 
     await box.tap();

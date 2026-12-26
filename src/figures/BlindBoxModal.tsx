@@ -154,8 +154,8 @@ function PickBox({
             {...hold.on(set.id)}
             title={`open a ${set.name} box`}
             {...stylex.props(styles.set, hoveredSetId === set.id && styles.setHovered)}
-            onMouseEnter={() => setHoveredSetId(set.id)}
-            onMouseLeave={() => setHoveredSetId(null)}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && setHoveredSetId(set.id)}
+            onPointerLeave={(event) => event.pointerType === 'mouse' && setHoveredSetId(null)}
             onFocus={() => setHoveredSetId(set.id)}
             onBlur={() => setHoveredSetId(null)}
           >
