@@ -26,16 +26,44 @@ jobs:
       - run: vp run check
       - run: vp run build
 
-  browser:
+  # The browser tests, split so that each part takes about half a minute of testing. GitHub runs 20 jobs
+  # at once, so more parts than this would leave a second pull request waiting.
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        project: [static, preview, offline]
+        part:
+          - --project=static --shard=1/2
+          - --project=static --shard=2/2
+          - --project=preview app.spec --shard=1/3
+          - --project=preview app.spec --shard=2/3
+          - --project=preview app.spec --shard=3/3
+          - --project=preview sync.spec --shard=1/6
+          - --project=preview sync.spec --shard=2/6
+          - --project=preview sync.spec --shard=3/6
+          - --project=preview sync.spec --shard=4/6
+          - --project=preview sync.spec --shard=5/6
+          - --project=preview sync.spec --shard=6/6
+          - --project=offline
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: vp run test --project=${{ matrix.project }}
+      - run: vp run test ${{ matrix.part }}
+
+  # The rules for `main` require these three names, so splitting the tests differently needs no change
+  # there. A skipped job would count as passed, so this always runs.
+  browser:
+    needs: test
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        project: [static, preview, offline]
+    steps:
+      - name: Require every part to pass
+        run: test '${{ needs.test.result }}' = success
