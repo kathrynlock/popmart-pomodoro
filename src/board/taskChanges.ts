@@ -1,5 +1,9 @@
 import type { Task, TaskStatus } from '../state/types';
 
+// The server refuses anything longer, so the form stops there.
+export const TITLE_LIMIT = 300;
+export const NOTE_LIMIT = 3000;
+
 export type Beside = { id: number; side: 'before' | 'after' };
 
 // One edit to a board. It names the task it's about, not the whole board, so an edit made offline

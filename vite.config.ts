@@ -47,6 +47,7 @@ export default defineConfig({
         },
       ],
       'vite-plus/prefer-vite-plus-imports': 'error',
+      '@stylexjs/no-unused': 'error',
     },
     overrides: [
       {
@@ -67,7 +68,10 @@ export default defineConfig({
         },
       },
     ],
-    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+    jsPlugins: [
+      { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+      '@stylexjs/eslint-plugin',
+    ],
   },
   test: { include: ['tests/*.test.{ts,mjs}'] },
   plugins: [

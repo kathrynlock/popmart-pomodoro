@@ -1,11 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import {
-  formatDuration,
-  isSession,
-  mergeSessions,
-  summarize,
-  TITLE_LIMIT,
-} from '../src/timer/history';
+import { TITLE_LIMIT } from '../src/board/taskChanges';
+import { formatDuration, isSession, mergeSessions, summarize } from '../src/timer/history';
 import type { FocusSession } from '../src/state/types';
 
 const session = (id: string, endedAt: number, task: string | null = null): FocusSession => ({

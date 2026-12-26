@@ -682,6 +682,15 @@ test('every button and field has its own name, a heading above it and room to ta
   await check(session, 'pomodoro');
 });
 
+test('a note stops at what the server takes', async ({ page }) => {
+  await page.getByRole('button', { name: 'add a task' }).click();
+  const note = page.getByLabel('a note or two (optional)');
+  await note.fill('x'.repeat(2_999));
+  await note.press('End');
+  await note.pressSequentially('yz');
+  await expect(note).toHaveValue(`${'x'.repeat(2_999)}y`);
+});
+
 test('Enter in the title adds the task', async ({ page }) => {
   await page.getByRole('button', { name: 'add a task' }).click();
   await page.getByLabel('what needs doing?').fill('Typed quickly');

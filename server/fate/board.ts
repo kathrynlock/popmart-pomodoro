@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import type { TaskChange } from '../../src/board/taskChanges.ts';
+import {
+  newTaskId,
+  NOTE_LIMIT,
+  type TaskChange,
+  TITLE_LIMIT,
+} from '../../src/board/taskChanges.ts';
 import type { Task } from '../../src/state/types.ts';
 
 export const TASK_LIMIT = 300;
@@ -8,8 +13,8 @@ const taskId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const status = z.enum(['backlog', 'progress', 'done']);
 const task = z.object({
   id: taskId,
-  title: z.string().max(300),
-  desc: z.string().max(3000),
+  title: z.string().max(TITLE_LIMIT),
+  desc: z.string().max(NOTE_LIMIT),
   status,
 });
 
@@ -54,7 +59,7 @@ const seconds = z.number().min(0).max(86_400);
 export const setTimerInput = z.object({
   id: z.string(),
   timer: z.object({
-    focusTask: z.object({ id: z.number().int(), title: z.string().max(300) }).nullable(),
+    focusTask: z.object({ id: z.number().int(), title: z.string().max(TITLE_LIMIT) }).nullable(),
     timer: z.object({
       active: z.boolean(),
       box: z.number().int().min(0).max(99),
@@ -77,8 +82,9 @@ export type ChangeTasksInput = z.infer<typeof changeTasksInput>;
 export type ReplaceTasksInput = z.infer<typeof replaceTasksInput>;
 export type ImportGuestInput = z.infer<typeof importGuestInput>;
 
-// Guest tasks go after the account's tasks with fresh ids, so an import never replaces anything.
+// Guest tasks go after the account's tasks with ids nothing has had, so an import never replaces
+// anything and a change still waiting on another device never lands on one of them.
 export function appendGuestTasks(board: Task[], guest: Task[]): Task[] {
-  let nextId = Math.max(0, ...board.map(({ id }) => id));
+  let nextId = Math.max(newTaskId(), ...board.map(({ id }) => id));
   return [...board, ...guest.map((task) => ({ ...task, id: ++nextId }))];
 }

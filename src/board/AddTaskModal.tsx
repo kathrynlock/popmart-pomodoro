@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../state/AppContext';
+import { NOTE_LIMIT, TITLE_LIMIT } from './taskChanges';
 import { useTaskActions } from './tasks';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
@@ -48,6 +49,7 @@ export function AddTaskModal() {
           <input
             id="new-task-title"
             type="text"
+            maxLength={TITLE_LIMIT}
             value={state.newTaskTitle}
             onChange={(e) => updateNewTask(e.target.value, undefined)}
             {...stylex.props(styles.field, styles.titleField)}
@@ -60,6 +62,7 @@ export function AddTaskModal() {
             id="new-task-note"
             value={state.newTaskDesc}
             onChange={(e) => updateNewTask(undefined, e.target.value)}
+            maxLength={NOTE_LIMIT}
             rows={3}
             {...stylex.props(styles.field, styles.descField)}
           />

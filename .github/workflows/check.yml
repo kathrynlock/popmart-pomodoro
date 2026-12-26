@@ -27,7 +27,25 @@ jobs:
           run-install: false
       - run: vp install --frozen-lockfile
       - run: vp run test:unit
-      # Also generates the server's types, which the check needs and the repo doesn't have.
       - run: vp run build:void-preview
       - run: vp run check
       - run: vp run build
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [static, preview, offline]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - run: vp exec playwright install --with-deps chromium
+      - run: vp run test --project=${{ matrix.project }}
