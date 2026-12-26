@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Task, TaskStatus } from '../types';
+import { prefersReducedMotion } from '../services/motion';
 
 type PendingMove = {
   id: number;
@@ -74,7 +75,7 @@ export function useTaskMove(
 
   function moveByButton(id: number, status: TaskStatus) {
     const before = new Map<number, DOMRect>();
-    if (boardRef.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (boardRef.current && !prefersReducedMotion()) {
       cards(boardRef.current).forEach((card, key) => before.set(key, card.getBoundingClientRect()));
     }
     cancelMove();

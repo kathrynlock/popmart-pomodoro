@@ -8,6 +8,7 @@ import { TASK_ORDER } from '../data/columns';
 import { useTaskActions } from '../services/tasks';
 import { offerUndo } from '../services/undo';
 import { celebrate } from '../services/particles';
+import { prefersReducedMotion } from '../services/motion';
 
 interface TaskCardProps {
   task: Task;
@@ -37,7 +38,7 @@ export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
   // A dropped card mounts in its new slot; slide it there from where it was released.
   useLayoutEffect(() => {
     const el = cardRef.current;
-    if (!el || !landFrom || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || !landFrom || prefersReducedMotion()) return;
     const to = el.getBoundingClientRect();
     const dx = landFrom.left - to.left;
     const dy = landFrom.top - to.top;

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { AuthUser } from 'void/auth';
 import { auth } from 'void/client/react';
-import type { AccountName } from '../../src/App.tsx';
+import type { AccountName } from '../../src/hooks/useUserName.ts';
 import { storage } from '../../src/services/storage.ts';
 import { sessionCheckFailed } from './sessionCheck.ts';
 
