@@ -341,7 +341,7 @@ function SignInBar({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <div {...stylex.props(styles.bar)}>
+    <div role="region" aria-label="sign in" {...stylex.props(styles.bar)}>
       <span {...stylex.props(barStyles.about)}>
         <AboutLinks />
       </span>

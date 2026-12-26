@@ -4,7 +4,7 @@ export function Atmosphere({ still }: { still: boolean }) {
   const hold = still && styles.still;
 
   return (
-    <div {...stylex.props(styles.layer)}>
+    <div aria-hidden {...stylex.props(styles.layer)}>
       {/* Floating shape 1 - pink */}
       <div {...stylex.props(styles.pink, hold)} />
 

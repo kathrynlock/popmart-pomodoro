@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectAccessible } from './axe.mjs';
 
 const password = 'synthetic-password-123';
 const newEmail = (label) =>
@@ -541,12 +542,11 @@ async function savedCollection(page) {
   for (const { figure } of boxes) if (figure) figures[figure] = (figures[figure] ?? 0) + 1;
   return { displayed, figures, waiting: boxes.filter(({ figure }) => !figure).length };
 }
-const shelfNames = (page) =>
-  page
-    .locator('section')
-    .filter({ hasText: 'my shelf' })
-    .getByRole('img')
-    .evaluateAll((images) => images.map((image) => image.alt));
+const shelfFigures = (page) =>
+  page.locator('section').filter({ hasText: 'my shelf' }).locator('button:has(img)');
+// Without the count under a figure someone has more than one of.
+const shelfNames = async (page) =>
+  (await shelfFigures(page).allInnerTexts()).map((text) => text.split('\n')[0]);
 const comeBack = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 const starters = { 'ny-genesis': 1, 'ny-wisteria': 1 };
 
@@ -694,8 +694,8 @@ test('a shelf rearranged offline keeps its order through a reload and reaches th
     .toEqual(['ny-genesis', 'ny-wisteria']);
   const [first, second] = await shelfNames(page);
   await page.route('**/api/collection', (route) => route.abort());
-  const source = await page.getByAltText(first, { exact: true }).boundingBox();
-  const target = await page.getByAltText(second, { exact: true }).boundingBox();
+  const source = await shelfFigures(page).filter({ hasText: first }).boundingBox();
+  const target = await shelfFigures(page).filter({ hasText: second }).boundingBox();
   await page.mouse.move(source.x + 40, source.y + 40);
   await page.mouse.down();
   await page.mouse.move(target.x + 40, target.y + 40, { steps: 20 });
@@ -1332,10 +1332,12 @@ test('the account window holds the address, and a phone can open it', async ({ b
   await expect(page.getByRole('button', { name: /sign out|delete account/ })).toHaveCount(0);
 
   await page.setViewportSize({ width: 390, height: 700 });
+  await expectAccessible(page, 'signed in');
   await page.getByRole('button', { name: 'your account' }).click();
   const dialog = page.getByRole('dialog', { name: 'your account' });
   await expect(dialog).toContainText(`signed in as ${email}`);
   await expect(dialog.getByRole('link')).toHaveText(['privacy', 'terms']);
+  await expectAccessible(page, 'your account');
   await dialog.getByRole('button', { name: 'delete account' }).click();
   await expect(dialog.getByRole('button', { name: 'keep it' })).toBeFocused();
   await page.keyboard.press('Escape');

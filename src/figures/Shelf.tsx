@@ -89,10 +89,12 @@ export function Shelf({ canShare }: { canShare: boolean }) {
   const handleDragEnd = () => setDragged(null);
 
   return (
-    <section {...stylex.props(styles.section)}>
+    <section aria-labelledby="shelf-title" {...stylex.props(styles.section)}>
       <div {...stylex.props(styles.shelf)}>
         <div {...stylex.props(styles.top)}>
-          <h2 {...stylex.props(styles.label)}>my shelf</h2>
+          <h2 id="shelf-title" {...stylex.props(styles.label)}>
+            my shelf
+          </h2>
           <div {...stylex.props(styles.links)}>
             {canShare && (!isEmpty || offShelf.length > 0) && (
               <ShareShelf ids={shelfFigures.map((f) => f.id)} offShelf={offShelf} />

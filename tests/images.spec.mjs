@@ -38,7 +38,7 @@ test.describe('with every figure collected', () => {
       await route.continue();
     });
     const { name } = figures.find((figure) => figure.img.endsWith('.jpg'));
-    const tile = page.getByRole('img', { name, exact: true });
+    const tile = page.getByRole('button', { name, exact: true }).locator('img');
     await tile.evaluate((img) => img.decode());
     await tile.click();
 
