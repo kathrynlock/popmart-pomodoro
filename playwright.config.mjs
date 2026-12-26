@@ -1,4 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { once } from 'node:events';
+import { connect } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { defineConfig } from '@playwright/test';
 
 const staticApp = 'http://127.0.0.1:5198';
@@ -14,6 +17,31 @@ const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
 const flags = process.argv.join(' ').match(/--project(=\S+|( (?!-)\S+)+)/g) ?? [];
 const only =
   flags.length === 1 ? /^--project[= ](static|preview|offline)$/.exec(flags[0])?.[1] : undefined;
+// One browser run peaks near 2.4 GB, so a second one, from any checkout, waits for the first. A
+// run's ports are its lock. Workers load this file too, once the run has its ports.
+async function portInUse() {
+  for (const port of [5196, 5197, 5198]) {
+    const socket = connect(port, '127.0.0.1');
+    const open = await once(socket, 'connect').then(
+      () => true,
+      () => false,
+    );
+    socket.destroy();
+    if (open) return port;
+  }
+  return null;
+}
+if (!process.env.TEST_WORKER_INDEX && !process.env.PREVIEW_URL) {
+  const giveUp = Date.now() + 8 * 60_000;
+  for (let port = await portInUse(); port; port = await portInUse()) {
+    if (Date.now() > giveUp) {
+      throw new Error(`Port ${port} is still in use. See what has it: lsof -i :${port}`);
+    }
+    console.log(`Another browser run has port ${port}. Waiting for it to finish.`);
+    await sleep(10_000);
+  }
+}
+
 const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const testAuth = {
   AUTH_GOOGLE_CLIENT_ID: 'test-client-id',
@@ -27,7 +55,8 @@ export default defineConfig({
   // Every test uses its own browser context and account, so tests in one file can overlap.
   fullyParallel: true,
   outputDir: './node_modules/.cache/playwright',
-  use: { reducedMotion: 'reduce' },
+  // A wrong locator fails in seconds. Playwright would wait for the whole test.
+  use: { actionTimeout: 10_000, reducedMotion: 'reduce' },
   projects: [
     { name: 'static', testMatch: ['app.spec.mjs', 'images.spec.mjs'], use: { baseURL: staticApp } },
     {
