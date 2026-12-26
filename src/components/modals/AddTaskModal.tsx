@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useTaskActions } from '../../services/tasks';
 import { Modal } from './Modal';
+import { ModalCard } from './ModalCard';
 
 const COLS = {
   backlog: { emoji: '📝', title: 'backlog' },
@@ -31,64 +32,60 @@ export function AddTaskModal() {
 
   return (
     <Modal label="add a task" onClose={closeAddTask}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          handleSubmit();
-        }}
-        {...stylex.props(styles.card)}
-      >
-        <h1 {...stylex.props(styles.title)}>a new little task {col.emoji}</h1>
-        <div {...stylex.props(styles.subtitle)}>adding to {col.title}</div>
+      <ModalCard style={styles.card}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+        >
+          <h1 {...stylex.props(styles.title)}>a new little task {col.emoji}</h1>
+          <div {...stylex.props(styles.subtitle)}>adding to {col.title}</div>
 
-        <label htmlFor="new-task-title" {...stylex.props(styles.label)}>
-          what needs doing?
-        </label>
-        <input
-          id="new-task-title"
-          type="text"
-          value={state.newTaskTitle}
-          onChange={(e) => updateNewTask(e.target.value, undefined)}
-          {...stylex.props(styles.field, styles.titleField)}
-        />
+          <label htmlFor="new-task-title" {...stylex.props(styles.label)}>
+            what needs doing?
+          </label>
+          <input
+            id="new-task-title"
+            type="text"
+            value={state.newTaskTitle}
+            onChange={(e) => updateNewTask(e.target.value, undefined)}
+            {...stylex.props(styles.field, styles.titleField)}
+          />
 
-        <label htmlFor="new-task-note" {...stylex.props(styles.label)}>
-          a note or two (optional)
-        </label>
-        <textarea
-          id="new-task-note"
-          value={state.newTaskDesc}
-          onChange={(e) => updateNewTask(undefined, e.target.value)}
-          rows={3}
-          {...stylex.props(styles.field, styles.descField)}
-        />
+          <label htmlFor="new-task-note" {...stylex.props(styles.label)}>
+            a note or two (optional)
+          </label>
+          <textarea
+            id="new-task-note"
+            value={state.newTaskDesc}
+            onChange={(e) => updateNewTask(undefined, e.target.value)}
+            rows={3}
+            {...stylex.props(styles.field, styles.descField)}
+          />
 
-        <div {...stylex.props(styles.actions)}>
-          <button
-            type="button"
-            onClick={closeAddTask}
-            {...stylex.props(styles.button, styles.cancel)}
-          >
-            cancel
-          </button>
-          <button type="submit" {...stylex.props(styles.button, styles.submit)}>
-            add it
-          </button>
-        </div>
-      </form>
+          <div {...stylex.props(styles.actions)}>
+            <button
+              type="button"
+              onClick={closeAddTask}
+              {...stylex.props(styles.button, styles.cancel)}
+            >
+              cancel
+            </button>
+            <button type="submit" {...stylex.props(styles.button, styles.submit)}>
+              add it
+            </button>
+          </div>
+        </form>
+      </ModalCard>
     </Modal>
   );
 }
 
 const styles = stylex.create({
   card: {
-    background: '#fff',
-    borderRadius: '30px',
     padding: '32px 34px',
     width: '440px',
-    maxWidth: '100%',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
   },
   title: {
     fontFamily: 'Fredoka, sans-serif',

@@ -15,8 +15,8 @@ import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortabl
 import { useAppState, useAppActions } from '../context/AppContext';
 import { FIGURE_SETS, findFigure } from '../data/figures';
 import { ShareShelf } from './ShareShelf';
+import { ShelfFigure } from './ShelfFigure';
 import { ShelfItem } from './ShelfItem';
-import { smallImg } from '../data/imageSrc';
 import type { OwnedFigure } from '../types';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
@@ -133,19 +133,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
             <DragOverlay>
               {dragged ? (
                 <div {...stylex.props(styles.dragged)}>
-                  <div {...stylex.props(styles.figure)}>
-                    <div {...stylex.props(styles.figureClip)}>
-                      <img
-                        src={smallImg(dragged.img)}
-                        alt={dragged.name}
-                        {...stylex.props(styles.figureImage)}
-                      />
-                    </div>
-                  </div>
-                  <div {...stylex.props(styles.figureName)}>{dragged.name}</div>
-                  {dragged.count > 1 && (
-                    <span {...stylex.props(styles.figureCount)}>×{dragged.count}</span>
-                  )}
+                  <ShelfFigure figure={dragged} />
                 </div>
               ) : null}
             </DragOverlay>
@@ -257,46 +245,6 @@ const styles = stylex.create({
     gap: '2px',
     padding: '0 6px',
     opacity: 0.95,
-  },
-  figure: {
-    width: '80px',
-    height: '80px',
-    filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
-  },
-  figureClip: {
-    width: '100%',
-    height: '100%',
-    overflow: 'hidden',
-  },
-  figureImage: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-    transform: 'scale(1.35)',
-  },
-  figureName: {
-    fontSize: '11px',
-    fontWeight: 800,
-    color: '#855425',
-    maxWidth: '88px',
-    textAlign: 'center',
-    lineHeight: '1.1',
-    height: 'calc(13em / 11)',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  figureCount: {
-    position: 'absolute',
-    top: '-2px',
-    right: 0,
-    background: '#fff',
-    borderRadius: '9px',
-    padding: '0 5px',
-    fontWeight: 900,
-    fontSize: '10px',
-    color: '#765F80',
-    boxShadow: '0 2px 6px rgba(74, 59, 82, 0.16)',
   },
   plank: {
     width: '100%',

@@ -1220,6 +1220,13 @@ test.describe('on a phone', () => {
       await touch('touchStart', x, y);
       await page.waitForTimeout(hold);
       for (let step = 1; step <= 12; step++) await touch('touchMove', x - step * 12, y);
+      if (hold) {
+        // The five on the shelf and the one in the air, which stays the same size.
+        const images = page.locator('section').filter({ hasText: 'my shelf' }).locator('img');
+        await expect(images).toHaveCount(6);
+        const widths = await images.evaluateAll((all) => all.map((img) => img.offsetWidth));
+        expect(new Set(widths).size).toBe(1);
+      }
       await touch('touchEnd');
     };
     const row = items.first().locator('..');

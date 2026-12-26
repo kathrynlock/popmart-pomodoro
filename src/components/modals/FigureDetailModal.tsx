@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { findFigure } from '../../data/figures';
 import { largeImg, smallImg } from '../../data/imageSrc';
+import { CloseButton } from './CloseButton';
 import { Modal } from './Modal';
+import { ModalCard } from './ModalCard';
 
 export function FigureDetailModal() {
   const { state } = useAppState();
@@ -46,14 +48,8 @@ export function FigureDetailModal() {
 
   return (
     <Modal label={fig.name} onClose={() => toggleFigureDetail()}>
-      <div {...stylex.props(styles.card)}>
-        <button
-          onClick={() => toggleFigureDetail()}
-          aria-label="close"
-          {...stylex.props(styles.close)}
-        >
-          ×
-        </button>
+      <ModalCard style={styles.card}>
+        <CloseButton onClick={() => toggleFigureDetail()} style={styles.close} />
 
         <div key={fig.id} {...stylex.props(styles.hero)}>
           {/* The shelf or collection already loaded the small copy, so it shows at once and stays
@@ -128,39 +124,22 @@ export function FigureDetailModal() {
             </div>
           )}
         </div>
-      </div>
+      </ModalCard>
     </Modal>
   );
 }
 
 const styles = stylex.create({
   card: {
-    background: '#fff',
-    borderRadius: '30px',
     width: '420px',
-    maxWidth: '100%',
     maxHeight: '88vh',
     overflow: 'hidden',
     boxShadow: '0 30px 70px rgba(74, 59, 82, 0.3)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
-    position: 'relative',
     display: 'flex',
     flexDirection: 'column',
   },
   close: {
-    position: 'absolute',
-    top: '16px',
-    right: '18px',
-    zIndex: 2,
-    border: 'none',
-    cursor: 'pointer',
     background: 'rgba(255, 255, 255, 0.85)',
-    color: '#765F80',
-    width: '34px',
-    height: '34px',
-    borderRadius: '12px',
-    fontSize: '17px',
-    fontWeight: 900,
   },
   hero: {
     width: '100%',
