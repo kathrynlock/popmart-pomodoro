@@ -47,5 +47,6 @@ jobs:
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      - run: vp exec playwright install --with-deps chromium
+      # GitHub's runners already have the system packages Chromium needs.
+      - run: vp exec playwright install chromium
       - run: vp run test --project=${{ matrix.project }}

@@ -26,7 +26,8 @@ jobs:
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      - run: vp exec playwright install --with-deps --only-shell chromium
+      # GitHub's runners already have the system packages Chromium needs.
+      - run: vp exec playwright install --only-shell chromium
       - name: Wait for Cloudflare to deploy this commit
         env:
           GH_TOKEN: ${{ github.token }}
