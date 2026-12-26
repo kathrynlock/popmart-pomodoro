@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useAppState, useAppActions } from '../context/AppContext';
 import { formatClock } from '../services/clock';
+import type { AppState } from '../types';
 import { Greeting } from './Greeting';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
@@ -9,6 +10,20 @@ interface HeaderProps {
   userName: string;
   onRename?: (name: string) => Promise<void> | void;
   still: boolean;
+}
+
+function sessionGreeting({ left, phase, total }: AppState['timer'], userName: string) {
+  const name = userName && `, ${userName}`;
+  if (phase === 'break') {
+    return { title: `breathe${name}`, note: 'stretch, sip something, rest your eyes' };
+  }
+  const progress = total ? 1 - left / total : 0;
+  if (progress < 0.25) {
+    return { title: `let's do this${name}!`, note: 'settle in and find your flow' };
+  }
+  if (progress < 0.5) return { title: 'nice and steady…', note: "you're doing beautifully" };
+  if (progress < 0.75) return { title: 'half way there!', note: "keep going, you've got this" };
+  return { title: 'so close now!', note: 'a blind box is almost yours' };
 }
 
 export function Header({ userName, onRename, still }: HeaderProps) {
@@ -33,43 +48,25 @@ export function Header({ userName, onRename, still }: HeaderProps) {
     inWindow.current = windowOpen;
   }, [timer.active, windowOpen]);
 
-  const nameSuffix = userName ? `, ${userName}` : '';
-
-  let greetingMain: ReactNode = <Greeting name={userName} onRename={onRename} />;
-  let greetingSub = 'what shall we get done today?';
-
-  if (timer.active && timer.phase === 'break') {
-    greetingMain = `breathe${nameSuffix}`;
-    greetingSub = 'stretch, sip something, rest your eyes';
-  } else if (timer.active) {
-    const progress = timer.total ? 1 - timer.left / timer.total : 0;
-    if (progress < 0.25) {
-      greetingMain = `let's do this${nameSuffix}!`;
-      greetingSub = 'settle in and find your flow';
-    } else if (progress < 0.5) {
-      greetingMain = 'nice and steady…';
-      greetingSub = "you're doing beautifully";
-    } else if (progress < 0.75) {
-      greetingMain = 'half way there!';
-      greetingSub = "keep going, you've got this";
-    } else {
-      greetingMain = 'so close now!';
-      greetingSub = 'a blind box is almost yours';
-    }
-  }
-
+  const greeting = timer.active && sessionGreeting(timer, userName);
   const focusTask = timer.active && timer.phase === 'work' ? state.focusTask : null;
 
   return (
     <header {...stylex.props(styles.header)}>
       <div {...stylex.props(styles.row, styles.greetingRow)}>
         <div>
-          <h1 {...stylex.props(styles.greeting)}>{greetingMain}</h1>
+          <h1 {...stylex.props(styles.greeting)}>
+            {greeting ? greeting.title : <Greeting name={userName} onRename={onRename} />}
+          </h1>
           <div
             title={focusTask?.title}
             {...stylex.props(styles.greetingSub, focusTask && styles.focusTask)}
           >
-            {focusTask ? `focusing on: ${focusTask.title}` : greetingSub}
+            {focusTask
+              ? `focusing on: ${focusTask.title}`
+              : greeting
+                ? greeting.note
+                : 'what shall we get done today?'}
             {!timer.active && (
               <button onClick={toggleHistory} {...stylex.props(styles.history)}>
                 focus history

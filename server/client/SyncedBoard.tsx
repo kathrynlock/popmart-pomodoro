@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
 import { VoidFateClient } from 'void-fate/react';
+import { onReturn } from '../../src/services/onReturn.ts';
 import { LocalBoardProvider } from '../../src/services/GuestBoard.tsx';
 import { storage } from '../../src/services/storage.ts';
 import type { TaskBoard } from '../fate/server.ts';
@@ -112,20 +113,8 @@ function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: Sync
     void firstLive.then(() => refreshBoard(client));
   }, [client, firstLive]);
 
-  useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refreshBoard(client);
-    };
-    window.addEventListener('focus', refreshWhenVisible);
-    // Fate doesn't retry a live update whose fetch failed while the device was offline.
-    window.addEventListener('online', refreshWhenVisible);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    return () => {
-      window.removeEventListener('focus', refreshWhenVisible);
-      window.removeEventListener('online', refreshWhenVisible);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, [client]);
+  // Fate doesn't retry a live update whose fetch failed while the device was offline.
+  useEffect(() => onReturn(() => void refreshBoard(client)), [client]);
 
   // The session check works again, so the account can answer too.
   const offline = !email;

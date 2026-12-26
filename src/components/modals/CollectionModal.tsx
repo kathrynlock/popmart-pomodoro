@@ -8,11 +8,6 @@ import { ScrollingCard } from './ScrollingCard';
 
 export function CollectionModal() {
   const { state } = useAppState();
-  return state.showCollection && <Collection />;
-}
-
-function Collection() {
-  const { state } = useAppState();
   const { toggleCollection, toggleFigureDetail } = useAppActions();
 
   // Opened for one figure: start there, not at the top.

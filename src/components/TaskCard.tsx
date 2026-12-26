@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { useContext, useRef, useLayoutEffect } from 'react';
+import { useRef, useLayoutEffect } from 'react';
 import type { ClientRect } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -7,11 +7,10 @@ import type { Task, TaskStatus } from '../types';
 import { TASK_ORDER } from '../data/columns';
 import { useTaskActions } from '../services/tasks';
 import { offerUndo } from '../services/undo';
-import { ParticleContext } from '../context/ParticleContext';
+import { celebrate } from '../services/particles';
 
 interface TaskCardProps {
   task: Task;
-  columnIndex: number;
   landFrom?: ClientRect | null;
   onMove: (id: number, status: TaskStatus) => void;
 }
@@ -21,12 +20,12 @@ export interface Landing {
   from: ClientRect;
 }
 
-export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps) {
+export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
   const { deleteTask, restoreTask } = useTaskActions();
-  const particles = useContext(ParticleContext);
   const cardRef = useRef<HTMLDivElement>(null);
-  const nextStatus = TASK_ORDER[columnIndex + 1];
-  const prevStatus = TASK_ORDER[columnIndex - 1];
+  const column = TASK_ORDER.indexOf(task.status);
+  const nextStatus = TASK_ORDER[column + 1];
+  const prevStatus = TASK_ORDER[column - 1];
 
   const isDone = task.status === 'done';
 
@@ -49,15 +48,6 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
     );
     return () => slide.cancel();
   }, [landFrom]);
-
-  const handleMoveToNext = (status: TaskStatus) => {
-    if (status === 'done' && particles) {
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight * 0.5;
-      particles.confetti(cx, cy, { count: 60, power: 8 });
-    }
-    onMove(task.id, status);
-  };
 
   const handleDelete = () => {
     // The keyboard goes on to the next card, or the column's title when this was the last one.
@@ -129,7 +119,8 @@ export function TaskCard({ task, columnIndex, landFrom, onMove }: TaskCardProps)
           <button
             onClick={(e) => {
               e.stopPropagation();
-              handleMoveToNext(nextStatus);
+              if (nextStatus === 'done') celebrate();
+              onMove(task.id, nextStatus);
             }}
             aria-label={`${nextStatus === 'done' ? 'done' : 'start'} ${task.title}`}
             {...stylex.props(styles.move, nextStatus === 'done' ? styles.finish : styles.start)}

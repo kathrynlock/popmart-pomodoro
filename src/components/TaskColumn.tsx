@@ -10,7 +10,6 @@ import { breakpoints } from '../styles/breakpoints.stylex';
 
 interface TaskColumnProps {
   status: TaskStatus;
-  columnIndex: number;
   draggedTaskId: number | null;
   hoveredColumn: TaskStatus | null;
   landing: Landing | null;
@@ -34,7 +33,6 @@ const COLS = {
 
 export function TaskColumn({
   status,
-  columnIndex,
   draggedTaskId,
   hoveredColumn,
   landing,
@@ -105,7 +103,6 @@ export function TaskColumn({
                   <TaskCard
                     task={task}
                     onMove={onMove}
-                    columnIndex={columnIndex}
                     landFrom={landing?.taskId === task.id ? landing.from : null}
                   />
                 </li>

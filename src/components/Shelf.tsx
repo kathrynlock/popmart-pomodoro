@@ -13,7 +13,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useAppState, useAppActions } from '../context/AppContext';
-import { useFigures } from '../hooks/useFigures';
+import { FIGURE_SETS, findFigure } from '../data/figures';
 import { ShareShelf } from './ShareShelf';
 import { ShelfItem } from './ShelfItem';
 import { smallImg } from '../data/imageSrc';
@@ -23,7 +23,6 @@ import { breakpoints } from '../styles/breakpoints.stylex';
 export function Shelf({ canShare }: { canShare: boolean }) {
   const { state } = useAppState();
   const { toggleCollection, reorderShelf } = useAppActions();
-  const { findFigure, allSets } = useFigures();
   const [dragged, setDragged] = useState<OwnedFigure | null>(null);
 
   const countOf = (id: string) => state.collection[id] ?? 0;
@@ -34,7 +33,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
   });
 
   const isEmpty = shelfFigures.length === 0;
-  const offShelf = allSets.flatMap((set) =>
+  const offShelf = FIGURE_SETS.flatMap((set) =>
     set.figures
       .filter((f) => countOf(f.id) > 0 && !state.displayed.includes(f.id))
       .map((f) => f.id),

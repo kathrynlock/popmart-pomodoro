@@ -3,24 +3,17 @@ import { useEffect } from 'react';
 import { useAppState, useAppActions } from '../../context/AppContext';
 import { useBoardLink } from '../../services/boardLink';
 import { prepareSound } from '../../services/alerts';
-import { useParticleEffects } from '../../hooks/useParticleEffects';
+import { confetti } from '../../services/particles';
 import { Modal } from './Modal';
 
 export function SessionCompleteModal() {
   const { state } = useAppState();
   const { openBlindbox, startBreak, startWork, closeComplete, setFocusTask } = useAppActions();
   const board = useBoardLink();
-  const { confetti } = useParticleEffects();
 
   useEffect(() => {
-    if (state.showSessionComplete) {
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      confetti(cx, cy, { count: 80, power: 9 });
-    }
-  }, [state.showSessionComplete, confetti]);
-
-  if (!state.showSessionComplete) return null;
+    confetti(window.innerWidth / 2, window.innerHeight / 2, { count: 80, power: 9 });
+  }, []);
 
   const ck = state.completeKind;
   const { focusTask } = state;
