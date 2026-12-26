@@ -1,13 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
-import {
-  DndContext,
-  closestCorners,
-  DragOverlay,
-  type DragMoveEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core';
-import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
+import { DndContext, closestCorners, DragOverlay, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { FIGURE_SETS, findFigure } from './figures';
 import { ShareShelf } from './ShareShelf';
@@ -38,43 +32,14 @@ export function Shelf({ canShare }: { canShare: boolean }) {
 
   const sensors = useDragSensors(4);
 
-  const handleDragStart = ({ active }: DragStartEvent) => {
-    const figIdStr = String(active.id);
-    if (figIdStr.startsWith('shelf-')) {
-      const figId = figIdStr.replace('shelf-', '');
-      setDragged(shelfFigures.find((f) => f.id === figId) ?? null);
-    }
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragged(null);
+    if (!over || over.id === active.id) return;
+    // Moves it in the whole list, which can hold figures this version of the app doesn't know yet.
+    const from = state.displayed.indexOf(String(active.id));
+    const to = state.displayed.indexOf(String(over.id));
+    if (from >= 0 && to >= 0) reorderShelf(arrayMove(state.displayed, from, to));
   };
-
-  const handleDragMove = ({ active, over }: DragMoveEvent) => {
-    if (!over) return;
-
-    const overIdStr = String(over.id);
-    const figIdStr = String(active.id);
-
-    if (!figIdStr.startsWith('shelf-')) return;
-
-    const figId = figIdStr.replace('shelf-', '');
-
-    if (overIdStr.startsWith('shelf-')) {
-      const overFigId = overIdStr.replace('shelf-', '');
-      if (figId === overFigId) return;
-
-      const fullOrder = shelfFigures.map((f) => `shelf-${f.id}`);
-      const fromIndex = fullOrder.indexOf(figIdStr);
-      const toIndex = fullOrder.indexOf(overIdStr);
-
-      if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
-        const reordered = [...fullOrder];
-        reordered.splice(toIndex, 0, ...reordered.splice(fromIndex, 1));
-
-        const newOrder = reordered.map((id) => id.replace('shelf-', ''));
-        reorderShelf(newOrder);
-      }
-    }
-  };
-
-  const handleDragEnd = () => setDragged(null);
 
   return (
     <section aria-labelledby="shelf-title" {...stylex.props(styles.section)}>
@@ -106,14 +71,13 @@ export function Shelf({ canShare }: { canShare: boolean }) {
           <DndContext
             sensors={sensors}
             collisionDetection={closestCorners}
-            onDragStart={handleDragStart}
-            onDragMove={handleDragMove}
+            onDragStart={({ active }) =>
+              setDragged(shelfFigures.find((f) => f.id === active.id) ?? null)
+            }
             onDragEnd={handleDragEnd}
+            onDragCancel={() => setDragged(null)}
           >
-            <SortableContext
-              items={shelfFigures.map((f) => `shelf-${f.id}`)}
-              strategy={horizontalListSortingStrategy}
-            >
+            <SortableContext items={shelfFigures} strategy={rectSortingStrategy}>
               <div {...stylex.props(styles.figures)}>
                 {shelfFigures.map((fig) => (
                   <ShelfItem key={fig.id} figure={fig} isDragging={dragged?.id === fig.id} />

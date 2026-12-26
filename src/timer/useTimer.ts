@@ -5,7 +5,7 @@ import { endMessage, tabTitle } from './clock';
 import { mergeBoxes } from '../figures/collection';
 import { mergeSessions } from './history';
 import { useScreenAwake } from './useScreenAwake';
-import { onSaveInOtherTab, storage } from '../state/storage';
+import { onSaveInOtherTab, pickSettings, storage } from '../state/storage';
 
 // Runs the session timer: counts it down, ends it, saves it and shows it in the tab's title.
 export function useTimer(): void {
@@ -65,7 +65,7 @@ function useTimerEnd(): void {
 // made in its other tabs.
 function useSharedTimer(): void {
   const { state, dispatch } = useAppState();
-  const { timer, focusTask, account, boxes, displayed, sessions, sound, notify } = state;
+  const { timer, focusTask, account, boxes, displayed, sessions } = state;
   const { account: syncedWith, active, changedAt, endsAt, running } = timer;
 
   // The end time says how much is left, so there's nothing to save on each tick.
@@ -99,10 +99,11 @@ function useSharedTimer(): void {
 
   // Any open tab may be the one that alerts, and each saves its own settings, so a tab that missed a
   // change would both use the old choice and save it back.
-  const followAlerts = useEffectEvent(() => {
-    const next = { sound, notify, ...storage.getAlerts() };
-    if (next.sound === sound && next.notify === notify) return;
-    dispatch({ type: 'SET_ALERTS', payload: next });
+  const followSettings = useEffectEvent(() => {
+    const settings = pickSettings(state);
+    const next = { ...settings, ...storage.getSettings() };
+    if (JSON.stringify(next) === JSON.stringify(settings)) return;
+    dispatch({ type: 'SET_SETTINGS', payload: next });
   });
 
   useEffect(
@@ -110,7 +111,7 @@ function useSharedTimer(): void {
       onSaveInOtherTab({
         timer: () => followTimer(),
         state: () => {
-          followAlerts();
+          followSettings();
           followGuest();
         },
       }),

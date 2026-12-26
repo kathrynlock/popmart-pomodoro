@@ -120,6 +120,75 @@ test('a figure on the shelf opens its details on a click and moves on a drag', a
   await expect(details).toBeVisible();
 });
 
+test('a shelf drag can be cancelled, and keeps figures this version doesn’t know', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('focus-friends-state'));
+    save.boxes.push({ id: 'newer', color: 0, figure: 'from-a-newer-version' });
+    save.displayed.push('from-a-newer-version');
+    localStorage.setItem('focus-friends-state', JSON.stringify(save));
+  });
+  await page.reload();
+  const figures = page
+    .locator('section')
+    .filter({ hasText: 'my shelf' })
+    .locator('button:has(img)');
+  await expect(figures).toHaveCount(2);
+  const [first, second] = await figures.allInnerTexts();
+  const source = await figures.filter({ hasText: first }).boundingBox();
+  const target = await figures.filter({ hasText: second }).boundingBox();
+  const dragOver = async () => {
+    await page.mouse.move(source.x + 40, source.y + 40);
+    await page.mouse.down();
+    // Picks it up, then moves in one go: a quick hand sends few moves.
+    await page.mouse.move(source.x + 50, source.y + 40);
+    await page.mouse.move(target.x + 40, target.y + 40);
+  };
+  await dragOver();
+  await expect(figures.first()).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(figures.first()).toHaveCSS('opacity', '1');
+  expect(await figures.allInnerTexts()).toEqual([first, second]);
+
+  await dragOver();
+  await page.mouse.up();
+  await expect.poll(() => figures.allInnerTexts()).toEqual([second, first]);
+  await expect
+    .poll(async () => (await readSave(page)).displayed)
+    .toEqual(['ny-wisteria', 'ny-genesis', 'from-a-newer-version']);
+});
+
+test('a task drag can be cancelled, and a drop below a column’s cards goes last', async ({
+  page,
+}) => {
+  const column = page.locator('main section').nth(1);
+  const titles = () => column.getByRole('listitem').allInnerTexts();
+  const source = await card(page, 'Sketch the onboarding flow').boundingBox();
+  const before = await titles();
+  const last = await column.getByRole('listitem').last().boundingBox();
+  const area = await column.boundingBox();
+  const slot = column.locator('ul + div');
+  const dragBelow = async () => {
+    await page.mouse.move(source.x + 20, source.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(source.x + 40, source.y + 12);
+    await page.mouse.move(last.x + 20, area.y + area.height - 40, { steps: 5 });
+    await expect(slot).toBeVisible();
+  };
+  await dragBelow();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(slot).toHaveCount(0);
+  expect(await titles()).toEqual(before);
+
+  await dragBelow();
+  await page.mouse.up();
+  await expect.poll(async () => (await titles()).length).toBe(before.length + 1);
+  expect((await titles()).at(-1)).toContain('Sketch the onboarding flow');
+});
+
 test('finishing a focus session earns one box and opening it saves one figure', async ({
   page,
 }) => {
@@ -359,7 +428,7 @@ test('tabs share one timer, which earns one box and alerts once', async ({ page 
   expect(totalFigures(after)).toBe(totalFigures(before) + 1);
 });
 
-test('turning sound or notifications on or off reaches the other open tabs', async ({ page }) => {
+test('a changed setting reaches the other open tabs', async ({ page }) => {
   await recordAlerts(page, 'granted');
   const second = await page.context().newPage();
   await recordAlerts(second, 'granted');
@@ -376,7 +445,12 @@ test('turning sound or notifications on or off reaches the other open tabs', asy
 
   // What the other tab saves next keeps the choice, and it can change it back.
   await second.getByRole('button', { name: '25 min', exact: true }).click();
-  await expect.poll(async () => (await readSave(second)).timerMins).toBe(25);
+  await expect(page.getByRole('button', { name: '25 min', exact: true })).toHaveCSS(
+    'background-color',
+    await second
+      .getByRole('button', { name: '25 min', exact: true })
+      .evaluate((button) => getComputedStyle(button).backgroundColor),
+  );
   expect(await readSave(page)).toMatchObject({ sound: false, notify: true });
   await second.getByRole('button', { name: /sound off/ }).click();
   await expect(page.getByRole('button', { name: /sound on/ })).toBeVisible();
@@ -387,8 +461,13 @@ test('sound stays off once turned off, and blocked notifications say so', async 
   await page.getByRole('button', { name: 'start session', exact: true }).click();
   await page.getByRole('button', { name: /sound on/ }).click();
   await expect(page.getByText(/your browser is blocking notifications/)).toBeHidden();
+  const blocked = page.getByText(/your browser is blocking notifications/);
   await page.getByRole('button', { name: /notification off/ }).click();
-  await expect(page.getByText(/your browser is blocking notifications/)).toBeVisible();
+  await expect(blocked).toBeVisible();
+  await page.getByRole('button', { name: /notification off/ }).click();
+  await expect(blocked).toBeHidden();
+  await page.getByRole('button', { name: /notification off/ }).click();
+  await expect(blocked).toBeVisible();
   await page.reload();
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 60_000);
@@ -784,6 +863,32 @@ test('a window keeps the keyboard inside, closes on Escape and gives the focus b
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
+});
+
+test('selecting text past the edge of a window keeps the window and what was typed', async ({
+  page,
+}) => {
+  await page.getByTitle('add a task').first().click();
+  const field = page.getByLabel('what needs doing?');
+  await field.fill('Half-written');
+  const { x, y } = await field.boundingBox();
+  await page.mouse.move(x + 60, y + 10);
+  await page.mouse.down();
+  await page.mouse.move(5, y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect(field).toHaveValue('Half-written');
+  await page.mouse.click(5, 5);
+  await expect(field).toBeHidden();
+});
+
+test('windows open in a browser without popovers', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete HTMLElement.prototype.showPopover;
+    delete HTMLElement.prototype.hidePopover;
+  });
+  await page.reload();
+  await page.getByTitle('add a task').first().click();
+  await expect(page.getByLabel('what needs doing?')).toBeVisible();
 });
 
 test('Escape can’t skip the welcome or an opening box, and confetti falls in front', async ({

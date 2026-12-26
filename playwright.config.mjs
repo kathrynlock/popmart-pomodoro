@@ -58,7 +58,10 @@ export default defineConfig({
       // Tests can't answer requests that go through a service worker.
       use: { baseURL: PREVIEW_URL ?? builtApp, serviceWorkers: 'block' },
     },
-    { name: 'offline', testMatch: 'offline.spec.mjs', use: { baseURL: builtApp } },
+    // These need the production build, so not with PREVIEW_URL.
+    ...(PREVIEW_URL
+      ? []
+      : [{ name: 'offline', testMatch: 'offline.spec.mjs', use: { baseURL: builtApp } }]),
     // The site people use, after each deploy. It runs only when named, which workers can't see, and
     // starts no server.
     ...(live || process.env.TEST_WORKER_INDEX

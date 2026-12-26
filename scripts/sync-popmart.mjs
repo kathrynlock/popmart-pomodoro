@@ -136,6 +136,8 @@ export async function cutOutBox(buffer) {
     if (pixel >= width) queue.push(pixel - width);
     if (pixel < width * (height - 1)) queue.push(pixel + width);
   }
+  // A blank picture is all background.
+  if (seen.every(Boolean)) return null;
   for (const [pixel, outside] of seen.entries()) if (outside) data[pixel * 4 + 3] = 0;
   return sharp(data, { raw: { width, height, channels: 4 } })
     .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 } })

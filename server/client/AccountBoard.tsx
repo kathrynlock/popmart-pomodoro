@@ -72,10 +72,14 @@ export function AccountBoard({ children }: { children: ReactNode }) {
   const [signedOut, setSignedOut] = useState(false);
   if (!signedOut && !session.isPending && !user && !checkFailed) setSignedOut(true);
 
-  // While signed out, the auth client is pending again on every check. That isn't a new visit.
-  const checking = session.isPending && !signedOut;
+  const [unreachable, setUnreachable] = useState(false);
+  if (!session.isPending && unreachable !== checkFailed) setUnreachable(checkFailed);
+
+  // Without a user, the auth client is pending again on every check. After the first, what's on
+  // screen stays until a check says something new.
+  const checking = session.isPending && !signedOut && !unreachable;
   // A failed check isn't a sign-out: open the board saved in this browser until a check works.
-  const offline = !checking && !user && checkFailed && !signedOut;
+  const offline = !user && !signedOut && unreachable;
   const userId = user?.id ?? (offline ? lastAccount : null);
   const onSessionLost = () => void session.refetch();
 

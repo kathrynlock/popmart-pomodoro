@@ -225,9 +225,23 @@ test('a board that fails to load keeps the app usable and can be retried', async
   // This browser has no saved copy of the board to fall back on.
   const page = await openDevice(browser);
   await page.context().route('**/fate', (route) => route.abort());
+  await page.evaluate(() => {
+    const timer = { id: 'earlier', mode: 'timer', phase: 'work', work: 60, brk: 0, total: 60 };
+    const ended = { left: 0, endsAt: 0, box: 0, running: false, active: false, changedAt: 7 };
+    const focusTask = { id: 1, title: 'Survives an outage' };
+    localStorage.setItem(
+      'focus-friends-timer',
+      JSON.stringify({ focusTask, timer: { ...timer, ...ended } }),
+    );
+  });
   await signIn(page, email);
   await expect(page.getByText("Couldn't load your synced board.")).toBeVisible();
-  await expect(page.getByRole('button', { name: 'start session', exact: true })).toBeVisible();
+  // A session started now is still for the task picked before.
+  await page.getByRole('button', { name: 'start session', exact: true }).click();
+  await page.getByRole('button', { name: /^start · 45 min/ }).click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('focus-friends-timer')))
+    .toMatch(/"active":true.*Survives an outage|Survives an outage.*"active":true/);
 
   await page.context().unroute('**/fate');
   await page.getByRole('button', { name: 'try again' }).click();
@@ -471,6 +485,14 @@ test('cancelling Google sign-in keeps the guest board and says what happened', a
   await expect(page.getByRole('alert')).toHaveText(/Google sign-in didn't finish/);
   await expect.poll(() => page.context().pages().length).toBe(1);
   await expect(task(page, 'Sketch the onboarding flow')).toBeVisible();
+});
+
+test('Google sign-in that can’t reach the server closes its popup', async ({ browser }) => {
+  const page = await openDevice(browser);
+  await page.route('**/api/auth/sign-in/social', (route) => route.abort());
+  await googleButton(page).click();
+  await expect(page.getByRole('alert')).toHaveText(/Google sign-in didn't finish/);
+  await expect.poll(() => page.context().pages().length).toBe(1);
 });
 
 test('an iPhone Home Screen app signs in on the same page', async ({ browser }) => {
@@ -910,8 +932,10 @@ test('a session check that fails at startup keeps the account’s board and boxe
 
   let failing = true;
   let checks = 0;
-  await page.route('**/api/auth/get-session', (route) => {
+  let answer = Promise.resolve();
+  await page.route('**/api/auth/get-session', async (route) => {
     checks++;
+    await answer;
     return failing ? route.fulfill({ status: 500, body: '{}' }) : route.continue();
   });
   await page.reload();
@@ -932,6 +956,21 @@ test('a session check that fails at startup keeps the account’s board and boxe
   const failedChecks = checks;
   await page.waitForTimeout(1_000);
   expect(checks).toBe(failedChecks);
+
+  // Another check that is slow, and fails too, changes nothing on screen.
+  let fail;
+  answer = new Promise((resolve) => (fail = resolve));
+  await page.getByTitle('add a task').first().click();
+  await page.getByLabel('what needs doing?').fill('Half-written');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => checks).toBe(failedChecks + 1);
+  await expect(page.getByLabel('what needs doing?')).toHaveValue('Half-written');
+  await expect(checkFailedNotice(page)).toBeAttached();
+  fail();
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel('what needs doing?')).toHaveValue('Half-written');
+  await page.keyboard.press('Escape');
+  await expect(greeting(page, 'Test')).toBeVisible();
 
   failing = false;
   await page.getByRole('button', { name: 'try again' }).click();
@@ -1107,7 +1146,9 @@ test('a session that ran out while the app was closed reaches the account, and s
   const page = await openDevice(browser);
   await signUp(page, newEmail('timer-closed'));
   await addTask(page, 'Closed-app task');
-  const { waiting } = await savedCollection(page);
+  // The starter box, which goes up just after signing in.
+  const waiting = 1;
+  await expect.poll(async () => (await savedCollection(page)).waiting).toBe(waiting);
   const start = async () => {
     await page.getByRole('button', { name: 'start session', exact: true }).click();
     await page.getByLabel("what's it for?").selectOption({ label: 'Closed-app task' });

@@ -14,7 +14,7 @@ const TIMER_KEY = 'focus-friends-timer';
 const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
 
 // Only these are persisted here. The timer has its own key, and modal/UI state always starts fresh.
-type Settings = Pick<
+export type Settings = Pick<
   AppState,
   'sessionMode' | 'timerMins' | 'pomoWork' | 'pomoBreak' | 'sessionBox' | 'sound' | 'notify'
 >;
@@ -35,7 +35,7 @@ const isNumber = (value: unknown): value is number => Number.isFinite(value);
 const isString = (value: unknown) => typeof value === 'string';
 const isMode = (value: unknown) => value === 'timer' || value === 'pomodoro';
 
-const pickSettings = (state: Settings): Settings => ({
+export const pickSettings = (state: Settings): Settings => ({
   sessionMode: state.sessionMode,
   timerMins: state.timerMins,
   pomoWork: state.pomoWork,
@@ -128,7 +128,8 @@ function isTimer(value: unknown): value is AppState['timer'] {
 }
 
 const isCounts = (value: unknown): value is AppState['collection'] =>
-  isRecord(value) && Object.values(value).every(isNumber);
+  isRecord(value) &&
+  Object.values(value).every((count) => Number.isInteger(count) && Number(count) >= 0);
 
 function readCollection(key?: string): Collection | null {
   const save = readSave(key);
@@ -157,7 +158,7 @@ export const storage = {
     const saved = account ? readCollection(accountKey(account)) : null;
     const { boxes, displayed, sessions } = saved ?? storage.getGuestCollection();
     return {
-      ...readSettings(readSave() ?? {}),
+      ...storage.getSettings(),
       ...countBoxes(boxes),
       account: saved && account,
       displayed,
@@ -176,10 +177,7 @@ export const storage = {
     }
   },
 
-  getAlerts(): Partial<Pick<Settings, 'sound' | 'notify'>> {
-    const { sound, notify } = readSettings(readSave() ?? {});
-    return { ...(sound !== undefined && { sound }), ...(notify !== undefined && { notify }) };
-  },
+  getSettings: () => readSettings(readSave() ?? {}),
 
   getGuestCollection(): Collection {
     const saved = readCollection();
@@ -301,7 +299,7 @@ export const storage = {
     if (!isTimer(timer)) return null;
     return {
       // Timers saved before they were shared have neither of these.
-      timer: { ...timer, account: timer.account ?? null, changedAt: timer.changedAt || 1 },
+      timer: { ...timer, account: timer.account ?? null, changedAt: Number(timer.changedAt) || 1 },
       focusTask: isFocusTask(focusTask) ? focusTask : null,
     };
   },

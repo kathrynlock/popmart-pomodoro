@@ -18,7 +18,7 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
     transform,
     transition,
     isDragging: isSortableDragging,
-  } = useSortable({ id: `shelf-${figure.id}` });
+  } = useSortable({ id: figure.id });
 
   return (
     <button
@@ -28,7 +28,7 @@ export function ShelfItem({ figure, isDragging }: ShelfItemProps) {
         stylex.defaultMarker(),
         isSortableDragging && styles.grabbing,
         styles.sortable(
-          CSS.Transform.toString(transform),
+          CSS.Translate.toString(transform),
           transition
             ? `${transition}, opacity 200ms ease`
             : 'transform 350ms cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 200ms ease',

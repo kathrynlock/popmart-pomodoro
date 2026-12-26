@@ -38,17 +38,19 @@ export async function signInWithGoogle() {
   const popup = isHomeScreenApp
     ? null
     : window.open('', 'google-sign-in', 'popup,width=480,height=640');
-  const { data, error } = await auth.signIn.social({
-    provider: 'google',
-    additionalParams: { prompt: 'select_account' },
-    callbackURL: returnURL,
-    disableRedirect: true,
-    errorCallbackURL: returnURL,
-  });
-  if (error || !data?.url) {
+  const answer = await auth.signIn
+    .social({
+      provider: 'google',
+      additionalParams: { prompt: 'select_account' },
+      callbackURL: returnURL,
+      disableRedirect: true,
+      errorCallbackURL: returnURL,
+    })
+    .catch(() => null);
+  if (!answer?.data?.url) {
     popup?.close();
     return { failed: true };
   }
-  (popup ?? window).location.href = data.url;
+  (popup ?? window).location.href = answer.data.url;
   return { failed: false };
 }

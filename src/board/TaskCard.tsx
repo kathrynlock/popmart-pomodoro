@@ -22,6 +22,8 @@ export interface Landing {
   from: ClientRect;
 }
 
+export const LANDING_MS = 260;
+
 export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
   const { deleteTask, restoreTask } = useTaskActions();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -46,7 +48,7 @@ export function TaskCard({ task, landFrom, onMove }: TaskCardProps) {
     if (dx === 0 && dy === 0) return;
     const slide = el.animate(
       [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-      { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+      { duration: LANDING_MS, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
     );
     return () => slide.cancel();
   }, [landFrom]);
