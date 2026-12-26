@@ -1,17 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { type PersistenceSnapshot, type useFateClient, view } from 'react-fate';
-import { isRecord } from '../../src/state/isRecord.ts';
-import { storage } from '../../src/state/storage.ts';
+import { isKeyedChange, storage } from '../../src/state/storage.ts';
 import { applyChange, type TaskChange } from '../../src/board/taskChanges.ts';
 import { createReadOnlyBoard } from '../../src/board/tasks.ts';
 import type { Task } from '../../src/state/types.ts';
 import type { TaskBoard } from '../fate/server.ts';
 
 type AccountClient = ReturnType<typeof useFateClient>;
-type Input = { change: TaskChange; key: string };
-
-const isInput = (value: unknown): value is Input =>
-  isRecord(value) && typeof value.key === 'string' && isRecord(value.change);
 
 const nothingQueued: PersistenceSnapshot['mutations'] = [];
 
@@ -109,13 +104,14 @@ export function useBoardChanges({
         persistence?.discard(item.id).catch(() => undefined);
         continue;
       }
-      if (!isInput(item.input)) continue;
+      if (!isKeyedChange(item.input)) continue;
       const { change, key } = item.input;
       queued.add(key);
       error ??= item.error;
       // From before a reload, or from another tab.
       if (!changes.current.has(key)) changes.current.set(key, { change, sent: false });
       inQueue.current.add(key);
+      storage.removeUnstored(userId, key);
     }
     for (const key of inQueue.current) {
       if (queued.has(key)) continue;
@@ -137,8 +133,7 @@ export function useBoardChanges({
   }, []);
   useEffect(() => follow(), [queue, tasks]);
 
-  const write = (change: TaskChange) => {
-    const key = crypto.randomUUID();
+  const send = (change: TaskChange, key: string) => {
     const entry = { change, sent: false };
     changes.current.set(key, entry);
     show();
@@ -153,12 +148,14 @@ export function useBoardChanges({
       .then(
         ({ error }) => {
           entry.sent = true;
+          storage.removeUnstored(userId, key);
           if (error) onRefused(error.message);
         },
         (error: unknown) => {
           // Still in the queue: this page stopped waiting for it, and it's sent later.
           if (!open.current || inQueue.current.has(key)) return;
           entry.sent = true;
+          storage.removeUnstored(userId, key);
           console.error('Task sync failed:', error);
           onRefused("Couldn't reach the sync server, so your last change wasn't saved.");
           onUnreachable();
@@ -169,6 +166,20 @@ export function useBoardChanges({
         void settle();
       });
   };
+
+  const write = (change: TaskChange) => {
+    const key = crypto.randomUUID();
+    storage.addUnstored(userId, { change, key });
+    send(change, key);
+  };
+
+  // Left by a page that closed too soon. `follow` ran first, so the ones Fate has are known.
+  const sendLeftOver = useEffectEvent(() => {
+    for (const { change, key } of storage.getUnstored(userId)) {
+      if (!changes.current.has(key)) send(change, key);
+    }
+  });
+  useEffect(() => sendLeftOver(), []);
 
   const unsent = queue.filter(({ status }) => status !== 'failed');
   const waiting = !online || unsent.some(({ error }) => error) ? unsent.length : 0;

@@ -81,10 +81,9 @@ async function signUp(page, email, action = 'sign-up') {
   await expect(page.getByText('☁ synced')).toHaveCount(1);
 }
 
-// What Fate stored on this device: the account's board (`cache`) or the changes waiting to be sent
-// (`journal`). It takes a moment after a change shows, and a reload before then can miss it.
-const storedByFate = (page, part) =>
-  page.evaluate(async (part) => {
+// The account's board as Fate stored it on this device. That takes a moment after a change shows.
+const storedBoard = (page) =>
+  page.evaluate(async () => {
     const result = (request) =>
       new Promise((resolve, reject) => {
         request.addEventListener('success', () => resolve(request.result));
@@ -94,8 +93,8 @@ const storedByFate = (page, part) =>
     const store = db.transaction('fate').objectStore('fate');
     const [keys, values] = await Promise.all([result(store.getAllKeys()), result(store.getAll())]);
     db.close();
-    return JSON.stringify(values.filter((_, index) => String(keys[index]).includes(`","${part}`)));
-  }, part);
+    return JSON.stringify(values.filter((_, index) => String(keys[index]).includes('","cache')));
+  });
 
 async function addTask(page, title) {
   await addButton(page).click();
@@ -155,7 +154,7 @@ test('signed in and offline, the board can be changed, and the changes sync when
   const email = newEmail('offline');
   await signUp(page, email);
   await addTask(page, 'Account errand');
-  await expect.poll(() => storedByFate(page, 'cache')).toContain('Account errand');
+  await expect.poll(() => storedBoard(page)).toContain('Account errand');
   const guestSave = () => page.evaluate(() => localStorage.getItem('focus-friends-state'));
   await expect.poll(guestSave).toContain('"account"');
   const before = await guestSave();
@@ -166,7 +165,6 @@ test('signed in and offline, the board can be changed, and the changes sync when
   await expect(task(page, 'Account errand')).toBeVisible();
   await expect(googleButton(page)).toHaveCount(0);
   await addTask(page, 'Added offline');
-  await expect.poll(() => storedByFate(page, 'journal')).toContain('Added offline');
   await page.reload();
   await expect(task(page, 'Added offline')).toBeVisible();
   expect(await guestSave()).toBe(before);
@@ -195,6 +193,44 @@ const starterPictures = (page) =>
     .evaluateAll((images) =>
       images.map(({ src }) => new URL(src).pathname.replace('.sm.webp', '')),
     );
+
+test('a task added offline survives the page closing at that moment', async ({ browser }) => {
+  const page = await openDevice(browser);
+  const email = newEmail('closing');
+  await signUp(page, email);
+  await addTask(page, 'Account errand');
+  await expect.poll(() => storedBoard(page)).toContain('Account errand');
+  await page.context().setOffline(true);
+  let requests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/fate') requests++;
+  });
+  await page.reload();
+  await expect(task(page, 'Account errand')).toBeVisible();
+  await addButton(page).click();
+  // Opening the app offline asks for the board a few times, not over and over.
+  expect(requests).toBeLessThan(10);
+  await page.getByLabel('what needs doing?').fill('Last second');
+  const reloaded = page.waitForEvent('load');
+  await page.getByRole('button', { name: 'add it' }).evaluate((button) => {
+    button.click();
+    location.reload();
+  });
+  await reloaded;
+  await expect(task(page, 'Last second')).toHaveCount(1);
+
+  await page.context().setOffline(false);
+  const other = await openDevice(browser);
+  await signUp(other, email, 'sign-in');
+  await expect(task(other, 'Last second')).toHaveCount(1);
+  const unstored = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('focus-friends-account:'))
+        .flatMap((key) => JSON.parse(localStorage.getItem(key)).unstored ?? []),
+    );
+  await expect.poll(unstored).toEqual([]);
+});
 
 test('the figures you own show their pictures offline', async ({ browser }) => {
   const page = await openDevice(browser);

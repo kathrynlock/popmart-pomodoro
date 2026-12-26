@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Suspense, use, useEffect, useState, type ReactNode } from 'react';
 import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import { VoidFateClient } from 'void-fate/react';
 import { onReturn } from '../../src/state/onReturn.ts';
@@ -15,6 +15,7 @@ import { useBoardChanges } from './useBoardChanges.ts';
 import { useGuestImport } from './useGuestImport.ts';
 
 type AccountClient = ReturnType<typeof useFateClient>;
+type FatePersistence = NonNullable<AccountClient['persistence']>;
 
 const boardRequest = {
   board: {
@@ -63,8 +64,20 @@ export default function SyncedBoardWithClient({
   );
 }
 
+// Fate opening what it stored in this browser. Settles even if it can't.
+const restores = new WeakMap<FatePersistence, Promise<unknown>>();
+function restored(persistence: FatePersistence) {
+  const restore = restores.get(persistence) ?? persistence.ready.catch(() => undefined);
+  restores.set(persistence, restore);
+  return restore;
+}
+
 function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: SyncedBoardProps) {
   const client = useFateClient();
+  const { persistence } = client;
+  // Until then, a request that fails at once, as it does offline, is sent again on every render:
+  // hundreds of times while the app opens.
+  if (persistence?.getSnapshot().status === 'restoring') use(restored(persistence));
   const boardRef = client.ref('TaskBoard', userId, boardRequest.board.view);
   // The board saved in this browser shows first, and the account's replaces it when it arrives.
   useRequest(boardRequest, { mode: 'stale-while-revalidate', persist });
