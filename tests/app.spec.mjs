@@ -808,6 +808,8 @@ test('Escape can’t skip the welcome or an opening box, and confetti falls in f
     .click();
   await expect(box.getByText('ooh… what could it be?')).toBeVisible();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  // The last one makes Chrome close the box for a moment, until the app opens it again.
+  await expect(box).toHaveJSProperty('open', true);
   await page.clock.runFor(2_000);
   const button = box.getByRole('button', { name: 'back to my board' });
   await expect(button).toBeVisible();
