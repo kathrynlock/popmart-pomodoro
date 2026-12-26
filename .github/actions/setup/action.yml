@@ -1,0 +1,34 @@
+name: Set up
+description: Installs Vite+, Node, the packages and Chromium, or restores the last three ready-made.
+
+runs:
+  using: composite
+  steps:
+    # Installs Vite+ and Node, both at the versions in package.json.
+    - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+      with:
+        cache: false
+        run-install: false
+    - id: installed
+      uses: actions/cache/restore@v5
+      with:
+        path: |
+          node_modules
+          ~/.cache/ms-playwright
+        # Everything that decides what gets installed. The lock file names Playwright's version, which
+        # fixes Chromium's.
+        key: installed-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package.json', 'package-lock.json') }}
+    # GitHub's runners already have the system packages Chromium needs.
+    - if: steps.installed.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        vp install --frozen-lockfile
+        vp exec playwright install chromium
+    # Saved before anything runs, so no test or build output gets in.
+    - if: steps.installed.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v5
+      with:
+        path: |
+          node_modules
+          ~/.cache/ms-playwright
+        key: ${{ steps.installed.outputs.cache-primary-key }}
