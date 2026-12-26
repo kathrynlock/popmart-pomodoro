@@ -1394,3 +1394,24 @@ test('the account window stays open while the board loads behind it', async ({ b
   await expect(googleButton(page)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('the sync code loads only for an account, and a failed load can be tried again', async ({
+  browser,
+}) => {
+  const page = await openDevice(browser);
+  const syncCode = /\/SyncedBoard\b/;
+  const loads = [];
+  page.on('request', (request) => syncCode.test(request.url()) && loads.push(request.url()));
+  await page.reload();
+  await expect(googleButton(page)).toBeVisible();
+  await addTask(page, 'Signed out');
+  expect(loads).toEqual([]);
+
+  await signUp(page, newEmail('late-code'));
+  await page.route(syncCode, (route) => route.abort());
+  await page.reload();
+  await expect(page.getByText("Couldn't load your synced board.")).toBeVisible();
+  await page.unroute(syncCode);
+  await page.getByRole('button', { name: 'try again' }).click();
+  await expect(page.getByText('☁ synced')).toBeVisible();
+});

@@ -12,8 +12,9 @@ before you commit.
 - Change in `src/` only: `vp exec playwright test --project=static`. Add `-g "part of a test name"`
   while iterating.
 - Change in `server/`, or in the board code that `server/client` imports: add `--project=preview`.
-- `vp run lint` already reports type errors in `src/`. Don't also run `tsc -b` before each lint.
-  `vp run build` runs it.
+- After an edit, run `vp check --continue-on-error`. It takes about a second and reports every format,
+  lint and type problem at once, so don't run a separate type check. `vp check --fix` fixes the
+  formatting.
 - Run `vp run check` before you commit. It also runs knip, which fails on unused files, exports and
   packages. Knip can't see unused app state, styles or images, so remove those by hand when you
   replace a feature.
