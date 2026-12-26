@@ -9,8 +9,11 @@ import {
   DragOverlay,
   type ClientRect,
   type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
-import type { TaskStatus } from '../types';
+import { TASK_ORDER } from '../data/columns';
+import type { Task, TaskStatus } from '../types';
 import { useTasks, useTaskActions } from '../services/tasks';
 import { useTaskMove } from '../hooks/useTaskMove';
 import { ParticleContext } from '../context/ParticleContext';
@@ -20,11 +23,9 @@ import { TaskColumn } from './TaskColumn';
 import { TaskCard, type Landing } from './TaskCard';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
-const statuses: TaskStatus[] = ['backlog', 'progress', 'done'];
-
 export function TaskBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
-  const [draggedTaskData, setDraggedTaskData] = useState<any>(null);
+  const [draggedTaskData, setDraggedTaskData] = useState<Task | null>(null);
   const [landing, setLanding] = useState<Landing | null>(null);
   const [hoveredColumn, setHoveredColumn] = useState<TaskStatus | null>(null);
   // Only the drop reads this, so it stays out of state: a pointer move doesn't re-render the board.
@@ -50,25 +51,25 @@ export function TaskBoard() {
     }),
   );
 
-  const handleDragStart = (event: any) => {
-    const taskIdStr = event.active.id as string;
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    const taskIdStr = String(active.id);
     if (taskIdStr.startsWith('task-')) {
       const taskId = parseInt(taskIdStr.replace('task-', ''));
       const task = tasks.find((t) => t.id === taskId);
       setDraggedTaskId(taskId);
-      setDraggedTaskData(task);
+      setDraggedTaskData(task ?? null);
     }
   };
 
-  const handleDragMove = ({ active, over }: any) => {
+  const handleDragMove = ({ active, over }: DragMoveEvent) => {
     if (!over) {
       setHoveredColumn(null);
       dropTargetRef.current = null;
       return;
     }
 
-    const overIdStr = over.id as string;
-    const taskIdStr = active.id as string;
+    const overIdStr = String(over.id);
+    const taskIdStr = String(active.id);
 
     if (!taskIdStr.startsWith('task-')) return;
 
@@ -76,8 +77,9 @@ export function TaskBoard() {
     let targetTaskId: number | null = null;
 
     // Check if over a column
-    if (['backlog', 'progress', 'done'].includes(overIdStr)) {
-      targetStatus = overIdStr as TaskStatus;
+    const overColumn = TASK_ORDER.find((status) => status === overIdStr);
+    if (overColumn) {
+      targetStatus = overColumn;
       setHoveredColumn(targetStatus);
     }
     // Check if over a task
@@ -161,7 +163,7 @@ export function TaskBoard() {
     >
       <ColumnLinks tasks={tasks} />
       <main ref={boardRef} {...stylex.props(styles.board)}>
-        {statuses.map((status, idx) => (
+        {TASK_ORDER.map((status, idx) => (
           <TaskColumn
             key={status}
             status={status}
@@ -179,7 +181,7 @@ export function TaskBoard() {
             <TaskCard
               task={draggedTaskData}
               onMove={moveByButton}
-              columnIndex={statuses.indexOf(draggedTaskData.status)}
+              columnIndex={TASK_ORDER.indexOf(draggedTaskData.status)}
             />
           </div>
         ) : null}

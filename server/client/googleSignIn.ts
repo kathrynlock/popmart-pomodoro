@@ -31,7 +31,7 @@ export function onSignInReturn(listener: (result: SignInResult) => void) {
 }
 
 // Only Safari on iPhone and iPad sets this. It's true when the app was opened from the Home Screen.
-const isHomeScreenApp = (navigator as { standalone?: boolean }).standalone === true;
+const isHomeScreenApp = 'standalone' in navigator && navigator.standalone === true;
 
 export async function signInWithGoogle() {
   // Browsers only allow a popup during the click, so it opens before its address is known.

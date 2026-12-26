@@ -1,45 +1,61 @@
 import type { AppState, OwnedBox, SavedTimer, Task } from '../types';
 import { boxesFromCounts, type Collection, countBoxes, starterCollection } from './collection';
 import { isSession } from './history';
+import { isRecord } from './isRecord';
 
 const STORAGE_KEY = 'focus-friends-state';
 const TIMER_KEY = 'focus-friends-timer';
 const GUEST_OWNER_KEY = 'focus-friends-guest-owner';
 
-// Only these keys are persisted here. The timer has its own key, and modal/UI state always starts
-// fresh.
-const PERSISTED_KEYS = [
-  'sessionMode',
-  'timerMins',
-  'pomoWork',
-  'pomoBreak',
-  'sessionBox',
-  'sound',
-  'notify',
-] as const satisfies readonly (keyof AppState)[];
+// Only these are persisted here. The timer has its own key, and modal/UI state always starts fresh.
+type Settings = Pick<
+  AppState,
+  'sessionMode' | 'timerMins' | 'pomoWork' | 'pomoBreak' | 'sessionBox' | 'sound' | 'notify'
+>;
+type Extras = { agreedShelf: string[] | null; name: string; tasks: Task[] };
+type Patch = Partial<AppState & Extras>;
+// What was read back. Another version of the app may have written it, so nothing in it is certain.
+type Save = { [Key in keyof Patch]?: unknown };
 
-function pickPersisted(state: Partial<AppState>): Partial<AppState> {
-  const result: Record<string, unknown> = {};
-  for (const key of PERSISTED_KEYS) {
-    if (key in state) result[key] = state[key];
-  }
-  return result;
+const isBoolean = (value: unknown) => typeof value === 'boolean';
+const isNumber = (value: unknown): value is number => Number.isFinite(value);
+const isString = (value: unknown) => typeof value === 'string';
+const isMode = (value: unknown) => value === 'timer' || value === 'pomodoro';
+
+const pickSettings = (state: Settings): Settings => ({
+  sessionMode: state.sessionMode,
+  timerMins: state.timerMins,
+  pomoWork: state.pomoWork,
+  pomoBreak: state.pomoBreak,
+  sessionBox: state.sessionBox,
+  sound: state.sound,
+  notify: state.notify,
+});
+
+function readSettings(save: Save): Partial<Settings> {
+  const { sessionMode, timerMins, pomoWork, pomoBreak, sessionBox, sound, notify } = save;
+  return {
+    ...(isMode(sessionMode) && { sessionMode }),
+    ...(isNumber(timerMins) && { timerMins }),
+    ...(isNumber(pomoWork) && { pomoWork }),
+    ...(isNumber(pomoBreak) && { pomoBreak }),
+    ...(isNumber(sessionBox) && { sessionBox }),
+    ...(isBoolean(sound) && { sound }),
+    ...(isBoolean(notify) && { notify }),
+  };
 }
-
-type Save = Partial<AppState> & { agreedShelf?: unknown; name?: unknown; tasks?: unknown };
 
 function readSave(key = STORAGE_KEY): Save | null {
   try {
-    const saved = localStorage.getItem(key);
-    const data = saved ? JSON.parse(saved) : null;
-    return data && typeof data === 'object' ? data : null;
+    const data: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return isRecord(data) ? data : null;
   } catch (error) {
     console.error('Failed to load state from storage:', error);
     return null;
   }
 }
 
-function writeSave(patch: Save, key = STORAGE_KEY): void {
+function writeSave(patch: Patch, key = STORAGE_KEY): void {
   try {
     localStorage.setItem(key, JSON.stringify({ ...readSave(key), ...patch }));
   } catch (error) {
@@ -76,13 +92,16 @@ function isBox(value: unknown): value is OwnedBox {
   );
 }
 
+const isFocusTask = (value: unknown): value is NonNullable<AppState['focusTask']> =>
+  isRecord(value) && typeof value.id === 'number' && typeof value.title === 'string';
+
 function isTimer(value: unknown): value is AppState['timer'] {
-  if (typeof value !== 'object' || value === null) return false;
-  const timer = value as Partial<Record<keyof AppState['timer'], unknown>>;
+  if (!isRecord(value)) return false;
+  const timer: { [Key in keyof AppState['timer']]?: unknown } = value;
   return (
     typeof timer.id === 'string' &&
     timer.id !== '' &&
-    (timer.mode === 'timer' || timer.mode === 'pomodoro') &&
+    isMode(timer.mode) &&
     (timer.phase === 'work' || timer.phase === 'break') &&
     [timer.work, timer.brk, timer.total, timer.left, timer.endsAt, timer.box].every(
       Number.isFinite,
@@ -92,12 +111,17 @@ function isTimer(value: unknown): value is AppState['timer'] {
   );
 }
 
+const isCounts = (value: unknown): value is AppState['collection'] =>
+  isRecord(value) && Object.values(value).every(isNumber);
+
 function readCollection(key?: string): Collection | null {
   const save = readSave(key);
   if (!Array.isArray(save?.boxes)) return null;
   return {
     boxes: save.boxes.filter(isBox),
-    displayed: Array.isArray(save.displayed) ? save.displayed : starterCollection.displayed,
+    displayed: Array.isArray(save.displayed)
+      ? save.displayed.filter(isString)
+      : starterCollection.displayed,
     sessions: Array.isArray(save.sessions) ? save.sessions.filter(isSession) : [],
   };
 }
@@ -113,13 +137,13 @@ const accountKey = (account: string) => `focus-friends-account:${account}`;
 
 export const storage = {
   getState(): Partial<AppState> {
-    const { account } = readSave() ?? {};
-    const saved = typeof account === 'string' ? readCollection(accountKey(account)) : null;
+    const account = storage.getLastAccount();
+    const saved = account ? readCollection(accountKey(account)) : null;
     const { boxes, displayed, sessions } = saved ?? storage.getGuestCollection();
     return {
-      ...pickPersisted(readSave() ?? {}),
+      ...readSettings(readSave() ?? {}),
       ...countBoxes(boxes),
-      account: saved && account ? account : null,
+      account: saved && account,
       displayed,
       sessions,
     };
@@ -127,7 +151,7 @@ export const storage = {
 
   setState(state: AppState): void {
     const { account, boxes, collection, displayed, pending, sessions } = state;
-    const settings = { ...pickPersisted(state), account };
+    const settings = { ...pickSettings(state), account };
     if (account) {
       writeSave(settings);
       writeSave({ boxes, displayed, sessions }, accountKey(account));
@@ -140,13 +164,17 @@ export const storage = {
     const saved = readCollection();
     if (saved) return saved;
     const save = readSave();
-    if (!save?.collection && !save?.pending) return starterCollection;
+    const collection = isCounts(save?.collection) ? save.collection : undefined;
+    const pending = Array.isArray(save?.pending) ? save.pending.filter(isNumber) : undefined;
+    if (!collection && !pending) return starterCollection;
     const converted = {
       boxes: boxesFromCounts(
-        save.collection ?? countBoxes(starterCollection.boxes).collection,
-        save.pending ?? [2],
+        collection ?? countBoxes(starterCollection.boxes).collection,
+        pending ?? [2],
       ),
-      displayed: save.displayed ?? starterCollection.displayed,
+      displayed: Array.isArray(save?.displayed)
+        ? save.displayed.filter(isString)
+        : starterCollection.displayed,
       sessions: [],
     };
     // Saved right away, so a second tab reads these ids and doesn't make its own.
@@ -160,7 +188,8 @@ export const storage = {
   // reload is still sent after it. Undefined when this browser never stored one.
   getAgreedShelf(account: string): string[] | null | undefined {
     const agreed = readSave(accountKey(account))?.agreedShelf;
-    return agreed === null || Array.isArray(agreed) ? agreed : undefined;
+    if (agreed === null) return null;
+    return Array.isArray(agreed) ? agreed.filter(isString) : undefined;
   },
 
   setAgreedShelf(account: string, displayed: string[] | null): void {
@@ -177,8 +206,8 @@ export const storage = {
 
   // A copy of the signed-in board, shown on the next visit until the account answers.
   getAccountBoard(): { account: string; tasks: Task[] } | null {
-    const { account } = readSave() ?? {};
-    const tasks = typeof account === 'string' ? readTasks(accountKey(account)) : undefined;
+    const account = storage.getLastAccount();
+    const tasks = account ? readTasks(accountKey(account)) : undefined;
     return account && tasks ? { account, tasks } : null;
   },
 
@@ -193,8 +222,8 @@ export const storage = {
   },
 
   getAccountName(): string | null {
-    const { account } = readSave() ?? {};
-    const name = typeof account === 'string' ? readSave(accountKey(account))?.name : null;
+    const account = storage.getLastAccount();
+    const name = account ? readSave(accountKey(account))?.name : null;
     return typeof name === 'string' ? name : null;
   },
 
@@ -230,13 +259,12 @@ export const storage = {
   },
 
   getTimer(): SavedTimer | null {
-    const { timer, focusTask } = (readSave(TIMER_KEY) ?? {}) as Partial<SavedTimer>;
+    const { timer, focusTask } = readSave(TIMER_KEY) ?? {};
     if (!isTimer(timer)) return null;
-    const picked = typeof focusTask?.id === 'number' && typeof focusTask.title === 'string';
     return {
       // Timers saved before they were shared have neither of these.
       timer: { ...timer, account: timer.account ?? null, changedAt: timer.changedAt || 1 },
-      focusTask: picked ? focusTask : null,
+      focusTask: isFocusTask(focusTask) ? focusTask : null,
     };
   },
 

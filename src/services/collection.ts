@@ -4,10 +4,10 @@ export type Collection = { boxes: OwnedBox[]; displayed: string[]; sessions: Foc
 
 // Everyone starts with these. The ids are the same in every browser, so signing in on a second
 // device doesn't add them again.
-const starterFigures: OwnedBox[] = [
+const starterFigures = [
   { id: 'starter-1', color: 0, figure: 'ny-genesis' },
   { id: 'starter-2', color: 0, figure: 'ny-wisteria' },
-];
+] satisfies OwnedBox[];
 export const starterCollection: Collection = {
   boxes: [...starterFigures, { id: 'starter-3', color: 2, figure: null }],
   displayed: ['ny-genesis', 'ny-wisteria'],
@@ -65,9 +65,10 @@ export function mergeAccountBoxes(
     openedElsewhere.splice(moved, 1);
     return [];
   });
-  const boxes = mergeBoxes(account, local).map((box) =>
-    box.figure === null && homeless.length ? { ...box, figure: homeless.shift()! } : box,
-  );
+  const boxes = mergeBoxes(account, local).map((box) => ({
+    ...box,
+    figure: box.figure ?? homeless.shift() ?? null,
+  }));
   return { boxes, lost: homeless };
 }
 
@@ -77,7 +78,7 @@ export function boxesFromCounts(collection: AppState['collection'], pending: num
     Array<string>(count).fill(figure),
   );
   const starters = starterFigures.filter(({ figure }) => {
-    const index = figures.indexOf(figure!);
+    const index = figures.indexOf(figure);
     if (index >= 0) figures.splice(index, 1);
     return index >= 0;
   });

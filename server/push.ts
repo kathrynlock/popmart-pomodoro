@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { SyncedTimer } from '../src/types/index.ts';
 
 // Web Push without a library: RFC 8291 encrypts the message for one browser, and RFC 8292 (VAPID)
@@ -26,9 +27,26 @@ export function isPushService(endpoint: string): boolean {
 }
 
 const bytes = (text: string) => new Uint8Array(new TextEncoder().encode(text));
-const decode = (text: string) => new Uint8Array(Buffer.from(text, 'base64url'));
-const encode = (data: Uint8Array | ArrayBuffer | string) => Buffer.from(data).toString('base64url');
-const join = (...parts: Uint8Array[]) => new Uint8Array(Buffer.concat(parts));
+const decode = (base64url: string) =>
+  Uint8Array.from(atob(base64url.replaceAll('-', '+').replaceAll('_', '/')), (char) =>
+    char.charCodeAt(0),
+  );
+const encode = (data: Uint8Array) =>
+  btoa(String.fromCharCode(...data))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+const join = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));
+
+// The parts of VAPID_PRIVATE_KEY, which is a JSON Web Key.
+const vapidKey = z.object({
+  crv: z.string(),
+  d: z.string(),
+  kty: z.string(),
+  x: z.string(),
+  y: z.string(),
+});
+const readKey = (privateKey: string) => vapidKey.parse(JSON.parse(privateKey));
 
 async function derive(
   secret: Uint8Array<ArrayBuffer>,
@@ -75,24 +93,22 @@ export async function encryptPush(
 
 // The key browsers subscribe with, from the private key in VAPID_PRIVATE_KEY.
 export function publicKey(privateKey: string): string {
-  const { x, y } = JSON.parse(privateKey) as { x: string; y: string };
+  const { x, y } = readKey(privateKey);
   return encode(join(new Uint8Array([4]), decode(x), decode(y)));
 }
 
 export async function signPush(endpoint: string, privateKey: string, now: number): Promise<string> {
-  const { crv, d, kty, x, y } = JSON.parse(privateKey) as JsonWebKey;
+  const jwk = readKey(privateKey);
   const claims = {
     aud: new URL(endpoint).origin,
     exp: Math.floor(now / 1000) + 12 * 3600,
     sub: 'https://focus.katelock.com',
   };
   const algorithm = { hash: 'SHA-256', name: 'ECDSA', namedCurve: 'P-256' };
-  const key = await crypto.subtle.importKey('jwk', { crv, d, kty, x, y }, algorithm, false, [
-    'sign',
-  ]);
+  const key = await crypto.subtle.importKey('jwk', jwk, algorithm, false, ['sign']);
   const body = [{ alg: 'ES256', typ: 'JWT' }, claims]
     .map((part) => encode(bytes(JSON.stringify(part))))
     .join('.');
   const signature = await crypto.subtle.sign(algorithm, key, bytes(body));
-  return `vapid t=${body}.${encode(signature)}, k=${publicKey(privateKey)}`;
+  return `vapid t=${body}.${encode(new Uint8Array(signature))}, k=${publicKey(privateKey)}`;
 }

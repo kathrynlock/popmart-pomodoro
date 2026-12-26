@@ -8,7 +8,7 @@ const figures = new Map(
 
 // Old links only list the shelf. A tilde introduces the optional rest of the collection.
 export function readShelf(ids = '') {
-  const [displayed, extra = ''] = ids.split('~');
+  const [displayed = '', extra = ''] = ids.split('~');
   const seen = new Set<string>();
   function read(part: string) {
     return part.split('_').flatMap((id) => {

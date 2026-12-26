@@ -349,7 +349,7 @@ function appReducer(state: AppState, action: Action): AppState {
         ...state,
         showBlindbox: true,
         bbPhase: state.pending.length > 0 ? 'ready' : 'empty',
-        bbBox: state.pending.length > 0 ? state.pending[0] : 0,
+        bbBox: state.pending[0] ?? 0,
         bbFigure: null,
       };
 
@@ -404,16 +404,18 @@ function appReducer(state: AppState, action: Action): AppState {
       return { ...state, ...countBoxes(boxes), bbPhase: 'reveal', bbFigure: action.payload };
     }
 
-    case 'BLIND_BOX_NEXT':
-      if (state.pending.length > 0) {
+    case 'BLIND_BOX_NEXT': {
+      const [next] = state.pending;
+      if (next !== undefined) {
         return {
           ...state,
           bbPhase: 'ready',
           bbFigure: null,
-          bbBox: state.pending[0],
+          bbBox: next,
         };
       }
       return { ...state, showBlindbox: false };
+    }
 
     default:
       return state;

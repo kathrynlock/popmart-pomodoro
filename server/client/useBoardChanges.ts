@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { type PersistenceSnapshot, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
+import { isRecord } from '../../src/services/isRecord.ts';
 import { storage } from '../../src/services/storage.ts';
 import { applyChange, type TaskChange } from '../../src/services/taskChanges.ts';
 import { createReadOnlyBoard } from '../../src/services/tasks.ts';
@@ -9,6 +10,9 @@ import type { TaskBoard } from '../fate/server.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 type Input = { change: TaskChange; key: string };
+
+const isInput = (value: unknown): value is Input =>
+  isRecord(value) && typeof value.key === 'string' && isRecord(value.change);
 
 const nothingQueued: PersistenceSnapshot['mutations'] = [];
 
@@ -97,7 +101,6 @@ export function useBoardChanges({
     let error: string | undefined;
     for (const item of queue) {
       if (item.name !== 'board.changeTasks') continue;
-      const { change, key } = item.input as Input;
       if (item.status === 'failed') {
         onRefused(
           item.failureReason === 'expired'
@@ -107,6 +110,8 @@ export function useBoardChanges({
         persistence?.discard(item.id).catch(() => undefined);
         continue;
       }
+      if (!isInput(item.input)) continue;
+      const { change, key } = item.input;
       queued.add(key);
       error ??= item.error;
       // From before a reload, or from another tab.

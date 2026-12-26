@@ -1,5 +1,5 @@
 export type TaskStatus = 'backlog' | 'progress' | 'done';
-type Rarity = 'common' | 'rare' | 'secret';
+export type Rarity = 'common' | 'rare' | 'secret';
 export type SessionMode = 'timer' | 'pomodoro';
 type SessionPhase = 'work' | 'break';
 type BlindBoxPhase = 'ready' | 'shake' | 'reveal' | 'empty';
@@ -19,6 +19,9 @@ export interface Figure {
   color: string;
   weight: number; // for randomization
 }
+
+// A figure with how many the person has.
+export type OwnedFigure = Figure & { count: number };
 
 export interface FigureSet {
   id: string;

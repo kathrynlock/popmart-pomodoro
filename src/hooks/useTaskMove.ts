@@ -20,7 +20,7 @@ const timing = { duration: 340, easing: 'cubic-bezier(0.32, 0, 0.16, 1)' };
 
 function flyCard(card: HTMLElement, from: DOMRect, to: DOMRect) {
   // The lists clip their contents, so travel above them while the real card holds its slot.
-  const copy = card.cloneNode(true) as HTMLElement;
+  const copy = document.importNode(card, true);
   copy.inert = true;
   Object.assign(copy.style, {
     position: 'fixed',

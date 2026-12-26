@@ -84,6 +84,8 @@ export default function SyncedBoardWithClient({
 }
 
 function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: SyncedBoardProps) {
+  // Fate types this hook for the signed-out board, which has no server mutations.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
   const client = useFateClient() as unknown as AccountClient;
   const boardRef = client.ref('TaskBoard', userId, boardRequest.board.view);
   // The board saved in this browser shows first, and the account's replaces it when it arrives.

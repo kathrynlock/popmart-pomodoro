@@ -1,11 +1,12 @@
 import type { FocusSession } from '../types';
+import { isRecord } from './isRecord';
 
 export const TITLE_LIMIT = 300;
 const DAYS_SHOWN = 7;
 
 export function isSession(value: unknown): value is FocusSession {
-  if (typeof value !== 'object' || value === null) return false;
-  const { id, endedAt, seconds, task } = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
+  const { id, endedAt, seconds, task } = value;
   return (
     typeof id === 'string' &&
     Number.isSafeInteger(endedAt) &&
@@ -41,7 +42,7 @@ export function summarize(sessions: FocusSession[], now = new Date()) {
   }
   return {
     days,
-    today: days[DAYS_SHOWN - 1].seconds,
+    today: days.at(-1)?.seconds ?? 0,
     total: days.reduce((sum, day) => sum + day.seconds, 0),
     tasks: [...byTask]
       .map(([title, seconds]) => ({ title, seconds }))

@@ -81,8 +81,7 @@ export function CollectionSync({
   const receive = useEffectEvent((next: Saved, sentDisplayed: string[]) => {
     const changedHere =
       !sameOrder(displayed, sentDisplayed) || !sameOrder(displayed, agreed.current);
-    const keepHere =
-      next.displayed === null || (changedHere && !sameOrder(displayed, next.displayed));
+    const keepHere = changedHere && !sameOrder(displayed, next.displayed);
     const merged = mergeAccountBoxes(next.boxes, boxes, guestBoxes.current);
     if (merged.lost.length) setLost((before) => [...before, ...merged.lost]);
     saved.current = next;
@@ -100,7 +99,7 @@ export function CollectionSync({
           .map(({ id }) => id),
         boxes: merged.boxes,
         sessions: next.sessions,
-        ...(!keepHere && { displayed: next.displayed! }),
+        ...(!keepHere && next.displayed && { displayed: next.displayed }),
       },
     });
   });

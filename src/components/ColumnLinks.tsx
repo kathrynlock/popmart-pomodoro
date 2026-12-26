@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
-import { columnHeadingId, columns } from '../data/columns';
+import { columnHeadingId, columns, TASK_ORDER } from '../data/columns';
 import type { Task, TaskStatus } from '../types';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
@@ -17,7 +17,7 @@ export function ColumnLinks({ tasks }: { tasks: readonly Task[] }) {
 
   return (
     <nav aria-label="task lists" {...stylex.props(styles.nav)}>
-      {(Object.keys(columns) as TaskStatus[]).map((status) => (
+      {TASK_ORDER.map((status) => (
         <button key={status} onClick={() => goTo(status)} {...stylex.props(styles.link)}>
           <span {...stylex.props(styles.dot, dotFill.color(columns[status].dot))} />
           {columns[status].title}{' '}

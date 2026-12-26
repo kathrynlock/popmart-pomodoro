@@ -25,7 +25,8 @@ export const GET = defineHandler((c) => {
 // Adds this phone, or moves it to the account and session that's signed in now.
 export const POST = defineHandler(async (c) => {
   const { id: userId } = requireAuth(c);
-  const sessionId = getSession()!.session.id;
+  const sessionId = getSession()?.session.id;
+  if (!sessionId) return c.json({ error: 'Sign in first.' }, 401);
   const parsed = input.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: 'That phone is not valid.' }, 400);
   const { endpoint, keys } = parsed.data;

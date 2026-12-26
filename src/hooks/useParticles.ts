@@ -62,6 +62,7 @@ export function useParticles() {
 
       for (let i = particlesRef.current.length - 1; i >= 0; i--) {
         const p = particlesRef.current[i];
+        if (!p) continue;
         p.vy += p.grav;
         p.vx *= 0.99;
         p.x += p.vx;
@@ -140,7 +141,7 @@ export function useParticles() {
           vr: (Math.random() - 0.5) * 0.4,
           w: 7 + Math.random() * 7,
           h: 9 + Math.random() * 8,
-          color: palette[(Math.random() * palette.length) | 0],
+          color: palette[(Math.random() * palette.length) | 0] ?? '#FFCBE1',
           life: 90 + Math.random() * 40,
           alpha: 1,
           tw: 0,
@@ -180,7 +181,7 @@ export function useParticles() {
           rot: Math.random() * 6,
           vr: (Math.random() - 0.5) * 0.2,
           size: 5 + Math.random() * 8,
-          color: colors[(Math.random() * colors.length) | 0],
+          color: colors[(Math.random() * colors.length) | 0] ?? '#FFF6D6',
           life: 70 + Math.random() * 50,
           alpha: 1,
           tw: Math.random() * 6,
