@@ -97,7 +97,7 @@ const styles = stylex.create({
   },
   link: {
     color: 'inherit',
-    paddingBlock: '4px',
+    paddingBlock: '5px',
   },
   question: {
     fontSize: '14px',

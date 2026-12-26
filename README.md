@@ -19,7 +19,7 @@ project doesn't need them.
 vp install                              # install dependencies
 vp exec playwright install chromium     # once per computer, for the browser tests
 vp run dev                              # the app without sign-in, at http://localhost:5173
-vp run dev:void-preview                 # the full app with sign-in and sync
+vp run dev:full                         # the full app with sign-in and sync; needs server/.env, below
 vp run verify                           # every check your change needs; GitHub runs all of them
 ```
 
@@ -50,13 +50,8 @@ Every push to `main` deploys to [focus.katelock.com](https://focus.katelock.com/
 Workers Builds runs the `deploy` script, which builds the Void app in [`server/`](server/), applies new
 database migrations and deploys the `focus-friends` Worker.
 
-[`server/void.config.ts`](server/void.config.ts) defines two targets, each with its own Worker and
-D1 database:
-
-| Target     | Worker                          | Deploy with                          |
-| ---------- | ------------------------------- | ------------------------------------ |
-| Production | `focus-friends`                 | a push to `main`, or `vp run deploy` |
-| Preview    | `popmart-pomodoro-void-preview` | `vp run deploy:void-preview`         |
+[`server/void.config.ts`](server/void.config.ts) has the live site's settings. Local commands use a
+database on your computer unless you set `DEPLOY_TARGET=production`.
 
 The app's first address, `popmart-pomodoro.kathrynerynlock.workers.dev`, sends people to
 `focus.katelock.com`. Its settings are in `old-address/`, deployed by hand with
@@ -68,9 +63,14 @@ dashboard.
 
 ### Secrets and the database
 
-Google sign-in needs `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`. For the dev server, put
-them in `server/.env`. For a deployed Worker, copy each value, then run this command, which keeps it out of
-your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callback/google`.
+Google sign-in needs `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET`. For `dev:full`, put
+them in `server/.env`, then add a key for phone alerts, which the server won't start without:
+
+```bash
+echo "VAPID_PRIVATE_KEY='$(vp exec node scripts/make-push-key.mjs)'" >> server/.env
+```
+
+For a deployed Worker, copy each value, then run this command, which keeps it out of your shell history. The OAuth client's redirect URI is `<origin>/api/auth/callback/google`.
 
 ```bash
 vp exec cf workers secrets update <name> --worker focus-friends --type secret_text --text "$(pbpaste)"
@@ -80,7 +80,7 @@ Phone alerts are signed with `VAPID_PRIVATE_KEY`, which each deployed Worker nee
 `"$(vp exec node scripts/make-push-key.mjs)"` as the `--text`. Changing a key later stops alerts on every
 phone that has them on.
 
-`vp run void:preview <command>` runs the pinned Void CLI for the preview, for
-example `vp run void:preview db generate` after changing `server/db/schema.ts`.
+`vp run void <command>` runs the pinned Void CLI on your local database, for
+example `vp run void db generate` after changing `server/db/schema.ts`.
 Review and commit the generated migration. Put `DEPLOY_TARGET=production` in front to use
-production instead.
+the live site instead.

@@ -489,7 +489,7 @@ const styles = stylex.create({
   },
   aboutLink: {
     color: 'inherit',
-    paddingBlock: '4px',
+    paddingBlock: '5px',
   },
   menuLinks: {
     marginTop: '20px',

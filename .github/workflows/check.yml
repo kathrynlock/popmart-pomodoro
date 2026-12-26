@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: vp run test:unit
-      - run: vp run build:void-preview
+      - run: vp run build:full
       - run: vp run check
       - run: vp run build
 
