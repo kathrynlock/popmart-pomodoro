@@ -8,7 +8,7 @@ import {
 import { waitUntil } from 'void';
 import { getSession } from 'void/auth';
 import { and, db, eq, sql } from 'void/db';
-import { applyChange } from '../../src/services/taskChanges.ts';
+import { applyChange } from '../../src/board/taskChanges.ts';
 import { scheduleAlert } from '../alerts.ts';
 import * as schema from '../db/schema.ts';
 import {

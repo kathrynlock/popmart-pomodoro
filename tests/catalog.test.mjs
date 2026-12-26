@@ -5,10 +5,10 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { onTestFinished, test } from 'vite-plus/test';
 import { preview, syncCatalog } from '../scripts/sync-popmart.mjs';
-import { FIGURE_SETS } from '../src/data/figures.ts';
-import { largeImg, smallImg } from '../src/data/imageSrc.ts';
+import { FIGURE_SETS } from '../src/figures/figures.ts';
+import { largeImg, smallImg } from '../src/figures/imageSrc.ts';
 
-const catalog = 'src/data/popmartSets.generated.json';
+const catalog = 'src/figures/popmartSets.generated.json';
 const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'pink' } })
   .jpeg()
   .toBuffer();

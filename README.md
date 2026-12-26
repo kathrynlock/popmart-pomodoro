@@ -2,12 +2,22 @@
 
 A delightful productivity app combining focus sessions (Pomodoro/Timer) with collectible gacha-style figurines from POPMART's Nyota series.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Where things are
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Folder           | What's in it                                                            |
+| ---------------- | ----------------------------------------------------------------------- |
+| `src/board/`     | Task columns and cards, adding a task, how tasks are read and saved     |
+| `src/timer/`     | Sessions: starting, counting down, ending, alerts and the focus history |
+| `src/figures/`   | Blind boxes, the shelf, the collection and the list of figures          |
+| `src/header/`    | The greeting and the person's name                                      |
+| `src/state/`     | The app's state and actions, shared types and saving to the browser     |
+| `src/ui/`        | Pieces any feature can use: windows, confetti, undo                     |
+| `src/styles/`    | Global CSS, fonts and the phone breakpoint                              |
+| `server/`        | The Void app: sign-in, sync, shared shelf pages and phone alerts        |
+| `server/client/` | The signed-in side of the app, which wraps `src/`                       |
+| `tests/`         | Unit tests (`*.test.*`) and browser tests (`*.spec.mjs`)                |
+| `scripts/`       | Importing Pop Mart sets, resizing pictures, making keys                 |
+| `old-address/`   | The redirect from the app's first address                               |
 
 ## Commands
 
@@ -47,7 +57,7 @@ on Mondays at 06:23 UTC. To run it manually, select **Sync Pop Mart catalog** in
 on `main`. It skips the import while a catalog pull request is open.
 
 The importer skips known product IDs and matching set names. It only adds new figure and plush
-sets to [the generated catalog](src/data/popmartSets.generated.json) and saves their artwork under
+sets to [the generated catalog](src/figures/popmartSets.generated.json) and saves their artwork under
 `public/`. A rename or removal on Pop Mart leaves earned figures and shared shelf links intact.
 Make corrections to published sets by hand and keep the existing figure IDs.
 
@@ -86,8 +96,8 @@ dashboard.
 Signed-out visitors keep the browser's guest board. Signing in
 with Google syncs that account's task board across devices through
 Fate at `/fate`, stored in D1. Open devices show each other's changes right away through a live
-stream at `/fate-live`. The app stores no passwords and sends no email. Timers, blind boxes
-and the shelf stay in the browser either way.
+stream at `/fate-live`. The timer, blind boxes, shelf and focus history sync with the account too. The
+app stores no passwords and sends no email.
 
 After signing in, a visitor can bring the browser's guest tasks into the account
 once. They are added after the account's tasks, and repeating the import changes

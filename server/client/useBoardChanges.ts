@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
 import { type PersistenceSnapshot, view } from 'react-fate';
 import type { createFateClient } from 'react-fate/client';
-import { isRecord } from '../../src/services/isRecord.ts';
-import { storage } from '../../src/services/storage.ts';
-import { applyChange, type TaskChange } from '../../src/services/taskChanges.ts';
-import { createReadOnlyBoard } from '../../src/services/tasks.ts';
-import type { Task } from '../../src/types/index.ts';
+import { isRecord } from '../../src/state/isRecord.ts';
+import { storage } from '../../src/state/storage.ts';
+import { applyChange, type TaskChange } from '../../src/board/taskChanges.ts';
+import { createReadOnlyBoard } from '../../src/board/tasks.ts';
+import type { Task } from '../../src/state/types.ts';
 import type { TaskBoard } from '../fate/server.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;

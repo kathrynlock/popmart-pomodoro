@@ -1,6 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { applyChange, type TaskChange } from '../src/services/taskChanges';
-import type { Task, TaskStatus } from '../src/types';
+import { applyChange, type TaskChange } from '../src/board/taskChanges';
+import type { Task, TaskStatus } from '../src/state/types';
 
 const task = (id: number, status: TaskStatus = 'backlog'): Task => ({
   id,

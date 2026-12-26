@@ -2,8 +2,8 @@ import { sessionTable } from '@auth-schema';
 import { and, db, eq, gt } from 'void/db';
 import { env } from 'void/env';
 import { queues } from 'void/queues';
-import { endMessage } from '../src/services/clock.ts';
-import type { SyncedTimer } from '../src/types/index.ts';
+import { endMessage } from '../src/timer/clock.ts';
+import type { SyncedTimer } from '../src/state/types.ts';
 import { pushSubscription, taskBoard } from './db/schema.ts';
 import { encryptPush, isDue, signPush, type Subscription, type TimerEnd } from './push.ts';
 

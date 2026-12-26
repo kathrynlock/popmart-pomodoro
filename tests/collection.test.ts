@@ -6,8 +6,8 @@ import {
   mergeBoxes,
   openNextBox,
   starterCollection,
-} from '../src/services/collection';
-import type { OwnedBox } from '../src/types';
+} from '../src/figures/collection';
+import type { OwnedBox } from '../src/state/types';
 
 const box = (id: string, figure: string | null = null, color = 0): OwnedBox => ({
   id,

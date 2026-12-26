@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type { AuthUser } from 'void/auth';
 import { auth } from 'void/client/react';
-import type { AccountName } from '../../src/hooks/useUserName.ts';
-import { storage } from '../../src/services/storage.ts';
+import type { AccountName } from '../../src/header/useUserName.ts';
+import { storage } from '../../src/state/storage.ts';
 import { sessionCheckFailed } from './sessionCheck.ts';
 
 // The name chosen on any device wins. Until there is one, use the name typed in this browser, then
