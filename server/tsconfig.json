@@ -1,37 +1,19 @@
 {
-  "extends": "./.void/tsconfig.json",
+  "extends": ["../tsconfig.base.json", "./.void/tsconfig.json"],
   "compilerOptions": {
-    "target": "es2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "module": "esnext",
     "types": ["vite/client", "void/env"],
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "moduleDetection": "force",
-    "noEmit": true,
-    "jsx": "react-jsx",
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true
+    "jsx": "react-jsx"
   },
   "include": [
-    "alerts.ts",
-    "auth.ts",
-    "env.ts",
+    "*.ts",
     ".fate/**/*.ts",
     ".void/**/*.d.ts",
     "client",
     "crons",
     "db",
     "fate",
-    "push.ts",
     "queues",
-    "routes",
-    "shelf.ts"
+    "routes"
   ]
 }

@@ -74,8 +74,8 @@ export function Shelf({ canShare }: { canShare: boolean }) {
       if (figId === overFigId) return;
 
       const fullOrder = shelfFigures.map((f) => `shelf-${f.id}`);
-      const fromIndex = fullOrder.findIndex((id) => id === figIdStr);
-      const toIndex = fullOrder.findIndex((id) => id === overIdStr);
+      const fromIndex = fullOrder.indexOf(figIdStr);
+      const toIndex = fullOrder.indexOf(overIdStr);
 
       if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
         const reordered = [...fullOrder];

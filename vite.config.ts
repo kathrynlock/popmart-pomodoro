@@ -22,9 +22,6 @@ const presetRulesOff = off(
   'typescript/array-type',
   'unicorn/consistent-function-scoping',
   'unicorn/numeric-separators-style',
-  'unicorn/prefer-array-index-of',
-  'unicorn/prefer-number-properties',
-  'unicorn/prefer-string-replace-all',
   '@nkzw/no-instanceof',
   // Unparsed data is `unknown` here until something checks it.
   'quality/no-unknown-returns',
@@ -36,31 +33,22 @@ export default defineConfig({
   fmt: { ignorePatterns, singleQuote: true },
   lint: {
     extends: [cloudflareLint],
-    env: cloudflareLint.env,
-    ignorePatterns: [...cloudflareLint.ignorePatterns, ...ignorePatterns],
-    plugins: ['react', 'typescript', 'oxc'],
+    env: cloudflareLint.env, // `extends` leaves this out
+    ignorePatterns,
     rules: {
       ...presetRulesOff,
       eqeqeq: ['error', 'always', { null: 'ignore' }],
-      'react/rules-of-hooks': 'error',
       'react/only-export-components': [
-        'warn',
+        'error',
         {
           allowConstantExport: true,
+          // AppContext's hooks sit beside its provider, so editing that file reloads the page.
+          allowExportNames: ['useAppActions', 'useAppDispatch', 'useAppState'],
         },
       ],
       'vite-plus/prefer-vite-plus-imports': 'error',
     },
-    options: {
-      typeAware: true,
-      typeCheck: true,
-    },
-    jsPlugins: [
-      {
-        name: 'vite-plus',
-        specifier: 'vite-plus/oxlint-plugin',
-      },
-    ],
+    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
   },
   plugins: [
     stylex({ enableFontSizePxToRem: true, styleResolution: 'application-order' }),

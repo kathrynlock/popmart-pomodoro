@@ -626,7 +626,7 @@ test('every button and field has its own name, a heading above it and room to ta
         .map((element) => {
           const { width, height } = element.getBoundingClientRect();
           const words = (element.ariaLabel ?? element.labels?.[0]?.textContent ?? element.innerText)
-            .replace(/\s+/g, ' ')
+            .replaceAll(/\s+/g, ' ')
             .trim();
           return { words, size: Math.min(width, height), off: element.disabled };
         }),
@@ -777,7 +777,9 @@ test('text grows with the browser’s own text size, and nothing is cut off', as
   await page.setViewportSize({ width: 390, height: 700 });
   const button = (name) => page.getByRole('button', { name });
   const size = () =>
-    button('start session').evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    button('start session').evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).fontSize),
+    );
   const before = await size();
   await page.addInitScript(() => {
     addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%'));

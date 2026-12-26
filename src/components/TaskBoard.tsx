@@ -54,7 +54,7 @@ export function TaskBoard() {
   const handleDragStart = ({ active }: DragStartEvent) => {
     const taskIdStr = String(active.id);
     if (taskIdStr.startsWith('task-')) {
-      const taskId = parseInt(taskIdStr.replace('task-', ''));
+      const taskId = Number.parseInt(taskIdStr.replace('task-', ''));
       const task = tasks.find((t) => t.id === taskId);
       setDraggedTaskId(taskId);
       setDraggedTaskData(task ?? null);
@@ -84,7 +84,7 @@ export function TaskBoard() {
     }
     // Check if over a task
     else if (overIdStr.startsWith('task-')) {
-      targetTaskId = parseInt(overIdStr.replace('task-', ''));
+      targetTaskId = Number.parseInt(overIdStr.replace('task-', ''));
       const overTask = tasks.find((t) => t.id === targetTaskId);
       if (overTask) {
         targetStatus = overTask.status;
