@@ -179,7 +179,7 @@ const styles = stylex.create({
     background: '#fff',
     color: {
       default: '#765F80',
-      ':hover': '#B83D78',
+      ':hover': { default: null, [breakpoints.mouse]: '#B83D78' },
     },
     fontSize: '19px',
     fontWeight: 900,

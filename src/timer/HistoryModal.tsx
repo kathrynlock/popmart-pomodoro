@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { useState } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { formatDuration, summarize } from './history';
 import type { FocusSession } from '../state/types';
@@ -29,6 +30,7 @@ export function HistoryModal() {
 
 function History({ sessions }: { sessions: FocusSession[] }) {
   const { days, tasks, today, total } = summarize(sessions);
+  const [picked, setPicked] = useState<number | null>(null);
   if (total === 0) {
     return (
       <p {...stylex.props(styles.empty)}>
@@ -40,6 +42,17 @@ function History({ sessions }: { sessions: FocusSession[] }) {
   }
 
   const longest = Math.max(...days.map(({ seconds }) => seconds));
+  const summaries = days.map(({ date, seconds, sessions: count }) => {
+    const day = date.toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
+    const amount = count
+      ? `${formatDuration(seconds)} in ${count} ${count === 1 ? 'session' : 'sessions'}`
+      : 'no sessions';
+    return `${day}: ${amount}`;
+  });
   return (
     <>
       <div {...stylex.props(styles.totals)}>
@@ -48,35 +61,48 @@ function History({ sessions }: { sessions: FocusSession[] }) {
       </div>
 
       <ol aria-label="focus time each day" {...stylex.props(styles.chart)}>
-        {days.map(({ date, seconds, sessions: count }, index) => {
+        {days.map(({ date, seconds }, index) => {
           const isToday = index === days.length - 1;
-          const summary = `${date.toLocaleDateString(undefined, {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-          })}: ${
-            count
-              ? `${formatDuration(seconds)} in ${count} ${count === 1 ? 'session' : 'sessions'}`
-              : 'no sessions'
-          }`;
           return (
-            <li key={index} aria-label={summary} title={summary} {...stylex.props(styles.day)}>
-              <span aria-hidden {...stylex.props(styles.plot)}>
-                {seconds > 0 && (
-                  <>
-                    <span {...stylex.props(styles.value)}>{Math.round(seconds / 60)}</span>
-                    <span {...stylex.props(styles.bar, bars.height(seconds / longest))} />
-                  </>
-                )}
-              </span>
-              <span aria-hidden {...stylex.props(styles.weekday, isToday && styles.today)}>
-                {isToday ? 'today' : date.toLocaleDateString(undefined, { weekday: 'short' })}
-              </span>
+            <li key={index} {...stylex.props(styles.day)}>
+              <button
+                onClick={() => setPicked(picked === index ? null : index)}
+                aria-label={summaries[index]}
+                aria-pressed={picked === index}
+                title={summaries[index]}
+                {...stylex.props(styles.dayButton)}
+              >
+                <span {...stylex.props(styles.plot)}>
+                  {seconds > 0 && (
+                    <>
+                      <span {...stylex.props(styles.value)}>{Math.round(seconds / 60)}</span>
+                      <span
+                        {...stylex.props(
+                          styles.bar,
+                          picked === index && styles.pickedBar,
+                          bars.height(seconds / longest),
+                        )}
+                      />
+                    </>
+                  )}
+                </span>
+                <span
+                  {...stylex.props(
+                    styles.weekday,
+                    isToday && styles.today,
+                    picked === index && styles.picked,
+                  )}
+                >
+                  {isToday ? 'today' : date.toLocaleDateString(undefined, { weekday: 'short' })}
+                </span>
+              </button>
             </li>
           );
         })}
       </ol>
-      <div {...stylex.props(styles.unit)}>minutes a day</div>
+      <div {...stylex.props(styles.unit)}>
+        {picked === null ? 'minutes a day' : summaries[picked]}
+      </div>
 
       <h2 {...stylex.props(styles.eyebrow, styles.tasksHeading)}>what you worked on</h2>
       <ul {...stylex.props(styles.tasks)}>
@@ -152,6 +178,13 @@ const styles = stylex.create({
     flex: 1,
     minWidth: 0,
   },
+  dayButton: {
+    border: 'none',
+    cursor: 'pointer',
+    background: 'transparent',
+    padding: 0,
+    width: '100%',
+  },
   plot: {
     display: 'flex',
     flexDirection: 'column',
@@ -171,6 +204,9 @@ const styles = stylex.create({
     borderRadius: '4px 4px 0 0',
     background: '#C46A96',
   },
+  pickedBar: {
+    background: '#8E3F66',
+  },
   weekday: {
     display: 'block',
     marginTop: '6px',
@@ -182,6 +218,11 @@ const styles = stylex.create({
   today: {
     color: '#4A3B52',
     fontWeight: 900,
+  },
+  picked: {
+    color: '#8E3F66',
+    fontWeight: 900,
+    textDecoration: 'underline',
   },
   unit: {
     marginTop: '4px',

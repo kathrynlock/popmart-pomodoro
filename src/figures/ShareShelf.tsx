@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useRef, useState } from 'react';
 
 export function ShareShelf({ ids, offShelf }: { ids: string[]; offShelf: string[] }) {
@@ -87,10 +88,18 @@ const styles = stylex.create({
     padding: '12px',
     marginTop: '12px',
     cursor: 'pointer',
-    backgroundColor: { default: '#FFB8D6', ':hover': '#F5A0C4' },
+    backgroundColor: {
+      default: '#FFB8D6',
+      ':hover': { default: null, [breakpoints.mouse]: '#F5A0C4' },
+    },
     fontWeight: 900,
   },
-  secondary: { backgroundColor: { default: '#EDE3F8', ':hover': '#E1D0F5' } },
+  secondary: {
+    backgroundColor: {
+      default: '#EDE3F8',
+      ':hover': { default: null, [breakpoints.mouse]: '#E1D0F5' },
+    },
+  },
   cancel: {
     cursor: 'pointer',
     marginTop: '18px',
@@ -104,7 +113,7 @@ const styles = stylex.create({
     background: 'transparent',
     color: {
       default: '#855425',
-      ':hover': '#5F3A16',
+      ':hover': { default: null, [breakpoints.mouse]: '#5F3A16' },
     },
     fontWeight: 900,
     fontSize: '14px',

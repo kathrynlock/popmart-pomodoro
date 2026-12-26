@@ -1,6 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
 import { useAppActions, useAppState } from '../state/AppContext';
-import { canNotify, needsHomeScreen, notifyAllowed, notifyBlocked, playChime } from './alerts';
+import {
+  canNotify,
+  inHomeScreenApp,
+  needsHomeScreen,
+  notifyAllowed,
+  notifyBlocked,
+  playChime,
+  thisDevice,
+} from './alerts';
 import { Section } from './Section';
 import { sessionStyles } from './sessionStyles';
 
@@ -42,7 +50,9 @@ export function AlertSettings() {
       </div>
       {state.notify && notifyBlocked() && (
         <div {...stylex.props(sessionStyles.note)}>
-          your browser is blocking notifications — you can allow them in its site settings
+          {inHomeScreenApp
+            ? `notifications are off for Focus Friends — you can allow them in your ${thisDevice}'s settings`
+            : 'your browser is blocking notifications — you can allow them in its site settings'}
         </div>
       )}
       {needsHomeScreen && state.account !== null && (

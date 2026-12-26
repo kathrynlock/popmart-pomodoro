@@ -55,7 +55,6 @@ const styles = stylex.create({
     gap: '2px',
     padding: '0 6px',
     flexShrink: 0,
-    touchAction: 'manipulation',
   },
   grabbing: {
     cursor: 'grabbing',

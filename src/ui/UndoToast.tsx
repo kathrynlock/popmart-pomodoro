@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { offerUndo, useUndoOffer } from './undo';
 
@@ -116,7 +117,10 @@ const styles = stylex.create({
     cursor: 'pointer',
     borderRadius: '13px',
     padding: '9px 14px',
-    background: { default: 'transparent', ':hover': 'rgba(255, 255, 255, 0.14)' },
+    background: {
+      default: 'transparent',
+      ':hover': { default: null, [breakpoints.mouse]: 'rgba(255, 255, 255, 0.14)' },
+    },
     color: '#FFD1E4',
     fontSize: '14px',
     fontWeight: 900,

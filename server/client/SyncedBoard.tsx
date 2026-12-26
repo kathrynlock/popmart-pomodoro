@@ -4,6 +4,7 @@ import { useFateClient, useLiveView, useRequest, view } from 'react-fate';
 import { VoidFateClient } from 'void-fate/react';
 import { onReturn } from '../../src/state/onReturn.ts';
 import { LocalBoardProvider } from '../../src/board/GuestBoard.tsx';
+import { thisDevice } from '../../src/timer/alerts.ts';
 import { storage } from '../../src/state/storage.ts';
 import type { TaskBoard } from '../fate/server.ts';
 import { AccountBar } from './AccountBar.tsx';
@@ -137,8 +138,8 @@ function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: Sync
             onClick={() => void guestImport.start()}
             {...stylex.props(barStyles.pillButton)}
           >
-            bring over {guestImport.count} {guestImport.count === 1 ? 'task' : 'tasks'} from this
-            browser
+            bring over {guestImport.count} {guestImport.count === 1 ? 'task' : 'tasks'} from this{' '}
+            {thisDevice}
           </button>
         )}
       </AccountBar>

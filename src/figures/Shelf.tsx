@@ -2,10 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 import { useState } from 'react';
 import {
   DndContext,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
   closestCorners,
   DragOverlay,
   type DragMoveEvent,
@@ -18,6 +14,7 @@ import { ShareShelf } from './ShareShelf';
 import { ShelfFigure } from './ShelfFigure';
 import { ShelfItem } from './ShelfItem';
 import type { OwnedFigure } from '../state/types';
+import { useDragSensors } from '../ui/useDragSensors';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function Shelf({ canShare }: { canShare: boolean }) {
@@ -39,16 +36,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
       .map((f) => f.id),
   );
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      // A press that moves less than this is a click, which opens the figure's details.
-      activationConstraint: {
-        distance: 4,
-      },
-    }),
-    // A swipe scrolls the shelf, so moving a figure by touch takes a short hold first.
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
-  );
+  const sensors = useDragSensors(4);
 
   const handleDragStart = ({ active }: DragStartEvent) => {
     const figIdStr = String(active.id);
@@ -179,6 +167,9 @@ const styles = stylex.create({
     color: '#855425',
   },
   links: {
+    // In front of the figures below, which would cover part of where a finger can tap.
+    position: 'relative',
+    zIndex: 1,
     display: 'flex',
     flexWrap: 'wrap',
     justifyContent: 'flex-end',
@@ -193,7 +184,7 @@ const styles = stylex.create({
     background: 'transparent',
     color: {
       default: '#855425',
-      ':hover': '#5F3A16',
+      ':hover': { default: null, [breakpoints.mouse]: '#5F3A16' },
     },
     fontWeight: 900,
     fontSize: '14px',

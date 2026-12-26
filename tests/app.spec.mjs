@@ -479,32 +479,6 @@ test('a blind box loads its figure while it shakes and shows it only at the reve
   expect(revealed.collection['ny-secret'] ?? 0).toBe((before.collection['ny-secret'] ?? 0) + 1);
 });
 
-test.describe('on a phone', () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-
-  test('holding a box shows who could be inside, and only a tap opens it', async ({ page }) => {
-    await page.getByRole('button', { name: /^open your blind boxes/ }).click();
-    const box = page.getByTitle(/^open a/).first();
-    const inside = page.getByText('who could be inside');
-    await expect(page.getByText("hold a box to see who's inside")).toBeVisible();
-
-    const { x, y, width, height } = await box.boundingBox();
-    const touch = await page.context().newCDPSession(page);
-    const send = (type, touchPoints) =>
-      touch.send('Input.dispatchTouchEvent', { type, touchPoints });
-    await send('touchStart', [{ x: x + width / 2, y: y + height / 3 }]);
-    await expect(inside).toBeVisible();
-    await send('touchEnd', []);
-    // Browsers imitate a mouse when a finger lifts, and that mouse can leave the box again.
-    await page.waitForTimeout(300);
-    await box.dispatchEvent('mouseout');
-    await expect(inside).toBeVisible();
-
-    await box.tap();
-    await expect(page.getByText('hold tight…')).toBeVisible();
-  });
-});
-
 test('opens an existing saved board in order and keeps new edits', async ({ page }) => {
   await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('focus-friends-state'));
@@ -573,7 +547,7 @@ test('can be installed as an app with its own icon', async ({ page }) => {
 
 const historyWindow = (page) => page.getByRole('dialog', { name: 'focus history' });
 const days = (page) =>
-  historyWindow(page).getByRole('list', { name: 'focus time each day' }).getByRole('listitem');
+  historyWindow(page).getByRole('list', { name: 'focus time each day' }).getByRole('button');
 
 async function finishSession(page, minutes) {
   await page.getByRole('button', { name: `${minutes} min`, exact: true }).click();
@@ -659,6 +633,9 @@ test('the focus history adds up the last seven days', async ({ page }) => {
   await expect(days(page).first()).toHaveAccessibleName(/: 50 min in 1 session$/);
   await expect(days(page).nth(5)).toHaveAccessibleName(/: 50 min in 2 sessions$/);
   await expect(days(page).last()).toHaveAccessibleName(/: no sessions$/);
+  await expect(history.getByText('minutes a day')).toBeVisible();
+  await days(page).nth(5).click();
+  await expect(history.getByText(/: 50 min in 2 sessions$/)).toBeVisible();
   await expect(history.getByText('Too old')).toHaveCount(0);
   await expect(history.getByRole('listitem').filter({ hasText: 'Write' })).toContainText(
     '1 h 15 min',
@@ -1263,6 +1240,22 @@ test('picking another figure of a set moves the keyboard to it', async ({ page }
   ).toBeFocused();
 });
 
+// Playwright can tap, but not hold or swipe.
+async function finger(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  return {
+    down: (x, y) => send('touchStart', [{ x, y }]),
+    move: (x, y) => send('touchMove', [{ x, y }]),
+    up: () => send('touchEnd', []),
+  };
+}
+
+const settled = (dialog) =>
+  dialog.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
 
@@ -1297,21 +1290,16 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     // A hold picks a figure up; a swipe scrolls the shelf and moves nothing.
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type, x, y) =>
-      cdp.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
-      });
+    const touch = await finger(page);
     const middle = async (item) => {
       const { x, y, width, height } = await item.boundingBox();
       return [x + width / 2, y + height / 2];
     };
     const drag = async (hold) => {
       const [x, y] = await middle(items.nth(2));
-      await touch('touchStart', x, y);
+      await touch.down(x, y);
       await page.waitForTimeout(hold);
-      for (let step = 1; step <= 12; step++) await touch('touchMove', x - step * 12, y);
+      for (let step = 1; step <= 12; step++) await touch.move(x - step * 12, y);
       if (hold) {
         // The five on the shelf and the one in the air, which stays the same size.
         const images = page.locator('section').filter({ hasText: 'my shelf' }).locator('img');
@@ -1319,7 +1307,7 @@ test.describe('on a phone', () => {
         const widths = await images.evaluateAll((all) => all.map((img) => img.offsetWidth));
         expect(new Set(widths).size).toBe(1);
       }
-      await touch('touchEnd');
+      await touch.up();
     };
     const row = items.first().locator('..');
     // The hold comes first. After a swipe the shelf coasts, and a scripted jump back to the start
@@ -1345,9 +1333,7 @@ test.describe('on a phone', () => {
     for (const opener of [null, /view my collection/]) {
       if (opener) await page.getByRole('button', { name: opener }).tap();
       const close = dialog.getByRole('button', { name: 'close' });
-      await dialog.evaluate((element) =>
-        Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
-      );
+      await settled(dialog);
       const top = (await close.boundingBox()).y;
       await dialog.locator('.ff-scroll').evaluate((element) => (element.scrollTop = 240));
       await expect(close).toBeInViewport({ ratio: 1 });
@@ -1364,6 +1350,137 @@ test.describe('on a phone', () => {
       await close.tap();
       await expect(dialog).toHaveCount(0);
     }
+  });
+
+  test('holding a box shows who could be inside, and only a tap opens it', async ({ page }) => {
+    await page.getByRole('button', { name: /^open your blind boxes/ }).tap();
+    const dialog = page.getByRole('dialog');
+    await settled(dialog);
+    const boxes = dialog.getByTitle(/^open a/);
+    const box = boxes.first();
+    const inside = page.getByText('who could be inside');
+    await expect(page.getByText("hold a box to see who's inside")).toBeVisible();
+
+    const { x, y, width, height } = await box.boundingBox();
+    expect((await boxes.nth(1).boundingBox()).y).toBe(y); // side by side
+
+    const touch = await finger(page);
+    await touch.down(x + width / 2, y + height / 3);
+    await expect(inside).toBeVisible();
+    await touch.up();
+    // Browsers imitate a mouse when a finger lifts, and that mouse can leave the box again.
+    await page.waitForTimeout(300);
+    await box.dispatchEvent('mouseout');
+    await expect(inside).toBeVisible();
+
+    await box.tap();
+    await expect(page.getByText('hold tight…')).toBeVisible();
+  });
+
+  test('a held task moves with the finger, and a swipe scrolls the board', async ({ page }) => {
+    const touch = await finger(page);
+    const board = page.locator('main');
+    const task = card(page, 'Sketch the onboarding flow');
+    const swipe = async (hold, dy) => {
+      const { x, y } = await task.boundingBox();
+      await touch.down(x + 90, y + 20);
+      await page.waitForTimeout(hold);
+      for (let step = 1; step <= 15; step++) {
+        await touch.move(x + 90, y + 20 + (dy * step) / 15);
+        await page.waitForTimeout(16);
+      }
+      await touch.up();
+    };
+    const cards = board.getByRole('group');
+    const order = () => cards.evaluateAll((all) => all.map((element) => element.ariaLabel));
+    const before = await order();
+
+    await swipe(0, -100);
+    await expect.poll(() => board.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+    expect(await order()).toEqual(before);
+
+    await page.reload();
+    await swipe(400, 120);
+    await expect.poll(order).not.toEqual(before);
+    expect(new Set(await order())).toEqual(new Set(before));
+    expect(await page.evaluate(() => getSelection().toString())).toBe('');
+  });
+
+  test('every button is easy to tap, and none keeps a hover look', async ({ page }) => {
+    // Taps up to 21px from a button's middle reach it, unless it's scrolled out of sight.
+    const check = async (scope, where) => {
+      const missed = await scope.evaluate((root) =>
+        [...root.querySelectorAll('button')]
+          .filter((button) => button.checkVisibility() && !button.disabled)
+          .flatMap((button) => {
+            button.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const { left, top, width, height } = button.getBoundingClientRect();
+            const [x, y] = [left + width / 2, top + height / 2];
+            return [
+              [0, -21],
+              [0, 21],
+              [-21, 0],
+              [21, 0],
+            ]
+              .filter(([dx, dy]) => {
+                const hit = document.elementFromPoint(x + dx, y + dy);
+                return hit?.closest('button') !== button;
+              })
+              .map(([dx, dy]) => `${button.ariaLabel ?? button.innerText} at ${dx}, ${dy}`);
+          }),
+      );
+      expect(missed, where).toEqual([]);
+    };
+    const dialog = page.getByRole('dialog');
+    await check(page.locator('body'), 'the page');
+    for (const name of [
+      'start session',
+      'add a task',
+      /^open your blind boxes/,
+      'focus history',
+      /view my collection/,
+      'Genesis',
+    ]) {
+      await page.getByRole('button', { name }).tap();
+      await settled(dialog);
+      await check(dialog, String(name));
+      if (name === 'start session') {
+        await dialog.getByRole('button', { name: /pomodoro/ }).tap();
+        await check(dialog, 'pomodoro');
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    }
+
+    const sticky = await page.evaluate(() => {
+      const hovers = (rules) =>
+        [...rules].flatMap((rule) => {
+          if (rule.media && !matchMedia(rule.media.mediaText).matches) return [];
+          return [
+            ...(rule.selectorText?.includes(':hover') ? [rule.cssText] : []),
+            ...hovers(rule.cssRules ?? []),
+          ];
+        });
+      return [...document.styleSheets].flatMap((sheet) => hovers(sheet.cssRules));
+    });
+    expect(sticky).toEqual([]);
+  });
+
+  test('the screen stays on while the timer runs', async ({ page }) => {
+    await page.evaluate(() => {
+      window.awake = 0;
+      navigator.wakeLock.request = async () => {
+        window.awake++;
+        return { release: async () => void window.awake-- };
+      };
+    });
+    const awake = () => page.evaluate(() => window.awake);
+    await page.getByRole('button', { name: 'start session' }).tap();
+    expect(await awake()).toBe(0);
+    await page.getByRole('button', { name: /^start · / }).tap();
+    await expect.poll(awake).toBe(1);
+    await page.getByRole('button', { name: 'pause' }).tap();
+    await expect.poll(awake).toBe(0);
   });
 });
 

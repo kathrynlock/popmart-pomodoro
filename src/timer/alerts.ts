@@ -58,6 +58,16 @@ export async function playChime(): Promise<void> {
 // They also refuse `new Notification`. iPads call themselves Macs, but Macs have no touch screen.
 const isMobile =
   navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Macintosh/.test(navigator.userAgent);
+
+// What to call the thing in someone's hands, or on their desk.
+export const thisDevice = !isMobile
+  ? 'browser'
+  : /iPhone|Android.*Mobile/.test(navigator.userAgent)
+    ? 'phone'
+    : 'tablet';
+// Opened from the Home Screen, the app has its own place in the phone's settings.
+export const inHomeScreenApp = isMobile && matchMedia('(display-mode: standalone)').matches;
+
 const canNotifyHere = 'Notification' in window && !isMobile;
 
 // So on a phone the server sends the alert (server/alerts.ts), which reaches it locked or closed. That

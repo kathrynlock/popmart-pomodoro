@@ -62,7 +62,10 @@ const styles = stylex.create({
     // A window taller than the screen scrolls from its top edge.
     alignItems: 'safe center',
     justifyContent: 'center',
-    padding: '20px',
+    overscrollBehavior: 'contain',
+    paddingTop: 'max(20px, env(safe-area-inset-top))',
+    paddingBottom: 'max(20px, env(safe-area-inset-bottom))',
+    paddingInline: '20px',
     color: 'inherit',
     backgroundColor: 'rgba(74, 59, 82, 0.36)',
     backdropFilter: 'blur(3px)',

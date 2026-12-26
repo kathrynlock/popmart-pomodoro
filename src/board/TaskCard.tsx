@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import { useRef, useLayoutEffect } from 'react';
 import type { ClientRect } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
@@ -142,6 +143,10 @@ const styles = stylex.create({
     boxShadow: '0 6px 16px rgba(74, 59, 82, 0.09)',
     border: '2px solid #FBF6FA',
     cursor: 'grab',
+    // Holding a card picks it up, so it shouldn't select the text.
+    WebkitTouchCallout: 'none',
+    WebkitUserSelect: 'none',
+    userSelect: 'none',
     animation: 'none',
     position: 'relative',
   },
@@ -153,6 +158,8 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'flex-start',
     gap: '10px',
+    // Without a note, this keeps the × a finger away from the buttons below.
+    minHeight: { default: null, [breakpoints.mobile]: '32px' },
   },
   dot: {
     flex: 'none',
@@ -191,7 +198,7 @@ const styles = stylex.create({
     background: 'transparent',
     color: {
       default: '#9B84A6',
-      ':hover': '#B83D78',
+      ':hover': { default: null, [breakpoints.mouse]: '#B83D78' },
     },
     fontSize: '16px',
     fontWeight: 900,

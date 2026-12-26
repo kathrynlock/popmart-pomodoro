@@ -49,6 +49,7 @@ export function AddTaskModal() {
           <input
             id="new-task-title"
             type="text"
+            enterKeyHint="done"
             maxLength={TITLE_LIMIT}
             value={state.newTaskTitle}
             onChange={(e) => updateNewTask(e.target.value, undefined)}

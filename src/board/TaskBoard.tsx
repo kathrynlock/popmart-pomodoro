@@ -2,9 +2,6 @@ import * as stylex from '@stylexjs/stylex';
 import { useRef, useState } from 'react';
 import {
   DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
   closestCorners,
   DragOverlay,
   type ClientRect,
@@ -21,6 +18,7 @@ import { useAppDispatch } from '../state/AppContext';
 import { ColumnLinks } from './ColumnLinks';
 import { TaskColumn } from './TaskColumn';
 import { TaskCard, type Landing } from './TaskCard';
+import { useDragSensors } from '../ui/useDragSensors';
 import { breakpoints } from '../styles/breakpoints.stylex';
 
 export function TaskBoard() {
@@ -42,13 +40,7 @@ export function TaskBoard() {
     noteMove(id, status);
   });
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-  );
+  const sensors = useDragSensors(8);
 
   const handleDragStart = ({ active }: DragStartEvent) => {
     const taskIdStr = String(active.id);
