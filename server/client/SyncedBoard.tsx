@@ -13,6 +13,7 @@ import { PhoneAlerts } from './PhoneAlerts.tsx';
 import { boardPersistence, durableMutations } from './savedBoard.ts';
 import { TimerSync } from './TimerSync.tsx';
 import { useBoardChanges } from './useBoardChanges.ts';
+import { useGuestImport } from './useGuestImport.ts';
 
 type AccountClient = ReturnType<typeof createFateClient>;
 
@@ -23,27 +24,6 @@ const boardRequest = {
 };
 
 const timerView = view<TaskBoard>()({ timer: true });
-
-const GUEST_BOARD_KEY = 'focus-friends-guest-board';
-
-function readGuestBoardId() {
-  try {
-    return localStorage.getItem(GUEST_BOARD_KEY);
-  } catch {
-    return null;
-  }
-}
-
-// The id is stored before the import is sent, so a retry after a lost response reuses it.
-function rememberGuestBoardId() {
-  const id = readGuestBoardId() ?? crypto.randomUUID();
-  try {
-    localStorage.setItem(GUEST_BOARD_KEY, id);
-  } catch {
-    // Without storage there is no guest board to import.
-  }
-  return id;
-}
 
 const persist = { maxAge: boardPersistence.maxAge };
 
@@ -93,9 +73,6 @@ function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: Sync
   useRequest(boardRequest, { mode: 'stale-while-revalidate', persist });
   const board = useLiveView(boardRequest.board.view, boardRef);
   const [notice, setNotice] = useState<string | null>(null);
-  const [guestTasks] = useState(() => storage.getTasks());
-  const [guestBoardId, setGuestBoardId] = useState(readGuestBoardId);
-  const [importing, setImporting] = useState(false);
 
   const { board: shown, waiting } = useBoardChanges({
     client,
@@ -124,28 +101,15 @@ function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: Sync
     void refreshBoard(client);
   }, [client, offline]);
 
-  const importGuest = async () => {
-    if (!guestTasks) return;
-    const importId = rememberGuestBoardId();
-    setGuestBoardId(importId);
-    setImporting(true);
-    try {
-      const { error } = await client.mutations.board.importGuest({
-        input: { importId, tasks: guestTasks },
-        view: boardRequest.board.view,
-      });
-      if (error) setNotice(error.message);
-    } catch (error) {
-      console.error('Guest import failed:', error);
-      setNotice("Couldn't reach the sync server, so your tasks weren't brought over yet.");
+  const guestImport = useGuestImport({
+    imported: board.guestImports,
+    onRefused: setNotice,
+    onUnreachable: () => {
       onSessionLost();
-      await refreshBoard(client);
-    }
-    setImporting(false);
-  };
-
-  const canImport =
-    !!guestTasks?.length && !(guestBoardId && board.guestImports.includes(guestBoardId));
+      return refreshBoard(client);
+    },
+    send: (input) => client.mutations.board.importGuest({ input, view: boardRequest.board.view }),
+  });
 
   return (
     <>
@@ -157,13 +121,13 @@ function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: Sync
         onRetry={onSessionLost}
         waiting={waiting}
       >
-        {canImport && !offline && (
+        {guestImport && !offline && (
           <button
-            disabled={importing}
-            onClick={() => void importGuest()}
+            disabled={guestImport.importing}
+            onClick={() => void guestImport.start()}
             {...stylex.props(barStyles.pillButton)}
           >
-            bring over {guestTasks.length} {guestTasks.length === 1 ? 'task' : 'tasks'} from this
+            bring over {guestImport.count} {guestImport.count === 1 ? 'task' : 'tasks'} from this
             browser
           </button>
         )}

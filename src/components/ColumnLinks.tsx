@@ -2,13 +2,14 @@ import * as stylex from '@stylexjs/stylex';
 import { columnHeadingId, columns, TASK_ORDER } from '../data/columns';
 import type { Task, TaskStatus } from '../types';
 import { breakpoints } from '../styles/breakpoints.stylex';
+import { prefersReducedMotion } from '../services/motion';
 
 // A phone stacks the columns, so the lower ones start off screen. This says what's in each one and
 // goes there.
 export function ColumnLinks({ tasks }: { tasks: readonly Task[] }) {
   const goTo = (status: TaskStatus) => {
     const heading = document.getElementById(columnHeadingId(status));
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const smooth = !prefersReducedMotion();
     heading
       ?.closest('section')
       ?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });

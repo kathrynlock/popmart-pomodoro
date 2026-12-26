@@ -488,6 +488,30 @@ export function useAppDispatch() {
 
 export function useAppActions() {
   const { dispatch, state } = useAppState();
+  const { sessionMode, timerMins, pomoWork } = state;
+
+  const startSession = (work: number) => {
+    // Unless one came in from another device while this window was open.
+    if (!state.timer.active) {
+      dispatch({
+        type: 'SET_TIMER',
+        now: Date.now(),
+        payload: {
+          id: crypto.randomUUID(),
+          mode: sessionMode,
+          phase: 'work',
+          total: work,
+          left: work,
+          running: true,
+          active: true,
+          work,
+          brk: sessionMode === 'pomodoro' ? state.pomoBreak * 60 : 0,
+          box: state.sessionBox,
+        },
+      });
+    }
+    dispatch({ type: 'TOGGLE_SESSION_POPUP' });
+  };
 
   return {
     closeAddTask: () => dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: false } }),
@@ -575,70 +599,8 @@ export function useAppActions() {
           active: true,
         },
       }),
-    startSession: () => {
-      // One came in from another device while this window was open.
-      if (state.timer.active) return dispatch({ type: 'TOGGLE_SESSION_POPUP' });
-      if (state.sessionMode === 'timer') {
-        const secs = state.timerMins * 60;
-        dispatch({
-          type: 'SET_TIMER',
-          now: Date.now(),
-          payload: {
-            id: crypto.randomUUID(),
-            mode: 'timer',
-            phase: 'work',
-            total: secs,
-            left: secs,
-            running: true,
-            active: true,
-            work: secs,
-            brk: 0,
-            box: state.sessionBox,
-          },
-        });
-      } else {
-        const workSecs = state.pomoWork * 60;
-        dispatch({
-          type: 'SET_TIMER',
-          now: Date.now(),
-          payload: {
-            id: crypto.randomUUID(),
-            mode: 'pomodoro',
-            phase: 'work',
-            total: workSecs,
-            left: workSecs,
-            running: true,
-            active: true,
-            work: workSecs,
-            brk: state.pomoBreak * 60,
-            box: state.sessionBox,
-          },
-        });
-      }
-      dispatch({ type: 'TOGGLE_SESSION_POPUP' });
-    },
-    peekSession: () => {
-      if (state.timer.active) return dispatch({ type: 'TOGGLE_SESSION_POPUP' });
-      const workSecs = 10;
-      const breakSecs = state.sessionMode === 'pomodoro' ? state.pomoBreak * 60 : 0;
-      dispatch({
-        type: 'SET_TIMER',
-        now: Date.now(),
-        payload: {
-          id: crypto.randomUUID(),
-          mode: state.sessionMode,
-          phase: 'work',
-          total: workSecs,
-          left: workSecs,
-          running: true,
-          active: true,
-          work: workSecs,
-          brk: breakSecs,
-          box: state.sessionBox,
-        },
-      });
-      dispatch({ type: 'TOGGLE_SESSION_POPUP' });
-    },
+    startSession: () => startSession((sessionMode === 'timer' ? timerMins : pomoWork) * 60),
+    peekSession: () => startSession(10),
     closeComplete: () =>
       dispatch({ type: 'SET_MODAL', payload: { key: 'showSessionComplete', value: false } }),
     blindBoxShake: () => dispatch({ type: 'BLIND_BOX_SHAKE' }),

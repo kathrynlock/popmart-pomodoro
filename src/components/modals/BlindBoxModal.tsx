@@ -7,6 +7,7 @@ import { prepareSound } from '../../services/alerts';
 import { confetti, sparkles } from '../../services/particles';
 import { largeImg, smallImg } from '../../data/imageSrc';
 import { Modal } from './Modal';
+import { prefersReducedMotion } from '../../services/motion';
 
 const SECRET_REVEAL = {
   confetti: {
@@ -44,7 +45,7 @@ export function BlindBoxModal() {
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight * 0.44;
     const shaking = setInterval(() => sparkles(cx, cy, { count: 6, jitter: 90, power: 3 }), 160);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = prefersReducedMotion();
     setTimeout(
       () => {
         clearInterval(shaking);

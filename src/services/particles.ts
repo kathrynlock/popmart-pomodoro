@@ -1,5 +1,7 @@
 // The confetti and sparkles. One canvas (components/ParticleCanvas.tsx) draws them for the whole app.
 
+import { prefersReducedMotion } from './motion';
+
 interface Particle {
   type: 'conf' | 'spark';
   x: number;
@@ -21,8 +23,6 @@ interface Particle {
 let canvas: HTMLCanvasElement | null = null;
 let frame: number | null = null;
 const particles: Particle[] = [];
-
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The canvas holds a full-screen backing store only while particles are alive. Idle, it is 0x0,
 // which frees that memory.
@@ -114,7 +114,7 @@ export function confetti(
   y: number,
   opts: { count?: number; power?: number; spread?: number; palette?: string[] } = {},
 ) {
-  const count = Math.round((opts.count || 90) * (reducedMotion() ? 0.4 : 1));
+  const count = Math.round((opts.count || 90) * (prefersReducedMotion() ? 0.4 : 1));
   const palette = opts.palette || [
     '#FFCBE1',
     '#F5A0C4',
@@ -162,7 +162,7 @@ export function sparkles(
   opts: { count?: number; power?: number; jitter?: number; colors?: string[] } = {},
 ) {
   const colors = opts.colors || ['#FFF6D6', '#FFE7A8', '#FFCBE1', '#E5D8F2', '#D0E6F7', '#DBF0BA'];
-  const count = Math.round((opts.count || 40) * (reducedMotion() ? 0.4 : 1));
+  const count = Math.round((opts.count || 40) * (prefersReducedMotion() ? 0.4 : 1));
 
   for (let i = 0; i < count; i++) {
     const ang = Math.random() * Math.PI * 2;
