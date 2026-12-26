@@ -26,8 +26,7 @@ jobs:
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      - run: vp run test:catalog
-      - run: vp run test:push
+      - run: vp run test:unit
       # Also generates the server's types, which the check needs and the repo doesn't have.
       - run: vp run build:void-preview
       - run: vp run check

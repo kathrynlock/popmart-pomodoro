@@ -28,6 +28,7 @@ vp run dev                    # the app without sign-in (vp dev) at http://local
 vp run check                  # format, lint, types (vp check) and unused code (knip); runs on every PR
 vp run lint                   # lint only (vp lint)
 vp run dev:void-preview       # the full app with sign-in and sync, on the Void dev server (Node 24)
+vp run test:unit              # unit tests (Vitest), about a second; runs on every PR
 vp run test                   # browser tests for the app without sign-in and the full app (install Chromium once with vp exec playwright install chromium)
 vp run test --project=static  # the app without sign-in only; doesn't start the Void server
 vp run build                  # type-check (tsrs -b) and build of the app without sign-in into .cloudflare/output/
@@ -56,7 +57,7 @@ pull request checks. In **Settings → Actions → General → Workflow permissi
 **Allow GitHub Actions to create and approve pull requests**. The job never approves or merges.
 
 With dependencies installed, run `vp run sync:popmart --dry-run` to preview,
-`vp run sync:popmart` to write new sets locally, and `vp run test:catalog` for offline tests.
+`vp run sync:popmart` to write new sets locally, and `vp run test:unit catalog` for its offline tests.
 
 ## Deploy
 

@@ -50,6 +50,7 @@ export default defineConfig({
     },
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
   },
+  test: { include: ['tests/*.test.{ts,mjs}'] },
   plugins: [
     stylex({ enableFontSizePxToRem: true, styleResolution: 'application-order' }),
     react(),

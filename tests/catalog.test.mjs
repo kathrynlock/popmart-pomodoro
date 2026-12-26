@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
 import sharp from 'sharp';
+import { onTestFinished, test } from 'vite-plus/test';
 import { preview, syncCatalog } from '../scripts/sync-popmart.mjs';
 import { FIGURE_SETS } from '../src/data/figures.ts';
 import { largeImg, smallImg } from '../src/data/imageSrc.ts';
@@ -24,9 +24,9 @@ const details = {
   banners: ['hero', 'family', 'box'].map((name) => ({ url: `${cdn}/${name}` })),
 };
 
-async function fixture(t) {
+async function fixture() {
   const root = await mkdtemp(path.join(tmpdir(), 'nyota-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
   const file = path.join(root, catalog);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, '[]\n');
@@ -49,8 +49,8 @@ function store({ products = [series], info = details, box = image, type = 'image
   };
 }
 
-await test('a dry run previews only new sets and a repeat import never touches saved figures', async (t) => {
-  const { root, file } = await fixture(t);
+test('a dry run previews only new sets and a repeat import never touches saved figures', async () => {
+  const { root, file } = await fixture();
   const request = store({ products: [series, series] });
   const proposed = await syncCatalog({ root, request, dryRun: true });
   assert.equal(await readFile(file, 'utf8'), '[]\n');
@@ -98,8 +98,8 @@ await test('a dry run previews only new sets and a repeat import never touches s
   assert.deepEqual(await readFile(path.join(root, 'public', set.figures[0].img)), image);
 });
 
-await test('a new release preserves an unlisted set and its artwork', async (t) => {
-  const { root, file } = await fixture(t);
+test('a new release preserves an unlisted set and its artwork', async () => {
+  const { root, file } = await fixture();
   const old = {
     id: 'popmart-70',
     name: 'Nyota — Old Set',
@@ -137,15 +137,15 @@ const invalidInputs = {
 };
 
 for (const [reason, change] of Object.entries(invalidInputs)) {
-  await test(`${reason} leaves catalog and artwork untouched`, async (t) => {
-    const { root, file } = await fixture(t);
+  test(`${reason} leaves catalog and artwork untouched`, async () => {
+    const { root, file } = await fixture();
     await assert.rejects(syncCatalog({ root, request: store(change) }));
     assert.deepEqual(await readdir(root), ['src']);
     assert.equal(await readFile(file, 'utf8'), '[]\n');
   });
 }
 
-await test('the bundled catalog uses unique, shareable figure IDs and real local artwork', async () => {
+test('the bundled catalog uses unique, shareable figure IDs and real local artwork', async () => {
   const ids = new Set();
   for (const set of FIGURE_SETS) {
     assert.ok(set.figures.length);
@@ -162,7 +162,7 @@ await test('the bundled catalog uses unique, shareable figure IDs and real local
 });
 
 // `vp run images` makes these, and a catalog sync makes them for new art.
-await test('every figure and box image is hosted here, with its WebP copies at the drawn size', async () => {
+test('every figure and box image is hosted here, with its WebP copies at the drawn size', async () => {
   for (const img of FIGURE_SETS.flatMap((set) => [set.box, ...set.figures.map((f) => f.img)])) {
     assert.match(img, /^\//);
     for (const [copy, size] of [
