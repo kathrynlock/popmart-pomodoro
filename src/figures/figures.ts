@@ -1,6 +1,8 @@
 import type { Figure, FigureSet, Rarity } from '../state/types';
-import syncedSets from './popmartSets.generated.json' with { type: 'json' };
+import importedSets from './importedSets.generated.json' with { type: 'json' };
 
+// The sets written by hand. scripts/sync-popmart.mjs saves newer ones to importedSets.generated.json,
+// and FIGURE_SETS below has both. Saved collections use the figures' IDs, so those can't change.
 export const CURATED_SETS: (FigureSet & { productId: string })[] = [
   {
     id: 'nyota-seasons',
@@ -661,7 +663,7 @@ const toRarity = (text: string): Rarity => (text === 'rare' || text === 'secret'
 
 export const FIGURE_SETS: FigureSet[] = [
   ...CURATED_SETS,
-  ...syncedSets.map((set) => ({
+  ...importedSets.map((set) => ({
     ...set,
     figures: set.figures.map((figure) => ({ ...figure, rarity: toRarity(figure.rarity) })),
   })),

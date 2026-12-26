@@ -32,7 +32,7 @@ on Mondays at 06:23 UTC. To run it manually, select **Sync Pop Mart catalog** in
 on `main`. It skips the import while a catalog pull request is open.
 
 The importer skips known product IDs and matching set names. It only adds new figure and plush
-sets to [the generated catalog](src/figures/popmartSets.generated.json) and saves their artwork under
+sets to [the generated catalog](src/figures/importedSets.generated.json) and saves their artwork under
 `public/`. A rename or removal on Pop Mart leaves earned figures and shared shelf links intact.
 Make corrections to published sets by hand and keep the existing figure IDs.
 

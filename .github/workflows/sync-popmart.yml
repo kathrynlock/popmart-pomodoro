@@ -48,7 +48,7 @@ jobs:
         run: |
           vp install --frozen-lockfile
           vp run sync:popmart
-          if ! git diff --quiet -- src/figures/popmartSets.generated.json; then
+          if ! git diff --quiet -- src/figures/importedSets.generated.json; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -67,7 +67,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add src/figures/popmartSets.generated.json public/boxes/popmart-* public/figures/popmart-*
+          git add src/figures/importedSets.generated.json public/boxes/popmart-* public/figures/popmart-*
           git commit -m 'chore(catalog): add new Nyota sets'
           gh auth setup-git
           git push origin "HEAD:refs/heads/$CATALOG_BRANCH"
