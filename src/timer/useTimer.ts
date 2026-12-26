@@ -4,6 +4,7 @@ import { alertOnce } from './alerts';
 import { endMessage, tabTitle } from './clock';
 import { mergeBoxes } from '../figures/collection';
 import { mergeSessions } from './history';
+import { useScreenAwake } from './useScreenAwake';
 import { onSaveInOtherTab, storage } from '../state/storage';
 
 // Runs the session timer: counts it down, ends it, saves it and shows it in the tab's title.
@@ -12,7 +13,9 @@ export function useTimer(): void {
   useCountdown();
   useTimerEnd();
 
-  const title = tabTitle(useAppState().state);
+  const { state } = useAppState();
+  useScreenAwake(state.timer.running);
+  const title = tabTitle(state);
   useEffect(() => {
     document.title = title;
   }, [title]);

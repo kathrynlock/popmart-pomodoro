@@ -39,7 +39,7 @@ const styles = stylex.create({
   card: {
     display: 'flex',
     borderRadius: '32px',
-    maxHeight: '92vh',
+    maxHeight: '100%',
     overflow: 'hidden',
   },
   width: (width: string) => ({ width }),

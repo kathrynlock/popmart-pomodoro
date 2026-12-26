@@ -284,7 +284,7 @@ const styles = stylex.create({
     transition: 'all 0.12s ease',
   },
   linkRow: {
-    marginTop: '8px',
+    marginTop: { default: '8px', [breakpoints.mobile]: '24px' },
     textAlign: 'center',
   },
   link: {
@@ -299,14 +299,14 @@ const styles = stylex.create({
   peek: {
     color: {
       default: '#765F80',
-      ':hover': '#4A3B52',
+      ':hover': { default: null, [breakpoints.mouse]: '#4A3B52' },
     },
     fontSize: '13px',
   },
   later: {
     color: {
       default: '#765F80',
-      ':hover': '#4A3B52',
+      ':hover': { default: null, [breakpoints.mouse]: '#4A3B52' },
     },
     fontSize: '14px',
   },

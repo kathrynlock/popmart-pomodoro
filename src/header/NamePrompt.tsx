@@ -31,6 +31,7 @@ export function NamePrompt({ onSubmit, onSkip }: NamePromptProps) {
         <input
           id="welcome-name"
           autoFocus
+          enterKeyHint="done"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={30}

@@ -30,7 +30,7 @@ const styles = stylex.create({
     filter: 'drop-shadow(0 9px 6px rgba(74,59,82,.22))',
     transform: {
       default: 'translateY(0)',
-      [stylex.when.ancestor(':hover')]: 'translateY(-6px)',
+      [stylex.when.ancestor(':hover')]: { default: null, [breakpoints.mouse]: 'translateY(-6px)' },
     },
     transition: 'transform 0.2s ease',
   },

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { useBoardLink } from '../board/boardLink';
@@ -169,7 +170,7 @@ const styles = stylex.create({
     background: 'transparent',
     color: {
       default: '#765F80',
-      ':hover': '#4A3B52',
+      ':hover': { default: null, [breakpoints.mouse]: '#4A3B52' },
     },
     fontWeight: 800,
     fontSize: '14px',

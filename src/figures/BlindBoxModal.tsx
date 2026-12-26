@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import {
   type MouseEvent,
   type PointerEvent,
@@ -370,7 +371,7 @@ const styles = stylex.create({
   card: {
     background: 'linear-gradient(180deg, #FFFDF9, #FDF4FA)',
     borderRadius: '32px',
-    padding: '34px 36px 30px',
+    padding: { default: '34px 36px 30px', [breakpoints.mobile]: '34px 20px 20px' },
     width: '520px',
     boxShadow: '0 34px 80px rgba(74, 59, 82, 0.35)',
     textAlign: 'center',
@@ -380,7 +381,9 @@ const styles = stylex.create({
     outline: 'none',
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
-    fontSize: '28px',
+    // Clear of the close button.
+    fontSize: { default: '28px', [breakpoints.mobile]: '24px' },
+    marginInline: { default: null, [breakpoints.mobile]: '20px' },
   },
   readySubtitle: {
     fontSize: '14px',
@@ -390,11 +393,15 @@ const styles = stylex.create({
   },
   sets: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+    gridTemplateColumns: {
+      default: 'repeat(auto-fit, minmax(130px, 1fr))',
+      [breakpoints.mobile]: '1fr 1fr',
+    },
     gap: '14px',
     marginTop: '20px',
-    maxHeight: '380px',
+    maxHeight: 'clamp(200px, 100dvh - 370px, 380px)',
     overflowY: 'auto',
+    overscrollBehavior: 'contain',
     padding: '4px',
   },
   set: {

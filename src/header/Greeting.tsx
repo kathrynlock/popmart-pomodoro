@@ -67,6 +67,7 @@ function NameForm({ name, onClose, onRename }: Required<GreetingProps> & { onClo
       <input
         aria-label="your name"
         autoFocus
+        enterKeyHint="done"
         maxLength={30}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={(event) => event.target.select()}
@@ -95,7 +96,7 @@ const styles = stylex.create({
     border: 'none',
     cursor: 'pointer',
     background: 'transparent',
-    color: { default: '#765F80', ':hover': '#B83D78' },
+    color: { default: '#765F80', ':hover': { default: null, [breakpoints.mouse]: '#B83D78' } },
     fontFamily: 'inherit',
     fontSize: '20px',
     lineHeight: 1,

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useRef } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { FIGURE_SETS } from './figures';
@@ -164,7 +165,7 @@ const styles = stylex.create({
     background: '#FCFAFE',
     transform: {
       default: null,
-      ':hover': 'translateY(-3px)',
+      ':hover': { default: null, [breakpoints.mouse]: 'translateY(-3px)' },
     },
   },
   ownedSecret: {

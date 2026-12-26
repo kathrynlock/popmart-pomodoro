@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex';
+import { breakpoints } from '../styles/breakpoints.stylex';
 import { useEffect, useRef, useState } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { findFigure } from './figures';
@@ -262,7 +263,7 @@ const styles = stylex.create({
     opacity: 1,
     transform: {
       default: null,
-      ':hover': 'translateY(-2px)',
+      ':hover': { default: null, [breakpoints.mouse]: 'translateY(-2px)' },
     },
   },
   setmateClip: {

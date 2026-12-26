@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices as models, expect, test } from '@playwright/test';
 import { expectAccessible } from './axe.mjs';
 
 const password = 'synthetic-password-123';
@@ -15,10 +15,11 @@ async function signOut(page) {
 
 test.afterEach(() => Promise.all(devices.splice(0).map((context) => context.close())));
 
-async function openDevice(browser, save) {
+async function openDevice(browser, save, options) {
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
     reducedMotion: 'reduce',
+    ...options,
   });
   devices.push(context);
   const page = await context.newPage();
@@ -409,7 +410,10 @@ test('importing a guest board appends it once, however often it is retried', asy
     { id: 1, title: 'Guest one', desc: '', status: 'backlog' },
     { id: 2, title: 'Guest two', desc: 'from the phone', status: 'done' },
   ];
-  const phone = await openDevice(browser);
+  const phone = await openDevice(browser, undefined, {
+    hasTouch: true,
+    userAgent: models['iPhone 15'].userAgent,
+  });
   await phone.evaluate((tasks) => {
     const save = JSON.parse(localStorage.getItem('focus-friends-state'));
     localStorage.setItem('focus-friends-state', JSON.stringify({ ...save, tasks }));
@@ -417,7 +421,7 @@ test('importing a guest board appends it once, however often it is retried', asy
   await phone.reload();
   await signIn(phone, email);
 
-  const offer = phone.getByRole('button', { name: 'bring over 2 tasks from this browser' });
+  const offer = phone.getByRole('button', { name: 'bring over 2 tasks from this phone' });
   await offer.click();
   await expect(offer).toHaveCount(0);
   await expect(task(phone, 'Guest two')).toBeVisible();
