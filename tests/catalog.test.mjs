@@ -8,8 +8,26 @@ import { preview, syncCatalog } from '../scripts/sync-popmart.mjs';
 import { FIGURE_SETS } from '../src/figures/figures.ts';
 import { largeImg, smallImg } from '../src/figures/imageSrc.ts';
 
-const catalog = 'src/figures/popmartSets.generated.json';
+const catalog = 'src/figures/importedSets.generated.json';
 const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'pink' } })
+  .jpeg()
+  .toBuffer();
+// A blue box on the plain background Pop Mart uses.
+const boxPhoto = await sharp({
+  create: { width: 40, height: 40, channels: 3, background: '#f5f5f5' },
+})
+  .composite([{ input: { create: { width: 16, height: 24, channels: 3, background: 'blue' } } }])
+  .png()
+  .toBuffer();
+// Half pink and half blue, like a photo of a scene.
+const scene = await sharp({ create: { width: 40, height: 40, channels: 3, background: 'pink' } })
+  .composite([
+    {
+      input: { create: { width: 20, height: 40, channels: 3, background: 'blue' } },
+      left: 0,
+      top: 0,
+    },
+  ])
   .jpeg()
   .toBuffer();
 const cdn = 'https://prod-global-biz.popmart.com';
@@ -21,7 +39,7 @@ const details = {
     { name: 'Hello', type: 1, url: `${cdn}/hello` },
     { name: 'Bye（Secret）', type: 2, url: `${cdn}/bye` },
   ],
-  banners: ['hero', 'family', 'box'].map((name) => ({ url: `${cdn}/${name}` })),
+  banners: ['hero', 'family', 'box', 'display'].map((name) => ({ url: `${cdn}/${name}` })),
 };
 
 async function fixture() {
@@ -39,13 +57,14 @@ function page(pageProps) {
   );
 }
 
-function store({ products = [series], info = details, box = image, type = 'image/jpeg' } = {}) {
+function store({ products = [series], info = details, box = boxPhoto, type = 'image/png' } = {}) {
   return (url) => {
     if (url.endsWith('/collection/nyota'))
       return page({ serverCollectionRaw: { productData: products } });
     if (url.endsWith('/day-out')) return page({ serverSeoData: { commonInfo: info } });
     if (url === cdn + '/box') return new Response(box, { headers: { 'content-type': type } });
-    return new Response(image, { headers: { 'content-type': 'image/jpeg' } });
+    const isScene = url === cdn + '/hero' || url === cdn + '/family';
+    return new Response(isScene ? scene : image, { headers: { 'content-type': 'image/jpeg' } });
   };
 }
 
@@ -70,8 +89,13 @@ test('a dry run previews only new sets and a repeat import never touches saved f
   const body = preview(added, 'https://example.org/public');
   assert.ok(body.includes('[Nyota — Day Out](https://www.popmart.com/us/products/12345)'));
   assert.ok(body.includes('| Bye | secret |'));
-  for (const img of [set.box, ...set.figures.map((f) => f.img)]) {
+  // Only the box is left of its picture.
+  const { width, height } = await sharp(path.join(root, 'public', set.box)).metadata();
+  assert.deepEqual([width, height], [16, 24]);
+  for (const { img } of set.figures) {
     assert.deepEqual(await readFile(path.join(root, 'public', img)), image);
+  }
+  for (const img of [set.box, ...set.figures.map((f) => f.img)]) {
     assert.ok(body.includes('https://example.org/public' + img));
     for (const copy of [smallImg(img), largeImg(img)]) {
       assert.equal((await sharp(path.join(root, 'public', copy)).metadata()).format, 'webp');
@@ -98,6 +122,27 @@ test('a dry run previews only new sets and a repeat import never touches saved f
   assert.deepEqual(await readFile(path.join(root, 'public', set.figures[0].img)), image);
 });
 
+test('a plush pendant set is told apart from its series, and single items are left out', async () => {
+  const { root } = await fixture();
+  const title = 'Nyota Day Out Series - Soft-Face Plush Pendant';
+  const added = await syncCatalog({
+    root,
+    request: store({
+      products: [
+        { id: '1', title: 'Nyota Day Out Series - Soft-Face Plush Doll - Hello' },
+        { id: '2', title: 'Nyota Day Out Series - Long Lanyard' },
+        { id: '3', title: 'Nyota Day Out Plush Doll Pendant' },
+        { ...series, title },
+      ],
+      info: { ...details, title },
+    }),
+  });
+  assert.deepEqual(
+    added.map(({ name, series: kind }) => [name, kind]),
+    [['Nyota — Day Out Plush Pendants', 'Plush']],
+  );
+});
+
 test('a new release preserves an unlisted set and its artwork', async () => {
   const { root, file } = await fixture();
   const old = {
@@ -117,8 +162,8 @@ test('a new release preserves an unlisted set and its artwork', async () => {
 
 const invalidInputs = {
   'HTML instead of box art': { box: '<html>', type: 'text/html' },
-  'invalid JPEG bytes': { box: '<html>' },
-  'truncated image': { box: image.subarray(0, Math.floor(image.length / 2)) },
+  'invalid JPEG bytes': { box: '<html>', type: 'image/jpeg' },
+  'truncated image': { box: image.subarray(0, Math.floor(image.length / 2)), type: 'image/jpeg' },
   'wrong product': { info: { ...details, mainSpuID: '42' } },
   'partial set': { info: { ...details, toys: details.toys.slice(0, 1) } },
   'duplicate figure slug': {
@@ -134,6 +179,11 @@ const invalidInputs = {
     },
   },
   'missing products': { products: [] },
+  'no picture of the box': {
+    box: scene,
+    type: 'image/jpeg',
+    info: { ...details, banners: details.banners.slice(0, 3) },
+  },
 };
 
 for (const [reason, change] of Object.entries(invalidInputs)) {

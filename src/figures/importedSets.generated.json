@@ -4,7 +4,7 @@
     "name": "Nyota — Like a Cat",
     "series": "Figures",
     "active": true,
-    "box": "/boxes/popmart-10108.jpg",
+    "box": "/boxes/popmart-10108.png",
     "figures": [
       {
         "id": "popmart-10108-here-with-you",
@@ -108,6 +108,55 @@
         "rarity": "secret",
         "color": "#FFE9F0",
         "img": "/figures/popmart-10108/tender-catch.jpg",
+        "weight": 1
+      }
+    ]
+  },
+  {
+    "id": "popmart-10106",
+    "name": "Nyota — Like a Cat Plush Pendants",
+    "series": "Plush",
+    "active": true,
+    "box": "/boxes/popmart-10106.png",
+    "figures": [
+      {
+        "id": "popmart-10106-cuddle-up",
+        "name": "Cuddle Up",
+        "rarity": "common",
+        "color": "#FDE7C4",
+        "img": "/figures/popmart-10106/cuddle-up.png",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10106-cat-wisdom",
+        "name": "Cat Wisdom",
+        "rarity": "common",
+        "color": "#F0DCF4",
+        "img": "/figures/popmart-10106/cat-wisdom.png",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10106-the-world-is-yours",
+        "name": "The World is Yours",
+        "rarity": "common",
+        "color": "#DCEFD3",
+        "img": "/figures/popmart-10106/the-world-is-yours.png",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10106-say-cheese",
+        "name": "Say Cheese",
+        "rarity": "common",
+        "color": "#D3ECEF",
+        "img": "/figures/popmart-10106/say-cheese.png",
+        "weight": 12
+      },
+      {
+        "id": "popmart-10106-morning-routine",
+        "name": "Morning Routine",
+        "rarity": "secret",
+        "color": "#FFE9F0",
+        "img": "/figures/popmart-10106/morning-routine.png",
         "weight": 1
       }
     ]

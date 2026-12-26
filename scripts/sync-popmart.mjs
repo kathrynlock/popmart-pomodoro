@@ -8,7 +8,7 @@ import { writeVariants } from './make-image-variants.mjs';
 
 const SITE = 'https://www.popmart.com';
 const COLLECTION = SITE + '/us/collection/nyota';
-const SERIES = /^(Nyota\b.+?)\s+Series\s+(Figures|Plush Doll)$/i;
+const SERIES = /^(Nyota\b.+?)\s+Series\s+(Figures|Plush Doll|-\s+(?:\S+\s+)*Plush Pendant)$/i;
 const productId = z
   .union([z.string(), z.number()])
   .transform(String)
@@ -22,7 +22,7 @@ const details = z.object({
       z.object({ name: z.string(), type: z.union([z.literal(1), z.literal(2)]), url: z.string() }),
     )
     .min(2),
-  banners: z.array(z.object({ url: z.string() })).min(3),
+  banners: z.array(z.object({ url: z.string() })).min(1),
 });
 
 const COMMON_COLORS = [
@@ -81,7 +81,7 @@ async function page(url, request) {
   return { html, props: JSON.parse(data[1]).props.pageProps };
 }
 
-async function download(url, base, request, images) {
+async function fetchImage(url, request) {
   const source = new URL(url);
   if (source.protocol !== 'https:' || !source.hostname.endsWith('.popmart.com')) {
     throw new Error(`Unexpected Pop Mart image URL: ${url}`);
@@ -98,9 +98,58 @@ async function download(url, base, request, images) {
   if (mime !== `image/${type}`) throw new Error(`Mismatched image type at ${url}`);
   // Reading metadata alone accepts truncated images.
   await image.raw().toBuffer();
-  const filename = `${base}.${type === 'jpeg' ? 'jpg' : type}`;
+  return { buffer, extension: type === 'jpeg' ? 'jpg' : type };
+}
+
+function keep({ buffer, extension }, base, images) {
+  const filename = `${base}.${extension}`;
   images.set(filename, buffer);
   return filename;
+}
+
+// Cuts the box out of its plain background, working in from the edges. A scene has no plain
+// background to remove, so it gives nothing.
+export async function cutOutBox(buffer) {
+  const { data, info } = await sharp(buffer)
+    .flatten({ background: 'white' })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const isBackground = (pixel) =>
+    [0, 1, 2].every((channel) => Math.abs(data[pixel * 4 + channel] - data[channel]) <= 5);
+  const edge = [
+    ...Array.from({ length: width }, (_, x) => [x, x + (height - 1) * width]),
+    ...Array.from({ length: height }, (_, y) => [y * width, (y + 1) * width - 1]),
+  ].flat();
+  if (!edge.every(isBackground)) return null;
+
+  const seen = new Uint8Array(width * height);
+  const queue = edge;
+  while (queue.length) {
+    const pixel = queue.pop();
+    if (seen[pixel] || !isBackground(pixel)) continue;
+    seen[pixel] = 1;
+    const x = pixel % width;
+    if (x > 0) queue.push(pixel - 1);
+    if (x < width - 1) queue.push(pixel + 1);
+    if (pixel >= width) queue.push(pixel - width);
+    if (pixel < width * (height - 1)) queue.push(pixel + width);
+  }
+  for (const [pixel, outside] of seen.entries()) if (outside) data[pixel * 4 + 3] = 0;
+  return sharp(data, { raw: { width, height, channels: 4 } })
+    .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer();
+}
+
+// Pop Mart shows the figures in scenes, then one box, then a case of them.
+async function findBox(banners, request) {
+  for (const { url } of banners) {
+    const box = await cutOutBox((await fetchImage(url, request)).buffer);
+    if (box) return { buffer: box, extension: 'png' };
+  }
+  throw new Error('No picture of the box on a plain background');
 }
 
 async function buildSet({ id, title }, name, html, request, images) {
@@ -127,7 +176,7 @@ async function buildSet({ id, title }, name, html, request, images) {
       name,
       rarity: secret ? 'secret' : 'common',
       color: secret ? SECRET_COLOR : COMMON_COLORS[index % COMMON_COLORS.length],
-      img: await download(toy.url, `/figures/${setId}/${slug}`, request, images),
+      img: keep(await fetchImage(toy.url, request), `/figures/${setId}/${slug}`, images),
       weight: secret ? 1 : 12,
     });
   }
@@ -136,17 +185,17 @@ async function buildSet({ id, title }, name, html, request, images) {
     name,
     series: title.includes('×')
       ? 'Collab figures'
-      : /Plush Doll$/i.test(title)
+      : /Plush (?:Doll|Pendant)$/i.test(title)
         ? 'Plush'
         : 'Figures',
     active: true,
-    box: await download(info.banners[2].url, `/boxes/${setId}`, request, images),
+    box: keep(await findBox(info.banners, request), `/boxes/${setId}`, images),
     figures,
   };
 }
 
 export async function syncCatalog({ root, request = fetch, dryRun = false }) {
-  const file = path.join(root, 'src/figures/popmartSets.generated.json');
+  const file = path.join(root, 'src/figures/importedSets.generated.json');
   const existing = JSON.parse(await readFile(file, 'utf8'));
   const known = new Set([
     ...CURATED_SETS.map((s) => 'popmart-' + s.productId),
@@ -165,7 +214,9 @@ export async function syncCatalog({ root, request = fetch, dryRun = false }) {
   for (const item of products) {
     const id = 'popmart-' + item.id;
     if (known.has(id)) continue;
-    const name = item.title.replace(SERIES, '$1').replace(/^Nyota\s+(?!×)/i, 'Nyota — ');
+    // A pendant set can share its series' name, so its own says what it is.
+    const kind = /Pendant$/i.test(item.title) ? ' Plush Pendants' : '';
+    const name = item.title.replace(SERIES, `$1${kind}`).replace(/^Nyota\s+(?!×)/i, 'Nyota — ');
     const key = normalizeKey(name);
     if (names.has(key)) continue;
     added.push(await buildSet(item, name, html, request, images));
