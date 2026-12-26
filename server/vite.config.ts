@@ -21,13 +21,17 @@ export default defineConfig({
       },
     },
     void_worker: {
-      optimizeDeps: { exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'] },
+      optimizeDeps: {
+        exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'],
+        include: ['react-fate'],
+      },
     },
   },
   optimizeDeps: {
     exclude: ['@nkzw/fate/client', 'react-fate/client', 'void-fate/react'],
-    // Void adds this import after Vite's first scan. Found late, it reloads the page on a fresh start.
-    include: ['better-auth/react'],
+    // Vite's first scan misses these. Found late, they reload the page: on a fresh start, or at the
+    // first sign-in.
+    include: ['better-auth/react', '@nkzw/fate/server', 'void/live/client'],
   },
   plugins: [
     voidPlugin(),
