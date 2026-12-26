@@ -165,6 +165,11 @@ export const storage = {
     }
   },
 
+  getAlerts(): Partial<Pick<Settings, 'sound' | 'notify'>> {
+    const { sound, notify } = readSettings(readSave() ?? {});
+    return { ...(sound !== undefined && { sound }), ...(notify !== undefined && { notify }) };
+  },
+
   getGuestCollection(): Collection {
     const saved = readCollection();
     if (saved) return saved;

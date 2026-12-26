@@ -62,7 +62,7 @@ function useTimerEnd(): void {
 // made in its other tabs.
 function useSharedTimer(): void {
   const { state, dispatch } = useAppState();
-  const { timer, focusTask, account, boxes, displayed, sessions } = state;
+  const { timer, focusTask, account, boxes, displayed, sessions, sound, notify } = state;
   const { account: syncedWith, active, changedAt, endsAt, running } = timer;
 
   // The end time says how much is left, so there's nothing to save on each tick.
@@ -94,5 +94,23 @@ function useSharedTimer(): void {
     dispatch({ type: 'MERGE_COLLECTION', payload: { ...next, archived: [] } });
   });
 
-  useEffect(() => onSaveInOtherTab({ timer: () => followTimer(), state: () => followGuest() }), []);
+  // Any open tab may be the one that alerts, and each saves its own settings, so a tab that missed a
+  // change would both use the old choice and save it back.
+  const followAlerts = useEffectEvent(() => {
+    const next = { sound, notify, ...storage.getAlerts() };
+    if (next.sound === sound && next.notify === notify) return;
+    dispatch({ type: 'SET_ALERTS', payload: next });
+  });
+
+  useEffect(
+    () =>
+      onSaveInOtherTab({
+        timer: () => followTimer(),
+        state: () => {
+          followAlerts();
+          followGuest();
+        },
+      }),
+    [],
+  );
 }

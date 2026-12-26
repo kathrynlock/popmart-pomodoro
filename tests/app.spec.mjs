@@ -396,6 +396,29 @@ test('tabs share one timer, which earns one box and alerts once', async ({ page 
   expect(totalFigures(after)).toBe(totalFigures(before) + 1);
 });
 
+test('turning sound or notifications on or off reaches the other open tabs', async ({ page }) => {
+  await recordAlerts(page, 'granted');
+  const second = await page.context().newPage();
+  await recordAlerts(second, 'granted');
+  await second.goto('/');
+  for (const tab of [page, second]) {
+    await tab.getByRole('button', { name: 'start session', exact: true }).click();
+  }
+  // A real browser gives permission to every tab of the site at once.
+  await second.evaluate(() => Notification.requestPermission());
+  await page.getByRole('button', { name: /sound on/ }).click();
+  await page.getByRole('button', { name: /notification off/ }).click();
+  await expect(second.getByRole('button', { name: /sound off/ })).toBeVisible();
+  await expect(second.getByRole('button', { name: /notification on/ })).toBeVisible();
+
+  // What the other tab saves next keeps the choice, and it can change it back.
+  await second.getByRole('button', { name: '25 min', exact: true }).click();
+  await expect.poll(async () => (await readSave(second)).timerMins).toBe(25);
+  expect(await readSave(page)).toMatchObject({ sound: false, notify: true });
+  await second.getByRole('button', { name: /sound off/ }).click();
+  await expect(page.getByRole('button', { name: /sound on/ })).toBeVisible();
+});
+
 test('sound stays off once turned off, and blocked notifications say so', async ({ page }) => {
   await recordAlerts(page, 'denied');
   await page.getByRole('button', { name: 'start session', exact: true }).click();
