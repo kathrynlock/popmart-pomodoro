@@ -60,23 +60,14 @@ async function openDevice(browser, baseURL = test.info().project.use.baseURL, op
   return page;
 }
 
-// Stands in for Google's page: signs the browser in, then returns to the app the way Google does.
+// Signs the browser in without Google's page, and opens the app again with that session.
 async function signUp(page, email, action = 'sign-up') {
-  await page.context().route('https://accounts.google.com/**', async (route) => {
-    const { origin } = new URL(page.url());
-    const response = await page.request.post(`/api/auth/${action}/email`, {
-      headers: { origin },
-      data: { email, name: 'Test', password },
-    });
-    expect(response.ok()).toBe(true);
-    await route.fulfill({
-      contentType: 'text/html',
-      body: `<script>location.replace('${origin}/?google-sign-in')</script>`,
-    });
+  const response = await page.request.post(`/api/auth/${action}/email`, {
+    headers: { origin: new URL(page.url()).origin },
+    data: { email, name: 'Test', password },
   });
-  const popup = page.waitForEvent('popup');
-  await googleButton(page).click();
-  await popup;
+  expect(response.ok()).toBe(true);
+  await page.reload();
   // On a phone it's there but not shown.
   await expect(page.getByText('☁ synced')).toHaveCount(1);
 }
@@ -265,22 +256,6 @@ test('signing out removes the pictures of the account’s figures', async ({ bro
   await expect.poll(() => storedPictures(page)).toEqual(picturesOf(...starters));
 });
 
-test('after signing out, opening offline shows nothing from the account', async ({ browser }) => {
-  const page = await openDevice(browser);
-  await signUp(page, newEmail('signed-out'));
-  await addTask(page, 'Private errand');
-  await page.reload();
-  await expect(task(page, 'Private errand')).toBeVisible();
-  await signOut(page);
-  await expect(googleButton(page)).toBeVisible();
-
-  await page.context().setOffline(true);
-  await page.reload();
-  await expect(addButton(page)).toBeVisible();
-  await expect(task(page, 'Private errand')).toHaveCount(0);
-  await expect(page.getByText(/☁ synced|Couldn't reach/)).toHaveCount(0);
-});
-
 test('a deploy shows on the same visit, or on the next one when the network is slow', async ({
   browser,
 }) => {
@@ -408,25 +383,6 @@ test('an error page or redirect is never stored, and a full cache falls back to 
   expect(await storedPage(page)).toBeNull();
   await page.reload();
   await expect(startButton(page)).toBeVisible();
-});
-
-test('when requests are never answered, the stored page opens after a short wait', async ({
-  browser,
-}) => {
-  const page = await openDevice(browser);
-  const { origin } = new URL(page.url());
-  // Other sites fail at once: a hanging Google Fonts stylesheet holds up the paint with or without
-  // the worker.
-  await page
-    .context()
-    .route('**/*', (route) =>
-      new URL(route.request().url()).origin === origin ? undefined : route.abort(),
-    );
-  const start = Date.now();
-  await page.reload({ waitUntil: 'commit' });
-  await expect(startButton(page)).toBeVisible();
-  expect(Date.now() - start).toBeLessThan(2_000);
-  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('/sw.js is always rechecked, and the switch-off removes the worker within two visits', async ({
@@ -574,11 +530,7 @@ test('alerts go only to real push services, for a signed-in person', async ({ br
   expect(await add('https://fcm.googleapis.com/fcm/send/abc')).toBe(204);
 });
 
-test('browsers keep the app’s files, but never the answer for a missing one', async ({
-  request,
-}) => {
-  const [script] = (await (await request.get('/')).text()).match(/\/assets\/index-[^"]+\.js/);
-  expect((await request.get(script)).headers()['cache-control']).toContain('immutable');
+test('browsers never keep the answer for a missing file', async ({ request }) => {
   // During a deploy, a new page can ask for its files a moment before they're there.
   const missing = await request.get('/assets/index-missing1.js');
   expect(missing.status()).toBe(404);

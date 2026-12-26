@@ -4,7 +4,6 @@ import { connect } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { defineConfig } from '@playwright/test';
 
-const staticApp = 'http://127.0.0.1:5198';
 // The service worker only runs in a production build, so this project builds the app and serves it
 // the way Cloudflare does. It runs only when named: vp exec playwright test --project=offline
 const offlineApp = 'http://127.0.0.1:5196';
@@ -16,13 +15,11 @@ const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
 // names exactly one project, start only its server. Anything else starts the two dev servers.
 const flags = process.argv.join(' ').match(/--project(=\S+|( (?!-)\S+)+)/g) ?? [];
 const only =
-  flags.length === 1
-    ? /^--project[= ](static|preview|offline|live)$/.exec(flags[0])?.[1]
-    : undefined;
+  flags.length === 1 ? /^--project[= ](preview|offline|live)$/.exec(flags[0])?.[1] : undefined;
 // One browser run peaks near 2.4 GB, so a second one, from any checkout, waits for the first. A
 // run's ports are its lock. Workers load this file too, once the run has its ports, and so does knip.
 async function portInUse() {
-  for (const port of [5196, 5197, 5198]) {
+  for (const port of [5196, 5197]) {
     const socket = connect(port, '127.0.0.1');
     const open = await once(socket, 'connect').then(
       () => true,
@@ -61,10 +58,9 @@ export default defineConfig({
   outputDir: './node_modules/.cache/playwright',
   use: { reducedMotion: 'reduce' },
   projects: [
-    { name: 'static', testMatch: ['app.spec.mjs', 'images.spec.mjs'], use: { baseURL: staticApp } },
     {
       name: 'preview',
-      testMatch: ['app.spec.mjs', 'sync.spec.mjs'],
+      testMatch: ['app.spec.mjs', 'images.spec.mjs', 'sync.spec.mjs'],
       use: { baseURL: previewApp },
     },
     { name: 'offline', testMatch: 'offline.spec.mjs', use: { baseURL: offlineApp } },
@@ -83,11 +79,6 @@ export default defineConfig({
   webServer: process.env.PREVIEW_URL
     ? undefined
     : [
-        {
-          name: 'static',
-          command: 'vp run dev --host 127.0.0.1 --port 5198 --strictPort',
-          url: staticApp,
-        },
         {
           name: 'preview',
           command: 'vp run dev:void-preview --host 127.0.0.1 --port 5197 --strictPort',

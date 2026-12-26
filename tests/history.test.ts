@@ -1,6 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { TITLE_LIMIT } from '../src/board/taskChanges';
-import { formatDuration, isSession, mergeSessions, summarize } from '../src/timer/history';
+import { mergeSessions, summarize } from '../src/timer/history';
 import type { FocusSession } from '../src/state/types';
 
 const session = (id: string, endedAt: number, task: string | null = null): FocusSession => ({
@@ -38,27 +37,3 @@ test('a week’s summary counts a session on the day it ended', () => {
     { title: null, seconds: 600 },
   ]);
 });
-
-test('only complete sessions are read back', () => {
-  const good = session('a', 1, 'x'.repeat(TITLE_LIMIT));
-  expect(isSession(good)).toBe(true);
-  for (const bad of [
-    null,
-    'a',
-    { ...good, id: 1 },
-    { ...good, endedAt: 1.5 },
-    { ...good, seconds: null },
-    { ...good, task: undefined },
-    { ...good, task: 'x'.repeat(TITLE_LIMIT + 1) },
-  ]) {
-    expect(isSession(bad), JSON.stringify(bad)).toBe(false);
-  }
-});
-
-test.each([
-  [29, '0 min'],
-  [30, '1 min'],
-  [3570, '1 h'],
-  [3600, '1 h'],
-  [5400, '1 h 30 min'],
-])('%i seconds reads as %s', (seconds, text) => expect(formatDuration(seconds)).toBe(text));

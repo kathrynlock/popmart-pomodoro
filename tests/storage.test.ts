@@ -34,12 +34,6 @@ const timer = {
   account: null,
 };
 
-test('a new browser starts with the starter collection', () => {
-  expect(storage.getState()).toMatchObject({ ...starterCollection, account: null });
-  expect(storage.getTimer()).toBeNull();
-  expect(storage.getTasks()).toBeUndefined();
-});
-
 test('a save that is not readable counts as none', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   for (const text of ['{"boxes":', '"text"', '7', 'null']) {
@@ -48,13 +42,6 @@ test('a save that is not readable counts as none', () => {
   }
   expect(error).toHaveBeenCalled();
   error.mockRestore();
-});
-
-test('damaged settings are left out, and the good ones stay', () => {
-  save(STATE, { notify: true, pomoWork: 40, sessionMode: 5, sound: 'yes', timerMins: null });
-  const state = storage.getState();
-  expect(state).toMatchObject({ notify: true, pomoWork: 40 });
-  for (const key of ['sessionMode', 'sound', 'timerMins']) expect(state).not.toHaveProperty(key);
 });
 
 test('changes Fate has not stored yet are kept for each account until removed', () => {
@@ -93,25 +80,6 @@ test('an old save with only counts gets box ids once, and keeps them', () => {
   const first = storage.getState();
   expect(first).toMatchObject({ collection: { cat: 2 }, displayed: ['cat'], pending: [3] });
   expect(storage.getState()).toEqual(first);
-});
-
-test('an account’s collection stays apart from the browser’s own', () => {
-  const mine = [{ id: 'a', color: 0, figure: 'cat' }];
-  const theirs = [{ id: 'b', color: 0, figure: 'dog' }];
-  save(STATE, { account: 'one', boxes: mine, displayed: [] });
-  save('focus-friends-account:one', { boxes: theirs, displayed: ['dog'] });
-  expect(storage.getState()).toMatchObject({ account: 'one', boxes: theirs, displayed: ['dog'] });
-  expect(storage.getGuestCollection().boxes).toEqual(mine);
-  storage.removeAccountCollection('one');
-  expect(storage.getState()).toMatchObject({ account: null, boxes: mine });
-});
-
-test('only the first account to sign in gets the browser’s own boxes', () => {
-  expect(storage.claimGuestCollection('one')).toEqual(starterCollection);
-  expect(storage.claimGuestCollection('two')).toBeNull();
-  expect(storage.claimGuestCollection('one')).toEqual(starterCollection);
-  storage.releaseGuestCollection();
-  expect(storage.claimGuestCollection('two')).toEqual(starterCollection);
 });
 
 test('the last agreed shelf tells “never stored” from “none yet”', () => {

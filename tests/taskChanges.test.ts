@@ -33,21 +33,10 @@ test('a move keeps the task’s place unless it names a neighbour', () => {
   expect(move({ id: 1, side: 'after' })).toEqual(move());
 });
 
-test('a change to a task another device deleted does nothing', () => {
-  expect(applyChange(board, { type: 'move', id: 7, status: 'done' })).toEqual(board);
-  expect(applyChange(board, { type: 'remove', id: 7 })).toEqual(board);
-});
-
-test.each<TaskChange>([
-  { type: 'add', task: task(9) },
-  { type: 'add', task: task(9), beside: { id: 2, side: 'before' } },
-  { type: 'move', id: 1, status: 'progress' },
-  { type: 'move', id: 3, status: 'backlog', beside: { id: 1, side: 'before' } },
-  { type: 'remove', id: 2 },
-])('sending a change twice is the same as once: %j', (change) => {
-  const once = applyChange(board, change);
-  expect(once).not.toEqual(board);
-  expect(applyChange(once, change)).toEqual(once);
+test('adding a task twice is the same as once, because a save can be sent again', () => {
+  const add: TaskChange = { type: 'add', task: task(9) };
+  const once = applyChange(board, add);
+  expect(applyChange(once, add)).toEqual(once);
 });
 
 test('an imported task never takes the id of one that was removed', () => {

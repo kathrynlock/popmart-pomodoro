@@ -18,8 +18,9 @@ const page = touches(/^(src|public)\/|^(index\.html|vite\.config\.ts)$|^tests\/(
 const offline = touches(/^(public\/sw|tests\/offline\.spec)|offline/i);
 
 const steps = [['test:unit'], ['check']];
-if (everything || page) steps.push(['test', '--project=static']);
-if (everything || server || shared) steps.push(['test', '--project=preview']);
+const preview = ['test', '--project=preview'];
+if (everything || server || shared) steps.push(preview);
+else if (page) steps.push([...preview, 'app.spec', 'images.spec']);
 if (everything || offline) steps.push(['test', '--project=offline']);
 
 for (const step of steps) {
