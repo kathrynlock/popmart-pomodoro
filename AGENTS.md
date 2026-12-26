@@ -8,7 +8,7 @@ the Node version in `package.json`, which the server tools need. The Mac's own N
 `src/` is grouped by feature: `board/`, `timer/`, `figures/` and `header/`, each with its own
 components, hooks, logic and data. Put a new file with the feature it belongs to. `state/` holds the app
 state and shared types, and `ui/` holds what several features use. `server/client/` is the signed-in
-app around `src/`, so `src/` never imports from `server/`.
+app around `src/`, so `src/` never imports from `server/`. Lint enforces that.
 
 Browser tests are the expensive step here: a full `vp run test` runs two dev servers and several
 Chromium processes. Use the smallest check that covers your change, then run the full suite once

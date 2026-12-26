@@ -48,6 +48,25 @@ export default defineConfig({
       ],
       'vite-plus/prefer-vite-plus-imports': 'error',
     },
+    overrides: [
+      {
+        files: ['src/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  regex: String.raw`^(\.\./)+server/`,
+                  message:
+                    'src/ also runs without the server. Pass it in from server/client/, as main.tsx does.',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
     jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
   },
   test: { include: ['tests/*.test.{ts,mjs}'] },
