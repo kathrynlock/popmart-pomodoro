@@ -1,0 +1,45 @@
+name: Live site
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  checks: read
+  contents: read
+
+# Only the newest deploy is worth checking.
+concurrency:
+  group: live
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - run: vp exec playwright install --with-deps --only-shell chromium
+      - name: Wait for Cloudflare to deploy this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 60); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+              --jq '.check_runs[] | select(.name == "Workers Builds: focus-friends") | .conclusion // ""')
+            case "$result" in
+              success) exit 0 ;;
+              '') sleep 10 ;;
+              *) echo "::error::The deploy ended as: $result"; exit 1 ;;
+            esac
+          done
+          echo '::error::No finished deploy after 10 minutes'
+          exit 1
+      - run: vp run test --project=live

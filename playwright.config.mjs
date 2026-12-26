@@ -16,7 +16,9 @@ const previewApp = process.env.PREVIEW_URL ?? 'http://127.0.0.1:5197';
 // names exactly one project, start only its server. Anything else starts the two dev servers.
 const flags = process.argv.join(' ').match(/--project(=\S+|( (?!-)\S+)+)/g) ?? [];
 const only =
-  flags.length === 1 ? /^--project[= ](static|preview|offline)$/.exec(flags[0])?.[1] : undefined;
+  flags.length === 1
+    ? /^--project[= ](static|preview|offline|live)$/.exec(flags[0])?.[1]
+    : undefined;
 // One browser run peaks near 2.4 GB, so a second one, from any checkout, waits for the first. A
 // run's ports are its lock. Workers load this file too, once the run has its ports, and so does knip.
 async function portInUse() {
@@ -31,7 +33,8 @@ async function portInUse() {
   }
   return null;
 }
-const startsRun = /playwright/.test(process.argv[1]) && !process.env.TEST_WORKER_INDEX;
+const startsRun =
+  only !== 'live' && /playwright/.test(process.argv[1]) && !process.env.TEST_WORKER_INDEX;
 if (startsRun && !process.env.PREVIEW_URL) {
   const giveUp = Date.now() + 8 * 60_000;
   for (let port = await portInUse(); port; port = await portInUse()) {
@@ -65,6 +68,17 @@ export default defineConfig({
       use: { baseURL: previewApp },
     },
     { name: 'offline', testMatch: 'offline.spec.mjs', use: { baseURL: offlineApp } },
+    // The site people use, after each deploy. It runs only when named, which workers can't see, and
+    // starts no server.
+    ...(only === 'live' || process.env.TEST_WORKER_INDEX
+      ? [
+          {
+            name: 'live',
+            testMatch: 'live.spec.mjs',
+            use: { baseURL: 'https://focus.katelock.com' },
+          },
+        ]
+      : []),
   ],
   webServer: process.env.PREVIEW_URL
     ? undefined

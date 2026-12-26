@@ -403,16 +403,21 @@ test('/sw.js is always rechecked, and the switch-off removes the worker within o
   await new Promise((resolve) => proxy.listen(0, '127.0.0.1', resolve));
   try {
     const page = await openDevice(browser, `http://127.0.0.1:${proxy.address().port}`);
+    // The page itself stores pictures, sometimes just after the clean-up. Without the worker nothing
+    // shows them, so what counts is that no page or file of the app is left.
+    const storedApp = async () =>
+      (await storedPaths(page)).filter((path) => !path.startsWith('/figures/'));
+    expect(await storedApp()).not.toEqual([]);
     off = true;
     await page.reload();
-    await expect.poll(() => storedPaths(page)).toEqual([]);
+    await expect.poll(storedApp).toEqual([]);
     // Chrome keeps the registration while the page registers it, but its worker answers nothing.
     for (let visit = 0; visit < 2; visit++) {
       const response = await page.reload();
       expect(response.fromServiceWorker()).toBe(false);
       await expect(startButton(page)).toBeVisible();
     }
-    expect(await storedPaths(page)).toEqual([]);
+    expect(await storedApp()).toEqual([]);
   } finally {
     proxy.closeAllConnections();
     proxy.close();
