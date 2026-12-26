@@ -23,7 +23,7 @@ function pickPersisted(state: Partial<AppState>): Partial<AppState> {
   for (const key of PERSISTED_KEYS) {
     if (key in state) result[key] = state[key];
   }
-  return result as Partial<AppState>;
+  return result;
 }
 
 type Save = Partial<AppState> & { agreedShelf?: unknown; name?: unknown; tasks?: unknown };

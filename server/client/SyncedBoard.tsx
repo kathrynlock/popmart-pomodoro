@@ -169,7 +169,7 @@ function SyncedBoard({ children, email, firstLive, onSessionLost, userId }: Sync
         {canImport && !offline && (
           <button
             disabled={importing}
-            onClick={importGuest}
+            onClick={() => void importGuest()}
             {...stylex.props(barStyles.pillButton)}
           >
             bring over {guestTasks.length} {guestTasks.length === 1 ? 'task' : 'tasks'} from this

@@ -1,6 +1,13 @@
-import { createContext, useReducer, type ReactNode } from 'react';
+import {
+  createContext,
+  type Dispatch,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useReducer,
+} from 'react';
 import type { AppState, SavedTimer, Task, TaskStatus, Figure, SessionMode } from '../types';
-import React from 'react';
 import { storage } from '../services/storage';
 import {
   type Collection,
@@ -415,12 +422,12 @@ function appReducer(state: AppState, action: Action): AppState {
 
 interface AppContextType {
   state: AppState;
-  dispatch: React.Dispatch<Action>;
+  dispatch: Dispatch<Action>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 // Dispatch never changes, so a component that only sends actions skips every state change.
-const AppDispatchContext = createContext<React.Dispatch<Action> | undefined>(undefined);
+const AppDispatchContext = createContext<Dispatch<Action> | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState, (defaults) => {
@@ -436,8 +443,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // over what another tab just saved.
   const { account, boxes, displayed, sessions } = state;
   const { sessionMode, timerMins, pomoWork, pomoBreak, sessionBox, sound, notify } = state;
-  const save = React.useEffectEvent(() => storage.setState(state));
-  React.useEffect(
+  const save = useEffectEvent(() => storage.setState(state));
+  useEffect(
     () => save(),
     [
       account,
@@ -462,7 +469,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 }
 
 export function useAppState() {
-  const context = React.useContext(AppContext);
+  const context = useContext(AppContext);
   if (!context) {
     throw new Error('useAppState must be used within AppProvider');
   }
@@ -470,7 +477,7 @@ export function useAppState() {
 }
 
 export function useAppDispatch() {
-  const dispatch = React.useContext(AppDispatchContext);
+  const dispatch = useContext(AppDispatchContext);
   if (!dispatch) {
     throw new Error('useAppDispatch must be used within AppProvider');
   }
