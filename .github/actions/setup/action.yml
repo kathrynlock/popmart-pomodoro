@@ -10,7 +10,7 @@ runs:
         cache: false
         run-install: false
     - id: installed
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: |
           node_modules
@@ -26,7 +26,7 @@ runs:
         vp exec playwright install chromium
     # Saved before anything runs, so no test or build output gets in.
     - if: steps.installed.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: |
           node_modules
