@@ -16,7 +16,8 @@ import {
   openNextBox,
   starterCollection,
 } from '../figures/collection';
-import { mergeSessions, TITLE_LIMIT } from '../timer/history';
+import { TITLE_LIMIT } from '../board/taskChanges';
+import { mergeSessions } from '../timer/history';
 import { offerUndo } from '../ui/undo';
 
 type Action =

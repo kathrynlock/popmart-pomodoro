@@ -1,5 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { applyChange, type TaskChange } from '../src/board/taskChanges';
+import { appendGuestTasks, changeTasksInput } from '../server/fate/board.ts';
+import { applyChange, NOTE_LIMIT, type TaskChange, TITLE_LIMIT } from '../src/board/taskChanges';
 import type { Task, TaskStatus } from '../src/state/types';
 
 const task = (id: number, status: TaskStatus = 'backlog'): Task => ({
@@ -47,4 +48,23 @@ test.each<TaskChange>([
   const once = applyChange(board, change);
   expect(once).not.toEqual(board);
   expect(applyChange(once, change)).toEqual(once);
+});
+
+test('an imported task never takes the id of one that was removed', () => {
+  const board = appendGuestTasks([], [task(1)]);
+  const late: TaskChange = { type: 'move', id: 1, status: 'done' };
+  expect(applyChange(board, late)).toEqual(board);
+  expect(board).toMatchObject([{ status: 'backlog', title: 'task 1' }]);
+});
+
+test('the longest title and note the form takes are ones the server takes', () => {
+  const longest = { ...task(1), title: 'x'.repeat(TITLE_LIMIT), desc: 'x'.repeat(NOTE_LIMIT) };
+  const save = (added: Task) =>
+    changeTasksInput.safeParse({
+      id: 'a',
+      key: crypto.randomUUID(),
+      change: { type: 'add', task: added },
+    }).success;
+  expect(save(longest)).toBe(true);
+  expect(save({ ...longest, desc: `${longest.desc}x` })).toBe(false);
 });

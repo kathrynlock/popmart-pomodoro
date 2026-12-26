@@ -1,7 +1,7 @@
+import { TITLE_LIMIT } from '../board/taskChanges';
 import type { FocusSession } from '../state/types';
 import { isRecord } from '../state/isRecord';
 
-export const TITLE_LIMIT = 300;
 const DAYS_SHOWN = 7;
 
 export function isSession(value: unknown): value is FocusSession {
