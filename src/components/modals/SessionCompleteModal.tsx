@@ -5,6 +5,7 @@ import { useBoardLink } from '../../services/boardLink';
 import { prepareSound } from '../../services/alerts';
 import { confetti } from '../../services/particles';
 import { Modal } from './Modal';
+import { ModalCard } from './ModalCard';
 
 export function SessionCompleteModal() {
   const { state } = useAppState();
@@ -66,7 +67,7 @@ export function SessionCompleteModal() {
 
   return (
     <Modal label={title} onClose={closeComplete}>
-      <div {...stylex.props(styles.card)}>
+      <ModalCard style={styles.card}>
         <h1 {...stylex.props(styles.title)}>{title}</h1>
         <div {...stylex.props(styles.text)}>{text}</div>
 
@@ -92,20 +93,15 @@ export function SessionCompleteModal() {
         <button onClick={closeComplete} {...stylex.props(styles.finish)}>
           {finishLabel}
         </button>
-      </div>
+      </ModalCard>
     </Modal>
   );
 }
 
 const styles = stylex.create({
   card: {
-    background: '#fff',
-    borderRadius: '30px',
     padding: '38px 36px',
     width: '420px',
-    maxWidth: '100%',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-    animation: 'ffModalIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
     textAlign: 'center',
   },
   title: {

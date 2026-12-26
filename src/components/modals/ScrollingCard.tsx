@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
 import { breakpoints } from '../../styles/breakpoints.stylex';
+import { CloseButton } from './CloseButton';
+import { ModalCard } from './ModalCard';
 
 interface ScrollingCardProps {
   centered?: boolean;
@@ -21,35 +23,24 @@ export function ScrollingCard({
 }: ScrollingCardProps) {
   const scroll = stylex.props(styles.scroll, centered && styles.centered);
   return (
-    <div {...stylex.props(styles.card, styles.width(width))}>
+    <ModalCard style={[styles.card, styles.width(width)]}>
       <div {...scroll} className={`ff-scroll ${scroll.className}`}>
         <div {...stylex.props(styles.header, centered && styles.centeredHeader)}>
-          <button
-            onClick={onClose}
-            aria-label="close"
-            title="close"
-            {...stylex.props(styles.close)}
-          >
-            ×
-          </button>
+          <CloseButton onClick={onClose} style={styles.close} />
           {heading}
         </div>
         {children}
       </div>
-    </div>
+    </ModalCard>
   );
 }
 
 const styles = stylex.create({
   card: {
     display: 'flex',
-    background: '#fff',
     borderRadius: '32px',
-    maxWidth: '100%',
     maxHeight: '92vh',
     overflow: 'hidden',
-    boxShadow: '0 30px 70px rgba(74, 59, 82, 0.28)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
   },
   width: (width: string) => ({ width }),
   scroll: {
@@ -80,17 +71,7 @@ const styles = stylex.create({
     paddingLeft: '64px',
   },
   close: {
-    position: 'absolute',
     top: '18px',
     right: { default: '20px', [breakpoints.mobile]: '16px' },
-    border: 'none',
-    cursor: 'pointer',
-    background: '#F4EEF8',
-    color: '#765F80',
-    width: '34px',
-    height: '34px',
-    borderRadius: '12px',
-    fontSize: '17px',
-    fontWeight: 900,
   },
 });

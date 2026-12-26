@@ -6,7 +6,9 @@ import type { Figure, FigureSet } from '../../types';
 import { prepareSound } from '../../services/alerts';
 import { confetti, sparkles } from '../../services/particles';
 import { largeImg, smallImg } from '../../data/imageSrc';
+import { CloseButton } from './CloseButton';
 import { Modal } from './Modal';
+import { ModalCard } from './ModalCard';
 import { prefersReducedMotion } from '../../services/motion';
 
 const SECRET_REVEAL = {
@@ -64,12 +66,8 @@ export function BlindBoxModal() {
 
   return (
     <Modal label="blind box" onClose={shaking ? undefined : toggleBlindbox}>
-      <div {...stylex.props(styles.card)}>
-        {!shaking && (
-          <button onClick={toggleBlindbox} aria-label="close" {...stylex.props(styles.close)}>
-            ×
-          </button>
-        )}
+      <ModalCard style={styles.card}>
+        {!shaking && <CloseButton onClick={toggleBlindbox} />}
         {state.bbPhase === 'ready' && (
           <PickBox boxColor={boxColor} landing={landing} onPick={openBox} />
         )}
@@ -78,7 +76,7 @@ export function BlindBoxModal() {
           <FoundFigure fig={state.bbFigure} landing={landing} />
         )}
         {state.bbPhase === 'empty' && <NoBoxes landing={landing} onClose={toggleBlindbox} />}
-      </div>
+      </ModalCard>
     </Modal>
   );
 }
@@ -327,27 +325,9 @@ const styles = stylex.create({
     borderRadius: '32px',
     padding: '34px 36px 30px',
     width: '520px',
-    maxWidth: '100%',
     boxShadow: '0 34px 80px rgba(74, 59, 82, 0.35)',
-    animation: 'ffModalIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2)',
     textAlign: 'center',
-    position: 'relative',
     overflow: 'hidden',
-  },
-  close: {
-    position: 'absolute',
-    top: '16px',
-    right: '18px',
-    border: 'none',
-    cursor: 'pointer',
-    background: '#F4EEF8',
-    color: '#765F80',
-    width: '34px',
-    height: '34px',
-    borderRadius: '12px',
-    fontSize: '17px',
-    fontWeight: 900,
-    zIndex: 3,
   },
   readyTitle: {
     outline: 'none',
