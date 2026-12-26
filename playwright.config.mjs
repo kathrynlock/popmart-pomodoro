@@ -18,7 +18,7 @@ const flags = process.argv.join(' ').match(/--project(=\S+|( (?!-)\S+)+)/g) ?? [
 const only =
   flags.length === 1 ? /^--project[= ](static|preview|offline)$/.exec(flags[0])?.[1] : undefined;
 // One browser run peaks near 2.4 GB, so a second one, from any checkout, waits for the first. A
-// run's ports are its lock. Workers load this file too, once the run has its ports.
+// run's ports are its lock. Workers load this file too, once the run has its ports, and so does knip.
 async function portInUse() {
   for (const port of [5196, 5197, 5198]) {
     const socket = connect(port, '127.0.0.1');
@@ -31,7 +31,8 @@ async function portInUse() {
   }
   return null;
 }
-if (!process.env.TEST_WORKER_INDEX && !process.env.PREVIEW_URL) {
+const startsRun = /playwright/.test(process.argv[1]) && !process.env.TEST_WORKER_INDEX;
+if (startsRun && !process.env.PREVIEW_URL) {
   const giveUp = Date.now() + 8 * 60_000;
   for (let port = await portInUse(); port; port = await portInUse()) {
     if (Date.now() > giveUp) {

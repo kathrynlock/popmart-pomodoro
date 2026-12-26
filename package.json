@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vp dev",
     "build": "tsrs -b && vp build",
-    "check": "(cd server && void prepare) && vp check --continue-on-error && knip",
+    "check": "vp run types && vp check --continue-on-error && knip",
+    "types": "cd server && void prepare && fate generate",
     "lint": "vp lint",
     "knip": "knip",
     "preview": "tsrs -b && vp build && vp preview",
