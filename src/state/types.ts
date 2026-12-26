@@ -1,6 +1,6 @@
 export type TaskStatus = 'backlog' | 'progress' | 'done';
-export type Rarity = 'common' | 'rare' | 'secret';
-export type SessionMode = 'timer' | 'pomodoro';
+type Rarity = 'common' | 'secret';
+type SessionMode = 'timer' | 'pomodoro';
 type SessionPhase = 'work' | 'break';
 type BlindBoxPhase = 'ready' | 'shake' | 'reveal' | 'empty';
 
@@ -27,8 +27,7 @@ export interface FigureSet {
   id: string;
   name: string;
   series: string;
-  active: boolean;
-  box?: string; // product image of the blind box
+  box: string; // product image of the blind box
   figures: Figure[];
 }
 
@@ -50,7 +49,7 @@ interface Session {
   endsAt: number; // wall-clock ms when a running timer reaches 0
   running: boolean;
   active: boolean;
-  box: number; // index into BOX array
+  box: number; // index into BLIND_BOXES
   changedAt: number; // orders changes from different tabs and devices: the newest wins
   account: string | null; // the account it's synced with; null = only this browser
 }
@@ -92,8 +91,6 @@ export interface AppState {
   showHistory: boolean;
   showAddTask: boolean;
   showBlindbox: boolean;
-  showFigureDetail: boolean;
-  addTarget: TaskStatus;
   newTaskTitle: string;
   newTaskDesc: string;
   bbPhase: BlindBoxPhase;

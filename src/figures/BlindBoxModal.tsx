@@ -9,11 +9,13 @@ import {
   useState,
 } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
-import { ACTIVE_SETS, BLIND_BOXES, pickRandomFigure } from './figures';
+import { figurePicture } from './figurePicture';
+import { BLIND_BOXES, FIGURE_SETS, pickRandomFigure } from './figures';
 import type { Figure, FigureSet } from '../state/types';
 import { prepareSound } from '../timer/alerts';
 import { confetti, sparkles } from '../ui/particles';
 import { largeImg, smallImg } from './imageSrc';
+import { cardText } from '../ui/cardText';
 import { CloseButton } from '../ui/CloseButton';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
@@ -68,7 +70,6 @@ export function BlindBoxModal() {
     );
   };
 
-  const boxColor = boxFill.color((BLIND_BOXES[state.bbBox] || BLIND_BOXES[0]).color);
   // The box is on its way open, so there's nothing to close until the figure is out.
   const shaking = state.bbPhase === 'shake';
 
@@ -76,10 +77,14 @@ export function BlindBoxModal() {
     <Modal label="blind box" onClose={shaking ? undefined : toggleBlindbox}>
       <ModalCard style={styles.card}>
         {!shaking && <CloseButton onClick={toggleBlindbox} />}
-        {state.bbPhase === 'ready' && (
-          <PickBox boxColor={boxColor} landing={landing} onPick={openBox} />
+        {state.bbPhase === 'ready' && <PickBox landing={landing} onPick={openBox} />}
+        {shaking && (
+          <ShakingBox
+            color={(BLIND_BOXES[state.bbBox] ?? BLIND_BOXES[0]).color}
+            fig={shakeFigure}
+            landing={landing}
+          />
         )}
-        {shaking && <ShakingBox boxColor={boxColor} fig={shakeFigure} landing={landing} />}
         {state.bbPhase === 'reveal' && state.bbFigure && (
           <FoundFigure fig={state.bbFigure} landing={landing} />
         )}
@@ -90,7 +95,6 @@ export function BlindBoxModal() {
 }
 
 type Landing = RefObject<(HTMLHeadingElement & HTMLButtonElement) | null>;
-type BoxColor = ReturnType<typeof boxFill.color>;
 
 const canHover = matchMedia('(hover: hover)').matches;
 
@@ -126,17 +130,9 @@ function useHold(onHold: (id: string) => void) {
   };
 }
 
-function PickBox({
-  boxColor,
-  landing,
-  onPick,
-}: {
-  boxColor: BoxColor;
-  landing: Landing;
-  onPick: (set: FigureSet) => void;
-}) {
+function PickBox({ landing, onPick }: { landing: Landing; onPick: (set: FigureSet) => void }) {
   const [hoveredSetId, setHoveredSetId] = useState<string | null>(null);
-  const hoveredSet = ACTIVE_SETS.find((set) => set.id === hoveredSetId);
+  const hoveredSet = FIGURE_SETS.find((set) => set.id === hoveredSetId);
   const hold = useHold(setHoveredSetId);
   return (
     <div>
@@ -146,7 +142,7 @@ function PickBox({
       <div {...stylex.props(styles.readySubtitle)}>pick a box to open</div>
 
       <div {...stylex.props(styles.sets)}>
-        {ACTIVE_SETS.map((set) => (
+        {FIGURE_SETS.map((set) => (
           <button
             key={set.id}
             onClick={() => {
@@ -160,16 +156,7 @@ function PickBox({
             onFocus={() => setHoveredSetId(set.id)}
             onBlur={() => setHoveredSetId(null)}
           >
-            {set.box ? (
-              <img src={largeImg(set.box)} alt={set.name} {...stylex.props(styles.setImage)} />
-            ) : (
-              <div {...stylex.props(styles.setFallback)}>
-                <div {...stylex.props(styles.setFallbackBox, boxColor)}>
-                  <div {...stylex.props(styles.ribbon, styles.setRibbonVertical)} />
-                  <div {...stylex.props(styles.ribbon, styles.setRibbonHorizontal)} />
-                </div>
-              </div>
-            )}
+            <img src={largeImg(set.box)} alt={set.name} {...stylex.props(styles.setImage)} />
             <div {...stylex.props(styles.setName)}>
               {set.name.replace(/^Nyota\s*[—×-]?\s*/, '')}
             </div>
@@ -180,7 +167,7 @@ function PickBox({
       <div {...stylex.props(styles.preview)}>
         {hoveredSet ? (
           <>
-            <div {...stylex.props(styles.previewLabel)}>who could be inside</div>
+            <div {...stylex.props(cardText.label)}>who could be inside</div>
             <div {...stylex.props(styles.previewFigures)}>
               {hoveredSet.figures.map((f) => (
                 <div
@@ -215,11 +202,11 @@ function PickBox({
 }
 
 function ShakingBox({
-  boxColor,
+  color,
   fig,
   landing,
 }: {
-  boxColor: BoxColor;
+  color: string;
   fig: Figure | null;
   landing: Landing;
 }) {
@@ -230,7 +217,7 @@ function ShakingBox({
       </h1>
       <div {...stylex.props(styles.shakeStage)}>
         <div {...stylex.props(styles.shakeGlow)} />
-        <div {...stylex.props(styles.shakeBox, boxColor)}>
+        <div {...stylex.props(styles.shakeBox, styles.figureColor(color))}>
           <div {...stylex.props(styles.ribbon, styles.shakeRibbonVertical)} />
           <div {...stylex.props(styles.ribbon, styles.shakeRibbonHorizontal)} />
         </div>
@@ -240,13 +227,6 @@ function ShakingBox({
     </div>
   );
 }
-
-const rarityText = { common: 'common', rare: 'rare', secret: 'secret' };
-const revealNotes = {
-  common: 'a lovely everyday little friend',
-  rare: 'ooh, a rare one — lucky you!',
-  secret: 'incredibly rare. this one shimmers!',
-};
 
 function FoundFigure({ fig, landing }: { fig: Figure; landing: Landing }) {
   const { state } = useAppState();
@@ -294,14 +274,14 @@ function FoundFigure({ fig, landing }: { fig: Figure; landing: Landing }) {
         {fig.name}
       </h1>
 
-      {fig.rarity !== 'common' && (
-        <div id="found-rarity" {...stylex.props(styles.rarity, rarityChips[fig.rarity])}>
-          {rarityText[fig.rarity]}
+      {isSecret && (
+        <div id="found-rarity" {...stylex.props(styles.rarity)}>
+          {fig.rarity}
         </div>
       )}
 
       <div id="found-note" {...stylex.props(styles.revealNote)}>
-        {revealNotes[fig.rarity]}
+        {isSecret ? 'incredibly rare. this one shimmers!' : 'a lovely everyday little friend'}
       </div>
 
       <div {...stylex.props(styles.revealActions)}>
@@ -362,7 +342,7 @@ function RevealImage({ fig, hidden = false }: { fig: Figure; hidden?: boolean })
       src={largeImg(fig.img)}
       alt={hidden ? '' : fig.name}
       hidden={hidden}
-      {...stylex.props(styles.revealImage)}
+      {...stylex.props(figurePicture.crop)}
     />
   );
 }
@@ -405,16 +385,12 @@ const styles = stylex.create({
     padding: '4px',
   },
   set: {
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
-    padding: 0,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     gap: '6px',
     transition: 'filter 0.15s ease',
-    filter: 'none',
   },
   setHovered: {
     filter: 'brightness(1.06) drop-shadow(0 6px 10px rgba(74, 59, 82, 0.2))',
@@ -425,37 +401,9 @@ const styles = stylex.create({
     objectFit: 'contain',
     mixBlendMode: 'multiply',
   },
-  setFallback: {
-    width: '100%',
-    aspectRatio: '1',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  setFallbackBox: {
-    position: 'relative',
-    width: '62%',
-    height: '58%',
-    borderRadius: '16px',
-    boxShadow: '0 10px 20px rgba(74, 59, 82, 0.2)',
-  },
   ribbon: {
     position: 'absolute',
     background: 'rgba(255,255,255,.7)',
-  },
-  setRibbonVertical: {
-    left: '50%',
-    top: 0,
-    bottom: 0,
-    width: '16px',
-    marginLeft: '-8px',
-  },
-  setRibbonHorizontal: {
-    top: '50%',
-    left: 0,
-    right: 0,
-    height: '16px',
-    marginTop: '-8px',
   },
   setName: {
     fontSize: '12px',
@@ -466,7 +414,6 @@ const styles = stylex.create({
   preview: {
     marginTop: '16px',
     height: '150px',
-    boxSizing: 'border-box',
     padding: '12px 14px',
     borderRadius: '20px',
     background: '#FBF4FA',
@@ -475,13 +422,6 @@ const styles = stylex.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: '8px',
-  },
-  previewLabel: {
-    fontSize: '11px',
-    fontWeight: 900,
-    letterSpacing: '1.4px',
-    textTransform: 'uppercase',
-    color: '#765F80',
   },
   previewFigures: {
     display: 'flex',
@@ -556,9 +496,6 @@ const styles = stylex.create({
     borderRadius: '22px',
     boxShadow: '0 14px 28px rgba(74, 59, 82, 0.2)',
     animation: 'ffBoxShake 0.42s ease-in-out infinite',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   shakeRibbonVertical: {
     left: '50%',
@@ -640,12 +577,6 @@ const styles = stylex.create({
     height: '118px',
     overflow: 'hidden',
   },
-  revealImage: {
-    width: '100%',
-    height: '100%',
-    objectFit: 'contain',
-    transform: 'scale(1.35)',
-  },
   revealName: {
     fontFamily: 'Fredoka, sans-serif',
     fontWeight: 600,
@@ -654,12 +585,12 @@ const styles = stylex.create({
     color: '#4A3B52',
   },
   rarity: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
+    display: 'inline-block',
     marginTop: '8px',
     padding: '5px 14px',
     borderRadius: '16px',
+    background: '#FFE7A8',
+    color: '#855425',
     fontWeight: 900,
     fontSize: '12px',
     letterSpacing: '1px',
@@ -678,7 +609,6 @@ const styles = stylex.create({
   },
   revealButton: {
     flex: 1,
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '18px',
     padding: '14px',
@@ -692,7 +622,6 @@ const styles = stylex.create({
   quiet: {
     background: '#F4EEF8',
     color: '#765F80',
-    transition: 'background 0.2s ease',
   },
   likely: {
     background: '#FFC58A',
@@ -726,7 +655,6 @@ const styles = stylex.create({
   },
   focusButton: {
     marginTop: '22px',
-    border: 'none',
     cursor: 'pointer',
     background: '#F5A0C4',
     color: '#5B2340',
@@ -744,19 +672,4 @@ const styles = stylex.create({
     },
     transition: 'all 0.12s ease',
   },
-});
-
-const rarityChips = stylex.create({
-  rare: {
-    background: '#F4EEF8',
-    color: '#765F80',
-  },
-  secret: {
-    background: '#FFE7A8',
-    color: '#855425',
-  },
-});
-
-const boxFill = stylex.create({
-  color: (color: string) => ({ background: color }),
 });

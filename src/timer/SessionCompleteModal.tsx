@@ -22,7 +22,7 @@ export function SessionCompleteModal() {
   const task = board?.tasks.find(
     ({ id, title }) => id === focusTask?.id && title === focusTask.title,
   );
-  const bm = Math.round((state.timer.brk || 0) / 60);
+  const bm = Math.round(state.timer.brk / 60);
 
   let title: string;
   let text: string;
@@ -120,7 +120,6 @@ const styles = stylex.create({
   },
   button: {
     width: '100%',
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '20px',
     fontWeight: 900,
@@ -165,9 +164,7 @@ const styles = stylex.create({
   },
   finish: {
     marginTop: '14px',
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
     color: {
       default: '#765F80',
       ':hover': { default: null, [breakpoints.mouse]: '#4A3B52' },

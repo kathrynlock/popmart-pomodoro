@@ -190,7 +190,6 @@ async function buildSet({ id, title }, name, html, request, images) {
       : /Plush (?:Doll|Pendant)$/i.test(title)
         ? 'Plush'
         : 'Figures',
-    active: true,
     box: keep(await findBox(info.banners, request), `/boxes/${setId}`, images),
     figures,
   };

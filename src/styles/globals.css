@@ -1,29 +1,14 @@
 @import './fonts.css';
 
-:root {
-  --bg-primary: #fbf7f0;
-  --text-primary: #4a3b52;
-  --accent-pink: #f5a0c4;
-}
-
-/* Global Styles */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
 html,
 body {
-  margin: 0;
-  padding: 0;
   overscroll-behavior: none;
 }
 
 body {
-  background: var(--bg-primary);
+  background: #fbf7f0;
   font-family: 'Nunito', sans-serif;
-  color: var(--text-primary);
+  color: #4a3b52;
   -webkit-font-smoothing: antialiased;
   background-image: radial-gradient(rgba(211, 182, 240, 0.34) 1.4px, transparent 1.4px);
   background-size: 26px 26px;
@@ -36,18 +21,12 @@ a {
 
 @media (hover: hover) {
   a:hover {
-    color: var(--accent-pink);
+    color: #f5a0c4;
   }
 }
 
 ::selection {
   background: #ffcbe1;
-}
-
-input,
-textarea,
-button {
-  font-family: inherit;
 }
 
 /* Holding a button's picture would open the iPhone's menu for saving or sharing it. */
@@ -89,7 +68,6 @@ textarea {
   color: #765f80;
 }
 
-/* Scrollbar Styling */
 .ff-scroll {
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -121,7 +99,6 @@ textarea {
   background: none !important;
 }
 
-/* Animations */
 @keyframes ffBreathe {
   0%,
   100% {
@@ -220,7 +197,6 @@ textarea {
   }
 }
 
-/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

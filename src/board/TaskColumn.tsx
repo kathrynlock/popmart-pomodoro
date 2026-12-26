@@ -73,9 +73,7 @@ export function TaskColumn({
           <span {...stylex.props(styles.count)}>{tasks.length}</span>
           {status === 'backlog' && (
             <button
-              onClick={() =>
-                dispatch({ type: 'SET_ADD_TASK_MODAL', payload: { visible: true, target: status } })
-              }
+              onClick={() => dispatch({ type: 'SHOW_ADD_TASK', payload: true })}
               aria-label="add a task"
               title="add a task"
               {...stylex.props(styles.addButton)}
@@ -171,7 +169,6 @@ const styles = stylex.create({
     justifyContent: 'center',
   },
   addButton: {
-    border: 'none',
     cursor: 'pointer',
     width: '28px',
     height: '28px',

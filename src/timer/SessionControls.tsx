@@ -106,7 +106,6 @@ const styles = stylex.create({
   gift: {
     position: 'relative',
     cursor: 'pointer',
-    border: 'none',
     width: { default: '60px', [breakpoints.mobile]: '48px' },
     height: { default: '60px', [breakpoints.mobile]: '48px' },
     borderRadius: { default: '20px', [breakpoints.mobile]: '16px' },
@@ -180,13 +179,11 @@ const styles = stylex.create({
     gap: '8px',
   },
   timerButton: {
-    border: 'none',
     cursor: 'pointer',
     width: '44px',
     height: '44px',
     borderRadius: '15px',
     fontWeight: 900,
-    transition: 'transform 0.12s ease',
   },
   playButton: {
     background: '#DBF0BA',
@@ -203,7 +200,6 @@ const styles = stylex.create({
   },
   startButton: {
     cursor: 'pointer',
-    border: 'none',
     background: '#F5A0C4',
     color: '#5B2340',
     borderRadius: '20px',
@@ -211,6 +207,5 @@ const styles = stylex.create({
     fontWeight: 900,
     fontSize: '16px',
     boxShadow: '0 8px 0 #E27FAB, 0 14px 26px rgba(245, 160, 196, 0.5)',
-    transition: 'transform 0.12s ease',
   },
 });

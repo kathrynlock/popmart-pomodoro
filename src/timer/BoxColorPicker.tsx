@@ -7,7 +7,7 @@ import { sessionStyles } from './sessionStyles';
 
 export function BoxColorPicker() {
   const { state } = useAppState();
-  const { setSessionBox } = useAppActions();
+  const { setSettings } = useAppActions();
 
   return (
     <Section divided label="pick your box’s wrapping">
@@ -18,7 +18,7 @@ export function BoxColorPicker() {
         {BLIND_BOXES.map((box, i) => (
           <button
             key={i}
-            onClick={() => setSessionBox(i)}
+            onClick={() => setSettings({ sessionBox: i })}
             aria-label={`${box.name} box`}
             aria-pressed={state.sessionBox === i}
             {...stylex.props(styles.box, state.sessionBox === i && styles.boxSelected)}
@@ -45,11 +45,9 @@ const styles = stylex.create({
   box: {
     border: '3px solid transparent',
     cursor: 'pointer',
-    background: 'transparent',
     borderRadius: '16px',
     padding: { default: '4px', [breakpoints.mobile]: '1px' },
     transition: 'transform 0.14s ease',
-    transform: 'none',
   },
   boxSelected: {
     border: '3px solid #F5A0C4',
@@ -61,9 +59,6 @@ const styles = stylex.create({
     height: { default: '40px', [breakpoints.mobile]: '34px' },
     borderRadius: '11px',
     boxShadow: '0 4px 10px rgba(74,59,82,.14)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   ribbon: {
     position: 'absolute',

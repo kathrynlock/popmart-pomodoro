@@ -47,7 +47,6 @@ const styles = stylex.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: '6px',
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '14px',
     padding: '9px 10px',

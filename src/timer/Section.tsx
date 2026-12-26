@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import type { ReactNode } from 'react';
-import { sessionStyles } from './sessionStyles';
+import { cardText } from '../ui/cardText';
 
 export function Section({
   children,
@@ -13,7 +13,7 @@ export function Section({
 }) {
   return (
     <div {...stylex.props(divided ? styles.divided : styles.section)}>
-      <div {...stylex.props(sessionStyles.label)}>{label}</div>
+      <div {...stylex.props(cardText.label)}>{label}</div>
       {children}
     </div>
   );

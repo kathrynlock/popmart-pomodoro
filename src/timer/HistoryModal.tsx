@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAppState, useAppActions } from '../state/AppContext';
 import { formatDuration, summarize } from './history';
 import type { FocusSession } from '../state/types';
+import { cardText } from '../ui/cardText';
 import { Modal } from '../ui/Modal';
 import { ScrollingCard } from '../ui/ScrollingCard';
 
@@ -17,8 +18,8 @@ export function HistoryModal() {
         width="480px"
         heading={
           <>
-            <div {...stylex.props(styles.eyebrow)}>focus history</div>
-            <h1 {...stylex.props(styles.heading)}>time you've spent</h1>
+            <div {...stylex.props(cardText.label, cardText.eyebrow)}>focus history</div>
+            <h1 {...stylex.props(cardText.title)}>time you've spent</h1>
           </>
         }
       >
@@ -104,7 +105,9 @@ function History({ sessions }: { sessions: FocusSession[] }) {
         {picked === null ? 'minutes a day' : summaries[picked]}
       </div>
 
-      <h2 {...stylex.props(styles.eyebrow, styles.tasksHeading)}>what you worked on</h2>
+      <h2 {...stylex.props(cardText.label, cardText.eyebrow, styles.tasksHeading)}>
+        what you worked on
+      </h2>
       <ul {...stylex.props(styles.tasks)}>
         {tasks.map(({ seconds, title }) => (
           <li key={title === null ? 'none' : `task-${title}`} {...stylex.props(styles.task)}>
@@ -129,18 +132,6 @@ function Total({ label, value }: { label: string; value: string }) {
 }
 
 const styles = stylex.create({
-  eyebrow: {
-    fontSize: '11px',
-    fontWeight: 900,
-    letterSpacing: '1.6px',
-    textTransform: 'uppercase',
-    color: '#765F80',
-  },
-  heading: {
-    fontFamily: 'Fredoka, sans-serif',
-    fontWeight: 600,
-    fontSize: '28px',
-  },
   empty: {
     margin: '22px 0 8px',
     color: '#765F80',
@@ -171,7 +162,6 @@ const styles = stylex.create({
   },
   chart: {
     display: 'flex',
-    listStyle: 'none',
     marginTop: '22px',
   },
   day: {
@@ -179,10 +169,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
   dayButton: {
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
-    padding: 0,
     width: '100%',
   },
   plot: {
@@ -235,7 +222,6 @@ const styles = stylex.create({
     marginTop: '22px',
   },
   tasks: {
-    listStyle: 'none',
     marginTop: '4px',
   },
   task: {

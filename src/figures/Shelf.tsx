@@ -80,7 +80,7 @@ export function Shelf({ canShare }: { canShare: boolean }) {
             <SortableContext items={shelfFigures} strategy={rectSortingStrategy}>
               <div {...stylex.props(styles.figures)}>
                 {shelfFigures.map((fig) => (
-                  <ShelfItem key={fig.id} figure={fig} isDragging={dragged?.id === fig.id} />
+                  <ShelfItem key={fig.id} figure={fig} />
                 ))}
               </div>
             </SortableContext>
@@ -104,12 +104,10 @@ const styles = stylex.create({
     position: 'relative',
     zIndex: 5,
     marginTop: 'auto',
-    width: '100%',
     flexShrink: 0,
   },
   shelf: {
     position: 'relative',
-    width: '100%',
     padding: {
       default: '14px 46px 0',
       [breakpoints.mobile]: '10px 16px 0',
@@ -144,8 +142,6 @@ const styles = stylex.create({
   },
   collectionLink: {
     cursor: 'pointer',
-    border: 'none',
-    background: 'transparent',
     color: {
       default: '#855425',
       ':hover': { default: null, [breakpoints.mouse]: '#5F3A16' },
@@ -171,7 +167,6 @@ const styles = stylex.create({
   chooseButton: {
     marginTop: '12px',
     cursor: 'pointer',
-    border: 'none',
     background: '#fff',
     color: '#855425',
     borderRadius: '14px',
@@ -204,7 +199,6 @@ const styles = stylex.create({
     opacity: 0.95,
   },
   plank: {
-    width: '100%',
     // Extends behind the home bar on phones that have one.
     height: 'calc(22px + env(safe-area-inset-bottom))',
     background: 'linear-gradient(180deg, #ECD4B2, #DFC095)',

@@ -58,7 +58,7 @@ function AppContent({
     state.showCollection ||
     state.showAddTask ||
     state.showBlindbox ||
-    state.showFigureDetail ||
+    state.selectedFigureId !== null ||
     state.showHistory;
   // Each frame the floating decorations move costs CPU and GPU, and under a modal it also redraws
   // the modal's full-screen backdrop blur. Hold them still while the timer runs or a modal is open.
@@ -78,7 +78,7 @@ function AppContent({
         {state.showBlindbox && <BlindBoxModal />}
         {state.showCollection && <CollectionModal />}
         {state.showHistory && <HistoryModal />}
-        {state.showFigureDetail && <FigureDetailModal />}
+        {state.selectedFigureId !== null && <FigureDetailModal />}
         {state.showSessionComplete && <SessionCompleteModal />}
         {askingName && <NamePrompt onSubmit={saveTypedName} onSkip={() => saveTypedName('')} />}
       </div>
@@ -109,8 +109,5 @@ const styles = stylex.create({
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
-    background: '#FBF7F0',
-    backgroundImage: 'radial-gradient(rgba(211, 182, 240, 0.34) 1.4px, transparent 1.4px)',
-    backgroundSize: '26px 26px',
   },
 });

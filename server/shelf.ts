@@ -1,10 +1,4 @@
-import { FIGURE_SETS } from '../src/figures/figures.ts';
-
-const figures = new Map(
-  FIGURE_SETS.flatMap((set) =>
-    set.figures.map((figure) => [figure.id, { ...figure, set: set.name }] as const),
-  ),
-);
+import { findFigure } from '../src/figures/figures.ts';
 
 // Old links only list the shelf. A tilde introduces the optional rest of the collection.
 export function readShelf(ids = '') {
@@ -12,10 +6,10 @@ export function readShelf(ids = '') {
   const seen = new Set<string>();
   function read(part: string) {
     return part.split('_').flatMap((id) => {
-      const figure = figures.get(id);
-      if (!figure || seen.has(id)) return [];
+      const found = findFigure(id);
+      if (!found || seen.has(id)) return [];
       seen.add(id);
-      return [figure];
+      return [{ ...found.fig, set: found.set.name }];
     });
   }
   const shelf = read(displayed);

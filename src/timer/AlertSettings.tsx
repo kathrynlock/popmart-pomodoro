@@ -14,7 +14,7 @@ import { sessionStyles } from './sessionStyles';
 
 export function AlertSettings() {
   const { state } = useAppState();
-  const { setAlerts } = useAppActions();
+  const { setSettings } = useAppActions();
 
   // Read on each render: people can change it in the browser's own settings.
   const notifying = state.notify && notifyAllowed();
@@ -22,10 +22,10 @@ export function AlertSettings() {
   const toggleNotify = async () => {
     const turnOff = notifying || blocked;
     if (!turnOff && !notifyAllowed()) await Notification.requestPermission();
-    setAlerts({ notify: !turnOff });
+    setSettings({ notify: !turnOff });
   };
   const toggleSound = () => {
-    setAlerts({ sound: !state.sound });
+    setSettings({ sound: !state.sound });
     // Turning it on plays it, so people know what to listen for.
     if (!state.sound) void playChime();
   };

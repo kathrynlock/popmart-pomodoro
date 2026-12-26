@@ -1,15 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 import { useAppState, useAppActions } from '../state/AppContext';
+import { columns } from './columns';
 import { NOTE_LIMIT, TITLE_LIMIT } from './taskChanges';
 import { useTaskActions } from './tasks';
 import { Modal } from '../ui/Modal';
 import { ModalCard } from '../ui/ModalCard';
-
-const COLS = {
-  backlog: { emoji: '📝', title: 'backlog' },
-  progress: { emoji: '⚡', title: 'in progress' },
-  done: { emoji: '✓', title: 'done' },
-};
 
 export function AddTaskModal() {
   const { state } = useAppState();
@@ -18,15 +13,13 @@ export function AddTaskModal() {
 
   if (!state.showAddTask) return null;
 
-  const col = COLS[state.addTarget];
-
   const handleSubmit = () => {
     const title = state.newTaskTitle.trim();
     if (!title) return;
     addTask({
       title,
       desc: state.newTaskDesc.trim(),
-      status: state.addTarget,
+      status: 'backlog',
     });
     closeAddTask();
   };
@@ -40,8 +33,8 @@ export function AddTaskModal() {
             handleSubmit();
           }}
         >
-          <h1 {...stylex.props(styles.title)}>a new little task {col.emoji}</h1>
-          <div {...stylex.props(styles.subtitle)}>adding to {col.title}</div>
+          <h1 {...stylex.props(styles.title)}>a new little task 📝</h1>
+          <div {...stylex.props(styles.subtitle)}>adding to {columns.backlog.title}</div>
 
           <label htmlFor="new-task-title" {...stylex.props(styles.label)}>
             what needs doing?
@@ -141,7 +134,6 @@ const styles = stylex.create({
     marginTop: '20px',
   },
   button: {
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '16px',
     padding: '14px',
@@ -152,7 +144,6 @@ const styles = stylex.create({
     flex: 1,
     background: '#F4EEF8',
     color: '#765F80',
-    transition: 'background 0.2s ease',
   },
   submit: {
     flex: 2,

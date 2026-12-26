@@ -3,6 +3,7 @@ import { useAppState, useAppActions } from '../state/AppContext';
 import { breakpoints } from '../styles/breakpoints.stylex';
 import { useBoardLink } from '../board/boardLink';
 import { prepareSound } from './alerts';
+import { cardText } from '../ui/cardText';
 import { Modal } from '../ui/Modal';
 import { ScrollingCard } from '../ui/ScrollingCard';
 import { AlertSettings } from './AlertSettings';
@@ -13,16 +14,8 @@ import { TaskPicker } from './TaskPicker';
 
 export function SessionModal() {
   const { state } = useAppState();
-  const {
-    toggleSessionPopup,
-    setSessionMode,
-    setTimerMins,
-    setPomoWork,
-    setPomoBreak,
-    startSession,
-    peekSession,
-    setFocusTask,
-  } = useAppActions();
+  const { toggleSessionPopup, setSettings, startSession, peekSession, setFocusTask } =
+    useAppActions();
   const board = useBoardLink();
 
   const unfinished = board?.tasks.filter(({ status }) => status !== 'done') ?? [];
@@ -50,14 +43,14 @@ export function SessionModal() {
         <div {...stylex.props(styles.subtitle)}>pick your focus style</div>
         <div role="group" aria-label="focus style" {...stylex.props(styles.modeSwitch)}>
           <button
-            onClick={() => setSessionMode('timer')}
+            onClick={() => setSettings({ sessionMode: 'timer' })}
             aria-pressed={isTimerMode}
             {...stylex.props(styles.mode, isTimerMode && styles.modeSelected)}
           >
             ⏱ just a timer
           </button>
           <button
-            onClick={() => setSessionMode('pomodoro')}
+            onClick={() => setSettings({ sessionMode: 'pomodoro' })}
             aria-pressed={!isTimerMode}
             {...stylex.props(styles.mode, !isTimerMode && styles.modeSelected)}
           >
@@ -67,20 +60,20 @@ export function SessionModal() {
 
         {isTimerMode ? (
           <div {...stylex.props(styles.timerSection)}>
-            <div {...stylex.props(sessionStyles.label)}>focus for</div>
+            <div {...stylex.props(cardText.label)}>focus for</div>
             <MinuteStepper
               kind="timer"
               min={5}
               max={120}
               step={5}
               value={state.timerMins}
-              onChange={setTimerMins}
+              onChange={(timerMins) => setSettings({ timerMins })}
             />
             <div {...stylex.props(sessionStyles.options)}>
               {[15, 25, 45, 60].map((m) => (
                 <button
                   key={m}
-                  onClick={() => setTimerMins(m)}
+                  onClick={() => setSettings({ timerMins: m })}
                   aria-pressed={state.timerMins === m}
                   {...stylex.props(
                     sessionStyles.option,
@@ -96,50 +89,40 @@ export function SessionModal() {
         ) : (
           <div {...stylex.props(styles.pomodoroSection)}>
             <div {...stylex.props(styles.pomoRow, styles.focusRow)}>
-              <span {...stylex.props(styles.pomoLabelWrap)}>
-                <span {...stylex.props(styles.pomoLabel)}>focus</span>
-              </span>
+              <span {...stylex.props(styles.pomoLabel)}>focus</span>
               <MinuteStepper
                 kind="focus"
                 min={5}
                 max={90}
                 step={5}
                 value={state.pomoWork}
-                onChange={setPomoWork}
+                onChange={(pomoWork) => setSettings({ pomoWork })}
               />
             </div>
             <div {...stylex.props(styles.pomoRow, styles.breakRow)}>
-              <span {...stylex.props(styles.pomoLabelWrap)}>
-                <span {...stylex.props(styles.pomoLabel)}>break</span>
-              </span>
+              <span {...stylex.props(styles.pomoLabel)}>break</span>
               <MinuteStepper
                 kind="break"
                 min={1}
                 max={30}
                 step={1}
                 value={state.pomoBreak}
-                onChange={setPomoBreak}
+                onChange={(pomoBreak) => setSettings({ pomoBreak })}
               />
             </div>
             <div {...stylex.props(styles.ratios)}>
-              <button
-                onClick={() => {
-                  setPomoWork(25);
-                  setPomoBreak(5);
-                }}
-                {...stylex.props(styles.ratio)}
-              >
-                25 · 5
-              </button>
-              <button
-                onClick={() => {
-                  setPomoWork(50);
-                  setPomoBreak(10);
-                }}
-                {...stylex.props(styles.ratio)}
-              >
-                50 · 10
-              </button>
+              {[
+                { pomoWork: 25, pomoBreak: 5 },
+                { pomoWork: 50, pomoBreak: 10 },
+              ].map((ratio) => (
+                <button
+                  key={ratio.pomoWork}
+                  onClick={() => setSettings(ratio)}
+                  {...stylex.props(styles.ratio)}
+                >
+                  {ratio.pomoWork} · {ratio.pomoBreak}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -154,7 +137,7 @@ export function SessionModal() {
         </button>
 
         <div {...stylex.props(styles.linkRow)}>
-          <button onClick={() => start(peekSession)} {...stylex.props(styles.link, styles.peek)}>
+          <button onClick={() => start(peekSession)} {...stylex.props(styles.link)}>
             or try a 10-second peek
           </button>
         </div>
@@ -191,15 +174,12 @@ const styles = stylex.create({
   },
   mode: {
     flex: 1,
-    border: 'none',
     cursor: 'pointer',
     borderRadius: '14px',
     padding: '11px',
     fontWeight: 900,
     fontSize: '14px',
-    background: 'transparent',
     color: '#765F80',
-    boxShadow: 'none',
     transition: 'all 0.14s ease',
   },
   modeSelected: {
@@ -237,11 +217,6 @@ const styles = stylex.create({
     background: '#F1F8FE',
     border: '2px solid #D0E6F7',
   },
-  pomoLabelWrap: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-  },
   pomoLabel: {
     fontWeight: 900,
     fontSize: '15px',
@@ -253,7 +228,6 @@ const styles = stylex.create({
     gap: '8px',
   },
   ratio: {
-    border: 'none',
     cursor: 'pointer',
     background: '#F4EEF8',
     color: '#6E5A78',
@@ -266,7 +240,6 @@ const styles = stylex.create({
   start: {
     marginTop: '22px',
     width: '100%',
-    border: 'none',
     cursor: 'pointer',
     background: '#F5A0C4',
     color: '#5B2340',
@@ -289,26 +262,18 @@ const styles = stylex.create({
     textAlign: 'center',
   },
   link: {
-    border: 'none',
     cursor: 'pointer',
-    background: 'transparent',
-    fontWeight: 800,
-    padding: '4px 8px',
-    marginBlock: '-4px',
-    transition: 'color 0.2s ease',
-  },
-  peek: {
     color: {
       default: '#765F80',
       ':hover': { default: null, [breakpoints.mouse]: '#4A3B52' },
     },
     fontSize: '13px',
+    fontWeight: 800,
+    padding: '4px 8px',
+    marginBlock: '-4px',
+    transition: 'color 0.2s ease',
   },
   later: {
-    color: {
-      default: '#765F80',
-      ':hover': { default: null, [breakpoints.mouse]: '#4A3B52' },
-    },
     fontSize: '14px',
   },
 });

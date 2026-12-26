@@ -86,6 +86,9 @@ const saveBoard = async (
   revision: number,
   next: Pick<BoardRow, 'tasks'> & Partial<Pick<BoardRow, 'guestImports'>>,
 ) => {
+  if (next.tasks.length > TASK_LIMIT) {
+    throw new FateRequestError('VALIDATION_ERROR', `A board holds up to ${TASK_LIMIT} tasks.`);
+  }
   const saved = await db
     .update(taskBoard)
     .set({ ...next, revision: revision + 1 })
@@ -125,12 +128,6 @@ export const fateServer = createFateServer({
           const board = await readBoard(userId);
           const tasks = applyChange(board.tasks, input.change);
           if (JSON.stringify(tasks) === JSON.stringify(board.tasks)) break;
-          if (tasks.length > TASK_LIMIT) {
-            throw new FateRequestError(
-              'VALIDATION_ERROR',
-              `A board holds up to ${TASK_LIMIT} tasks.`,
-            );
-          }
           if (await saveBoard(userId, board.revision, { tasks })) break;
           // Someone else keeps saving in between. Not a refusal: the device tries again later.
           if (attempt === 4) throw new Error('The board is busy.');
@@ -148,12 +145,6 @@ export const fateServer = createFateServer({
           const board = await readBoard(userId);
           if (board.guestImports.includes(input.importId)) break;
           const tasks = appendGuestTasks(board.tasks, input.tasks);
-          if (tasks.length > TASK_LIMIT) {
-            throw new FateRequestError(
-              'VALIDATION_ERROR',
-              `A board holds up to ${TASK_LIMIT} tasks.`,
-            );
-          }
           const guestImports = [...board.guestImports, input.importId];
           if (await saveBoard(userId, board.revision, { guestImports, tasks })) break;
           if (attempt === 2) throw staleBoard();

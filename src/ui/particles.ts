@@ -2,8 +2,7 @@
 
 import { prefersReducedMotion } from './motion';
 
-interface Particle {
-  type: 'conf' | 'spark';
+type Particle = {
   x: number;
   y: number;
   vx: number;
@@ -11,14 +10,11 @@ interface Particle {
   grav: number;
   rot: number;
   vr: number;
-  w?: number;
-  h?: number;
-  size?: number;
   color: string;
   life: number;
   alpha: number;
   tw: number;
-}
+} & ({ type: 'conf'; w: number; h: number } | { type: 'spark'; size: number });
 
 let canvas: HTMLCanvasElement | null = null;
 let frame: number | null = null;
@@ -53,25 +49,19 @@ function draw() {
 
     p.alpha = p.life < 22 ? Math.max(0, p.life / 22) : 1;
 
+    c.save();
+    c.globalAlpha = p.alpha;
+    c.translate(p.x, p.y);
+    c.rotate(p.rot);
+    c.fillStyle = p.color;
     if (p.type === 'spark') {
-      const s = (p.size || 5) * (0.55 + 0.45 * Math.abs(Math.sin(p.tw)));
-      c.save();
-      c.globalAlpha = p.alpha;
-      c.translate(p.x, p.y);
-      c.rotate(p.rot);
-      c.fillStyle = p.color;
+      const s = p.size * (0.55 + 0.45 * Math.abs(Math.sin(p.tw)));
       c.fillRect(-s * 0.14, -s, s * 0.28, s * 2);
       c.fillRect(-s, -s * 0.14, s * 2, s * 0.28);
-      c.restore();
     } else {
-      c.save();
-      c.globalAlpha = p.alpha;
-      c.translate(p.x, p.y);
-      c.rotate(p.rot);
-      c.fillStyle = p.color;
-      c.fillRect(-(p.w || 7) / 2, -(p.h || 9) / 2, p.w || 7, p.h || 9);
-      c.restore();
+      c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
     }
+    c.restore();
 
     if (p.life <= 0 || p.y > innerHeight + 60) {
       particles.splice(i, 1);
@@ -114,9 +104,9 @@ export function bringToFront() {
 export function confetti(
   x: number,
   y: number,
-  opts: { count?: number; power?: number; spread?: number; palette?: string[] } = {},
+  opts: { count: number; power: number; palette?: string[] },
 ) {
-  const count = Math.round((opts.count || 90) * (prefersReducedMotion() ? 0.4 : 1));
+  const count = Math.round(opts.count * (prefersReducedMotion() ? 0.4 : 1));
   const palette = opts.palette || [
     '#FFCBE1',
     '#F5A0C4',
@@ -133,8 +123,8 @@ export function confetti(
   ];
 
   for (let i = 0; i < count; i++) {
-    const ang = -Math.PI / 2 + (Math.random() - 0.5) * (opts.spread || 2.2);
-    const sp = (opts.power || 9) * (0.4 + Math.random() * 0.9);
+    const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+    const sp = opts.power * (0.4 + Math.random() * 0.9);
     particles.push({
       type: 'conf',
       x,
@@ -161,18 +151,18 @@ export const celebrate = () => confetti(innerWidth / 2, innerHeight / 2, { count
 export function sparkles(
   x: number,
   y: number,
-  opts: { count?: number; power?: number; jitter?: number; colors?: string[] } = {},
+  opts: { count: number; power: number; jitter: number; colors?: string[] },
 ) {
   const colors = opts.colors || ['#FFF6D6', '#FFE7A8', '#FFCBE1', '#E5D8F2', '#D0E6F7', '#DBF0BA'];
-  const count = Math.round((opts.count || 40) * (prefersReducedMotion() ? 0.4 : 1));
+  const count = Math.round(opts.count * (prefersReducedMotion() ? 0.4 : 1));
 
   for (let i = 0; i < count; i++) {
     const ang = Math.random() * Math.PI * 2;
-    const sp = (opts.power || 6) * (0.3 + Math.random());
+    const sp = opts.power * (0.3 + Math.random());
     particles.push({
       type: 'spark',
-      x: x + (Math.random() - 0.5) * (opts.jitter || 20),
-      y: y + (Math.random() - 0.5) * (opts.jitter || 20),
+      x: x + (Math.random() - 0.5) * opts.jitter,
+      y: y + (Math.random() - 0.5) * opts.jitter,
       vx: Math.cos(ang) * sp,
       vy: Math.sin(ang) * sp - 1.5,
       grav: 0.06,

@@ -5,21 +5,16 @@ export function Atmosphere({ still }: { still: boolean }) {
 
   return (
     <div aria-hidden {...stylex.props(styles.layer)}>
-      {/* Floating shape 1 - pink */}
       <div {...stylex.props(styles.pink, hold)} />
 
-      {/* Floating shape 2 - blue */}
       <div {...stylex.props(styles.blue, hold)} />
 
-      {/* Floating shape 3 - green */}
       <div {...stylex.props(styles.green, hold)} />
 
-      {/* Floating emoji decorations */}
       <div {...stylex.props(styles.sparkle, hold)}>✨</div>
 
       <div {...stylex.props(styles.blossom, hold)}>🌸</div>
 
-      {/* SVG wave patterns */}
       <svg
         width="150"
         height="34"

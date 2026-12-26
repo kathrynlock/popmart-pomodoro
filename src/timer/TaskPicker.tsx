@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAppActions } from '../state/AppContext';
 import { useBoardLink } from '../board/boardLink';
 import type { Task } from '../state/types';
+import { cardText } from '../ui/cardText';
 import { sessionStyles } from './sessionStyles';
 
 const TASK_GROUPS = [
@@ -29,7 +30,7 @@ export function TaskPicker({ picked, unfinished }: { picked?: Task; unfinished: 
     <>
       {unfinished.length > 0 && (
         <label {...stylex.props(styles.taskSection)}>
-          <span {...stylex.props(sessionStyles.label)}>what's it for?</span>
+          <span {...stylex.props(cardText.label)}>what's it for?</span>
           <select
             onChange={(e) => choose(Number(e.target.value))}
             value={picked?.id ?? ''}
@@ -75,7 +76,6 @@ const styles = stylex.create({
     background: '#FCFAFE',
     color: '#4A3B52',
     cursor: 'pointer',
-    fontFamily: 'inherit',
     fontSize: '16px',
     fontWeight: 700,
     padding: '11px 12px',

@@ -107,8 +107,6 @@ const styles = stylex.create({
   },
   button: {
     cursor: 'pointer',
-    border: 'none',
-    background: 'transparent',
     color: {
       default: '#855425',
       ':hover': { default: null, [breakpoints.mouse]: '#5F3A16' },

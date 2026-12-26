@@ -45,7 +45,6 @@ const styles = stylex.create({
     marginTop: '10px',
   },
   largeButton: {
-    border: 'none',
     cursor: 'pointer',
     flex: 'none',
     width: '44px',
@@ -85,7 +84,6 @@ const styles = stylex.create({
     gap: '12px',
   },
   button: {
-    border: 'none',
     cursor: 'pointer',
     width: '34px',
     height: '34px',
